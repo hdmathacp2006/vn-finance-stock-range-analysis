@@ -24,20 +24,7 @@ Cột "Số commit" điền lúc nộp bài bằng lệnh `git shortlog -sn --no
 
 Hướng dẫn kỹ thuật chi tiết từng phần: [HUONG_DAN_NHOM.md](HUONG_DAN_NHOM.md).
 
-## 3. Cách bắt đầu (mỗi người làm một lần)
-
-```powershell
-git clone <URL-repo-private> vn-finance-stock-range-analysis
-cd vn-finance-stock-range-analysis
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -q
-git switch -c <ten-branch-cua-ban>
-```
-
-Tệp ZIP giá Kaggle v2 (`171.506.784` byte) không nằm trong Git. Mỗi người tự tải theo `data/raw/CACH_LAY_DU_LIEU.md` và đặt vào `data/raw/vietnam-stock-market-ohlc-price-data.zip`. Không giải nén, không sửa tay các tệp trong `data/raw/`.
-
-## 4. Quy tắc commit (bắt buộc với mọi thành viên)
+## 3. Quy tắc commit (bắt buộc với mọi thành viên)
 
 1. **Mỗi người tối thiểu 10 commit** trên phần mình phụ trách, rải đều theo tiến độ, không dồn vào cuối.
 2. **Mỗi commit là một thay đổi nhỏ, tự đứng được**: một tệp hoặc một chức năng, chạy `pytest -q` vẫn qua.
@@ -53,7 +40,7 @@ Tệp ZIP giá Kaggle v2 (`171.506.784` byte) không nằm trong Git. Mỗi ngư
 7. **Giao ước mã nguồn dùng chung**: mọi lỗi chủ động ném `ProjectError`; đọc tham số qua `load_config()`, không viết cứng đường dẫn hay ngưỡng; tên lớp/hàm/biến tiếng Anh `snake_case` / `CapWords`; docstring dùng nhãn `Tham so:` / `Tra ve:` / `Ngoai le:`; code ≤ 79 ký tự, docstring ≤ 72 ký tự.
 8. **Mỗi người phải giải thích được từng dòng phần mình đứng tên** khi vấn đáp.
 
-## 5. Gợi ý lộ trình ≥ 10 commit cho từng người
+## 4. Gợi ý lộ trình ≥ 10 commit cho từng người
 
 **Nguyễn Phi Hùng (làm sạch):** (1) khung `lam_sach.py` và lớp quy tắc chuẩn hóa; (2) chuẩn hóa Unicode, khoảng trắng, mã và sàn; (3) ghép `many_to_one` ba nguồn; (4) lọc cùng sàn và đủ phân ngành; (5) xác định nhóm `ca_hai`/`chi_mot`; (6) loại bản sao và `volume = 0`; (7) kiểm quan hệ OHLC; (8) tính `range_pct` và `thong_ke_lam_sach`; (9) test thường; (10) test ba ca biên và test bất biến; (11) từ điển dữ liệu.
 
