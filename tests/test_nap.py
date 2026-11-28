@@ -1,0 +1,127 @@
+"""Unit and boundary tests for configuration, base types, and ingestion."""
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+import pandas as pd
+import pytest
+import yaml
+
+from src.bien_do_co_phieu.cau_hinh import load_config
+from src.bien_do_co_phieu.lop_co_so import (
+    CleaningLog,
+    ProjectError,
+    validate_columns,
+)
+from src.bien_do_co_phieu.nap import PaginatedApiSource, nap_du_lieu
+
+
+def test_nap_du_lieu_csv():
+    df = nap_du_lieu(Path("tests/du_lieu_mau/lich_su.csv"))
+    assert df.loc[0, "ticker"] == "TST"
+    assert df.loc[0, "company_history"] == "Công ty TST"
+
+
+def test_nap_du_lieu_empty_table(tmp_path):
+    empty_csv = tmp_path / "empty.csv"
+    empty_csv.write_text("Code,Name,IndustryName,Exchange\n", encoding="utf-8")
+    with pytest.raises(ProjectError, match="empty table"):
+        nap_du_lieu(empty_csv)
+
+
+def test_nap_du_lieu_missing_column(tmp_path):
+    bad_csv = tmp_path / "missing.csv"
+    bad_csv.write_text("Code,Name\nTST,TST\n", encoding="utf-8")
+    with pytest.raises(ProjectError, match="IndustryName"):
+        nap_du_lieu(bad_csv)
+
+
+def test_nap_du_lieu_all_missing_column():
+    df = pd.DataFrame({"ticker": ["", ""], "date": ["2022-01-03", "2022-01-04"]})
+    validate_columns(df, ["ticker", "date"], "sample")
+    assert df["ticker"].str.strip().eq("").all()
+
+
+def test_nap_du_lieu_zip(tmp_path):
+    zip_path = tmp_path / "prices.zip"
+    with ZipFile(zip_path, "w") as archive:
+        archive.writestr(
+            "OHLC_data_all_time/TST.csv",
+            "time,ticker,open,high,low,close,volume\n2022-01-03,TST,1,2,1,1,3\n",
+        )
+        archive.writestr("README.txt", "ignored")
+    original_bytes = zip_path.read_bytes()
+    df = nap_du_lieu(zip_path)
+    assert len(df) == df.attrs["so_dong_tho"] == 1
+    assert zip_path.read_bytes() == original_bytes
+    assert list(tmp_path.iterdir()) == [zip_path]
+
+
+def test_nap_du_lieu_pagination_and_missing_page(tmp_path):
+    api_cfg = load_config()["api"] | {"kich_thuoc_trang": 2}
+    for offset, row_ids in [(0, [0, 1]), (2, [2])]:
+        page = {
+            "num_rows_total": 3,
+            "num_rows_per_page": 2,
+            "rows": [
+                {
+                    "row_idx": i,
+                    "row": {
+                        "ticker": str(i),
+                        "name": "Co",
+                        "market": "HOSE",
+                        "sector": None,
+                    },
+                }
+                for i in row_ids
+            ],
+        }
+        (tmp_path / f"page-{offset:04}.json").write_text(
+            json.dumps(page), encoding="utf-8"
+        )
+    reader = PaginatedApiSource(api_cfg)
+    df = reader.read(tmp_path)
+    assert df.ticker.tolist() == ["0", "1", "2"]
+    assert df.attrs["api_trang"] == 2
+    (tmp_path / "page-0002.json").unlink()
+    with pytest.raises(ProjectError, match="missing pages"):
+        reader.read(tmp_path)
+
+
+def test_nap_du_lieu_invalid_row_idx(tmp_path):
+    bad_page = tmp_path / "page-0000.json"
+    bad_page.write_text(
+        json.dumps(
+            {
+                "num_rows_total": 1,
+                "num_rows_per_page": 100,
+                "rows": [{"row_idx": 4}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ProjectError, match="row_idx"):
+        nap_du_lieu(bad_page)
+
+
+def test_nap_du_lieu_config_blocks_raw_overwrite(tmp_path):
+    cfg = load_config()
+    cfg["dau_ra"]["sach"] = "data/raw/Company_list.csv"
+    cfg_path = tmp_path / "cau_hinh.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(ProjectError, match="dau_ra.sach"):
+        load_config(cfg_path)
+
+
+def test_cleaning_log_defensive_copies_and_errors():
+    log = CleaningLog()
+    log.record_step("raw", 10)
+    log.record_defect("kieu_sai", 2)
+    steps_copy = log.steps
+    steps_copy["raw"] = 999
+    assert log.steps == {"raw": 10}
+    assert len(log) == 1
+    with pytest.raises(ProjectError, match="boolean"):
+        log.record_defect("kieu_sai", True)
+    with pytest.raises(ProjectError, match="unknown"):
+        log.record_defect("unknown_key", 1)
