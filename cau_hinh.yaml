@@ -1,0 +1,43 @@
+nhom: "CHUA_DIEN"
+thanh_vien: []
+seed: 20262
+cau_hoi: >-
+  Từ tháng 7/2021 đến hết tháng 12/2022, trong mẫu cổ phiếu Việt Nam có mặt ở
+  cả hai danh mục và có cùng nhãn thị trường sau chuẩn hóa, biên độ giá trong
+  phiên điển hình của nhóm được cả hai danh mục xếp vào tài chính chênh bao
+  nhiêu điểm phần trăm so với nhóm chỉ được một danh mục xếp vào tài chính,
+  và chênh lệch tuyệt đối lớn nhất ở HOSE, HNX hay UPCoM?
+gia:
+  duong_dan: data/raw/vietnam-stock-market-ohlc-price-data.zip
+  tien_to: OHLC_data_all_time/
+  cot: {time: date, ticker: ticker, open: open, high: high, low: low, close: close, volume: volume}
+mendeley:
+  duong_dan: data/raw/Company_list.csv
+  cot: {Code: ticker, Name: company_history, IndustryName: industry, Exchange: market_history}
+api:
+  duong_dan: data/raw/hf_pages
+  doi_chieu: data/external/vietnam.csv
+  kich_thuoc_trang: 100
+  cot: {ticker: ticker, name: company_api, sector: sector, market: market_api}
+phan_tich:
+  tu_ngay: "2021-07-01"
+  den_truoc: "2023-01-01"
+  dinh_dang_ngay: "%Y-%m-%d"
+  thi_truong: [HOSE, HNX, UPCOM]
+  nhan_thi_truong: {UPCOM: UPCoM, HNX: HNX, HOSE: HOSE}
+  nganh_tai_chinh:
+    - Trung gian tín dụng và các hoạt động liên quan
+    - Môi giới chứng khoán, hàng hóa, đầu tư tài chính khác và các hoạt động liên quan
+    - Bảo hiểm và các hoạt động liên quan
+    - Quỹ, Quỹ tín thác và các công cụ tài chính khác
+  sector_tai_chinh: Finance
+  nguong_phien: [20, 60]
+dau_ra:
+  tiep_nhan: data/interim/tiep_nhan.csv.gz
+  thong_tin_nap: data/interim/thong_tin_nap.json
+  sach: data/processed/phien_sach.csv
+  thong_tin_sach: data/interim/thong_tin_sach.json
+  bang: ket_qua/bang
+  hinh: ket_qua/hinh
+  tom_tat: ket_qua/tom_tat.json
+  log: ket_qua/nhat_ky.log
