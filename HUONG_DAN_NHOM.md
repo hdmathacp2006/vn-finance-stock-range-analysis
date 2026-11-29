@@ -22,7 +22,9 @@ Phần nền tảng (**cấu hình, lớp cơ sở, nạp dữ liệu, dữ li�
 
 ## 2. Giao ước bắt buộc cho cả nhóm (đọc kỹ trước khi code)
 
-### 2.1. Tái sử dụng đúng các thành phần đã có ở `lop_co_so.py` & `cau_hinh.py`
+### 2.1. Tái sử dụng & cùng đóng góp cho 2 tệp nền tảng (`lop_co_so.py` & `cau_hinh.py`)
+> **Lưu ý:** `src/bien_do_co_phieu/lop_co_so.py` và `src/bien_do_co_phieu/cau_hinh.py` là **2 tệp dùng chung mà mọi thành viên đều có thể / nên tham gia đóng góp qua PR** (ví dụ: bổ sung kiểm tra cấu hình cho phần làm sạch/phân tích/biểu đồ hoặc thêm helper dùng chung), miễn không làm gãy 5 giao diện hiện có (`ProjectError`, `DataSource`, `CleaningLog`, `validate_columns`, `load_config`) và giữ `pytest -q` luôn xanh.
+
 1. **Ngoại lệ riêng (§5.1):** Mọi lỗi do chương trình chủ động phát ra **phải** `raise ProjectError(...)` (từ `lop_co_so.py`), không để lọt `ValueError`/`KeyError` thô.
 2. **Đọc cấu hình (§5.7):** Luôn gọi `load_config()` từ `cau_hinh.py` — **không** viết cứng đường dẫn, tên cột, mốc ngày, ngưỡng phiên hay tên sàn trong file `.py`.
 3. **Kiểm tra bảng (§5.5):** Dùng `validate_columns(df, required_cols, source_name)` để bắt lỗi thiếu cột và bảng rỗng.
