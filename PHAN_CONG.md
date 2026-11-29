@@ -7,9 +7,9 @@
 | MSSV | Họ tên | Mô-đun và lớp phụ trách | Số commit |
 |---|---|---|---:|
 | [Điền] | Đặng Phước Hùng (hdmathacp2006) | Cấu hình, lớp cơ sở, nạp dữ liệu và dữ liệu thô: `cau_hinh.yaml`, `lop_co_so.py` (`ProjectError`, `DataSource`, `CleaningLog`), `cau_hinh.py`, `nap.py` (`ZipPriceSource`, `CatalogCsvSource`, `PaginatedApiSource`, `DataLoader`), `tests/test_nap.py` | [Đối chiếu Git] |
-| [Điền] | Nguyễn Phi Hùng | Làm sạch dữ liệu: `lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md`, `tests/test_lam_sach.py` | [Đối chiếu Git] |
-| [Điền] | Tô Quang Nhật | Phân tích: `phan_tich.py` (tổng hợp hai cấp, chênh lệch, độ nhạy), `tests/test_phan_tich.py` | [Đối chiếu Git] |
-| [Điền] | Phương Thảo | Biểu đồ, điểm vào và tài liệu: `bieu_do.py`, `chay.py`, `__init__.py` (xuất đủ 6 hàm), `README.md`, `requirements.txt`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tests/test_bieu_do.py` | [Đối chiếu Git] |
+| [Điền] | Nguyễn Phi Hùng (`phihung1992006-code`) | Làm sạch dữ liệu: `lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md`, `tests/test_lam_sach.py` | [Đối chiếu Git] |
+| [Điền] | Tô Quang Nhật (`Celebi-116`) | Phân tích: `phan_tich.py` (tổng hợp hai cấp, chênh lệch, độ nhạy), `tests/test_phan_tich.py` | [Đối chiếu Git] |
+| [Điền] | Phương Thảo (`pthaooooone`) | Biểu đồ, điểm vào và tài liệu: `bieu_do.py`, `chay.py`, `__init__.py` (xuất đủ 6 hàm), `README.md`, `requirements.txt`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tests/test_bieu_do.py` | [Đối chiếu Git] |
 
 Cột "Số commit" điền lúc nộp bài bằng lệnh `git shortlog -sn --no-merges`.
 
