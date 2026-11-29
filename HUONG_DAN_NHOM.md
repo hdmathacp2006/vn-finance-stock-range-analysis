@@ -49,7 +49,8 @@ Phần nền tảng (**cấu hình, lớp cơ sở, nạp dữ liệu, dữ li�
 
 ## 3. Đầu việc chi tiết cho các thành viên còn lại
 
-### Thành viên 2: `lam_sach.py` + `tai_lieu/tu_dien_du_lieu.md` + `tests/test_lam_sach.py`
+### Nguyễn Phi Hùng (`phihung1992006-code` · Branch `phi-hung/cleaning`): `lam_sach.py` + `tu_dien_du_lieu.md` + `tests/test_lam_sach.py`
+- **Đóng góp chung:** Mở PR bổ sung quy tắc kiểm tra/helper cho phần làm sạch vào `lop_co_so.py` hoặc `cau_hinh.py` (không làm gãy giao diện cũ).
 - **Đầu vào từ `nap_du_lieu('data/raw')`:**
   - DataFrame gồm cột `nguon` (`'gia'`, `'mendeley'`, `'api'`) và các cột đã ánh xạ từ `cau_hinh.yaml`.
   - `df.attrs` có sẵn `so_dong_tho`, `gia_tho_trung`, `sai_kieu_ngoai_ky`, `thieu_ngoai_ky` từ `ZipPriceSource`. Nhớ cộng các giá trị này vào `CleaningLog` khi xử lý nhánh `'gia'`.
@@ -69,49 +70,28 @@ Phần nền tảng (**cấu hình, lớp cơ sở, nạp dữ liệu, dữ li�
 
 ---
 
-### Thành viên 3: `phan_tich.py` + `tests/test_phan_tich.py`
-- **Thiết kế lớp đề xuất:** `RangeAnalyzer` nhận `config` qua `__init__`.
-- **Phép tính bắt buộc:**
-  1. **Tổng hợp hai cấp (`tong_hop(df, theo)`):**
-     - Cấp 1: tính trung vị `range_pct` qua các phiên cho từng `ticker` (`trung_vi_ma`, `so_phien`).
-     - Cấp 2: tính trung vị (`trung_vi_pct`), `q1_pct`, `q3_pct`, `so_ma`, `so_phien` theo nhóm `theo` (mỗi mã trọng số ngang nhau).
-  2. **Trả lời câu hỏi (`tra_loi_cau_hoi(df)`):**
-     - Tính chênh lệch có dấu `chenh_dpt = ca_hai - chi_mot` trên từng sàn (`HOSE`, `HNX`, `UPCOM`).
-     - Xác định sàn có `|chenh_dpt|` lớn nhất (kết quả chuẩn trên dữ liệu thật: `UPCoM`, `−3,095 đpt`; `HOSE`: `−0,867 đpt`; `HNX`: `−0,122 đpt`).
-  3. **Phân tích độ nhạy (phục vụ bảng `b4`, `b7`, `b8`, `b9`):**
-     - So sánh trọng số `ngang_nhau_theo_ma` vs `gop_phien` (gộp toàn bộ phiên) và các ngưỡng `nguong_phien` (`20`, `60`) từ `cau_hinh.yaml`.
-     - Chênh lệch theo quý (`2021Q3`–`2022Q4`) và kiểm tra bỏ từng mã (`leave-one-out`) ở sàn chênh lớn nhất.
-- **Quy tắc:** `tong_hop` và `tra_loi_cau_hoi` không ghi tệp, không viết cứng ngưỡng; kiểm tra cột thiếu/giá trị thiếu bằng `validate_columns` và ném `ProjectError`.
-- **Kiểm thử (`tests/test_phan_tich.py`):** Test số tính tay trung vị hai cấp (kiểm thử bất biến), test `tra_loi_cau_hoi` trên mẫu nhỏ, và test các ca biên (thiếu cột, bảng rỗng, cột nhóm có giá trị thiếu).
+### Tô Quang Nhật (`Celebi-116` · Branch `nhat/analysis-charts`) & Phương Thảo (`pthaooooone` · Branch `thao/charts-analysis`): Làm xen kẽ `phan_tich.py` + `bieu_do.py` + tích hợp
+- **Phần phân tích (`phan_tich.py` — `RangeAnalyzer`):**
+  - **Nhật phụ trách chính:** Tổng hợp hai cấp (`tong_hop(df, theo)`), tính `chenh_dpt = ca_hai - chi_mot` và `tra_loi_cau_hoi(df)` (kết quả chuẩn: `UPCoM −3,095 đpt`, `HOSE −0,867 đpt`, `HNX −0,122 đpt`), độ nhạy `gop_phien` và `nguong_phien` (`20`, `60`), và viết `tests/test_phan_tich.py` (test số tính tay + 3 ca biên).
+  - **Thảo bổ sung:** Phân tích theo quý (`theo_quy`: `2021Q3`–`2022Q4`) và kiểm tra bỏ từng mã (`bo_tung_ma` / `leave-one-out` tại sàn chênh lớn nhất).
+  - **Quy tắc:** `tong_hop` và `tra_loi_cau_hoi` không ghi tệp, không viết cứng ngưỡng; kiểm tra cột/giá trị thiếu bằng `validate_columns` và ném `ProjectError`.
+- **Phần biểu đồ (`bieu_do.py` — `ChartRenderer` + `ve_bieu_do(df, thu_muc_ra)`):**
+  - **Nhật vẽ:** Biểu đồ mức biên độ theo sàn (`h1`) và biểu đồ độ nhạy trọng số (`h2`).
+  - **Thảo vẽ:** Biểu đồ phân bố theo mã tại sàn chênh nhất (`h3`), biểu đồ chênh lệch theo quý (`h4` từ `b8`), và viết `tests/test_bieu_do.py` (tạo PNG vào `tmp_path`, kiểm file > 0 byte, kiểm ca biên bảng rỗng).
+  - **Quy tắc chung:** Chỉ `ve_bieu_do` được ghi tệp và chỉ ghi vào `thu_muc_ra`; lưu PNG **≥ 150 dpi**, **không `plt.show()`**; đủ tiêu đề, nhãn trục, đơn vị, chú giải, trục không cắt gây hiểu nhầm.
+- **Đóng góp 2 tệp dùng chung (`lop_co_so.py`, `cau_hinh.py`):** Cả Nhật và Thảo mở PR bổ sung kiểm tra cấu hình hoặc helper dùng chung cho phần phân tích/biểu đồ.
+- **Tích hợp & tài liệu nộp (Nhật viết `tai_lieu/BAO_CAO.pdf`; Thảo phụ trách `chay.py`, `__init__.py`, `README.md`, `requirements.txt`, `tai_lieu/SLIDE.pdf`):**
+  - `src/bien_do_co_phieu/__init__.py`: Xuất đủ **6 hàm công khai** đúng tên, tham số, kiểu trả về theo §5.2 (`nap_du_lieu`, `lam_sach`, `thong_ke_lam_sach`, `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do`).
+  - `chay.py`: `argparse` nhận `--giai-doan {nap,lam-sach,phan-tich,bieu-do,tat-ca}` và `--cau-hinh`; in `[xong] <giai-doan>`, ghi `logging` vào `ket_qua/nhat_ky.log`; lỗi thì in ngắn gọn và thoát mã khác 0 (không traceback); xuất `data/interim/`, `data/processed/phien_sach.csv`, `ket_qua/bang/b1..b9.csv`, `ket_qua/hinh/*.png`, `ket_qua/tom_tat.json` UTF-8 đủ khóa §5.4.
+  - `README.md`: Đúng **8 tiêu đề cấp hai** đúng chữ, đúng thứ tự theo §6.1 (`Cau hoi phan tich`, `Nguon du lieu`, `Cach chay`, `Cau truc thu muc`, `Danh sach lop`, `Quyet dinh lam sach du lieu`, `Ket qua chinh`, `Moi truong`).
+  - `PHAN_CONG.md`, `.gitignore`, `requirements.txt`, `tai_lieu/BAO_CAO.pdf` (8–12 trang), `tai_lieu/SLIDE.pdf` (10–12 trang): mọi con số khớp 100% với `ket_qua/tom_tat.json`.
 
 ---
 
-### Thành viên 4: `bieu_do.py` + `chay.py` + `__init__.py` + Tài liệu & Đóng gói
-- **`bieu_do.py` (`ChartRenderer` + `ve_bieu_do(df, thu_muc_ra)`):**
-  - Chỉ `ve_bieu_do` được phép ghi tệp và chỉ ghi vào `thu_muc_ra`.
-  - Dùng `Figure` + `FigureCanvasAgg` (hoặc backend `Agg`), lưu `.png` **≥ 150 dpi**, **tuyệt đối không gọi `plt.show()`**.
-  - Mỗi hình phải có: tiêu đề rõ ràng, **nhãn trục**, **đơn vị**, **chú giải**, trục bắt đầu từ 0 (hoặc ghi rõ nếu khác 0), phục vụ trực tiếp câu hỏi phân tích (mức theo sàn, độ nhạy trọng số, phân bố theo mã tại sàn chênh nhất; nên bổ sung biểu đồ theo quý từ `b8`).
-  - Viết `tests/test_bieu_do.py` (tạo PNG vào `tmp_path`, kiểm file tồn tại và > 0 byte, kiểm ca biên bảng rỗng).
-- **`src/bien_do_co_phieu/__init__.py`:**
-  - Mở rộng để xuất đủ **6 hàm công khai** đúng tên, tham số, kiểu trả về theo §5.2 (`nap_du_lieu`, `lam_sach`, `thong_ke_lam_sach`, `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do`).
-- **`chay.py` (Điểm vào duy nhất — §5.3):**
-  - Dùng `argparse` nhận `--giai-doan {nap,lam-sach,phan-tich,bieu-do,tat-ca}` và `--cau-hinh` (mặc định `cau_hinh.yaml`).
-  - Mỗi bước xong in đúng 1 dòng `[xong] <giai-doan>`, ghi chi tiết bằng `logging` vào `ket_qua/nhat_ky.log` (thời điểm bắt đầu, số dòng vào/ra/loại, lý do).
-  - Lỗi thì in thông báo ngắn gọn rõ tệp/cột và thoát mã khác 0 (**không để traceback tràn ra màn hình**).
-  - Xuất đầy đủ `data/interim/`, `data/processed/phien_sach.csv`, `ket_qua/bang/b1..b9.csv`, `ket_qua/hinh/*.png`, và **`ket_qua/tom_tat.json`** đúng UTF-8 và đủ các khóa cấp ngoài cùng theo §5.4.
-- **Tài liệu & Đóng gói nộp bài:**
-  - `README.md`: Bắt buộc có **đúng 8 tiêu đề cấp hai** đúng chữ và đúng thứ tự theo §6.1 (`Cau hoi phan tich`, `Nguon du lieu`, `Cach chay`, `Cau truc thu muc`, `Danh sach lop`, `Quyet dinh lam sach du lieu`, `Ket qua chinh`, `Moi truong`). Bảng danh sách lớp phải khớp tên lớp thật trong mã!
-  - `PHAN_CONG.md`: Bảng 4 cột (`MSSV | Họ tên | Mô-đun và lớp phụ trách | Số commit`) khớp lịch sử Git.
-  - `.gitignore`: Loại `data/`, `.venv/`, `__pycache__/`, `ket_qua/`. Kho GitHub dưới 50 MB.
-  - `requirements.txt`: Sinh trong `.venv` bằng `pip freeze > requirements.txt` (chỉ chứa thư viện thực sự dùng, ghim `==`).
-  - `tai_lieu/BAO_CAO.pdf` (8–12 trang không kể bìa/phụ lục) & `tai_lieu/SLIDE.pdf` (10–12 trang kể cả bìa): mọi con số trùng khớp 100% với `ket_qua/tom_tat.json`.
-
----
-
-## 4. Quy trình kiểm tra trước khi nộp (trên PowerShell mới mở)
+## 4. Quy trình kiểm tra trước khi nộp (tại thư mục gốc repo)
 
 ```powershell
-cd "C:\Year 3\capstonepy4ds\me"
+cd vn-finance-stock-range-analysis
 
 # 1. Chạy toàn bộ test (phải đạt >= 12 hàm, 0 lỗi, chạy offline không cần data/)
 .\.venv\Scripts\python.exe -m pytest -q
