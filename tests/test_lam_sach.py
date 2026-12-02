@@ -10,13 +10,34 @@ from src.bien_do_co_phieu.lam_sach import (
 
 
 def tao_file_csv(bang: pd.DataFrame, ten_file: str) -> None:
-    """Xuat du lieu thanh file CSV."""
+    """Xuat bang du lieu trung gian thanh CSV.
 
-    bang.to_csv(f"tests/du_lieu_mau/TEST_LAM_SACH/{ten_file}", index=False, encoding="utf-8-sig")
+    Tham so:
+        bang: Bang du lieu can xuat.
+        ten_file: Ten tep CSV.
+    Tra ve:
+        None.
+    Ngoai le:
+        OSError: Khi khong the tao thu muc hoac ghi tep.
+    """
+    thu_muc = Path("data/interim/TEST_LAM_SACH")
+    thu_muc.mkdir(parents=True, exist_ok=True)  # Tạo thư mục nếu chưa có
+
+    bang.to_csv(thu_muc / ten_file, index=False, encoding="utf-8-sig")
+    print(f"{ten_file}: {len(bang)} dong")  # Xem số dòng sau mỗi bước
 
 
 def kiem_tra_du_lieu(df: pd.DataFrame) -> pd.DataFrame:
-    """Chay tung buoc va luu toan bo du lieu, khong lay mau."""
+    """Chay tung buoc va xuat du lieu de doi chieu.
+
+    Tham so:
+        df: Bang du lieu tho gom ba nguon.
+    Tra ve:
+        Bang du lieu sau khi lam sach.
+    Ngoai le:
+        Truyen tiep loi tu cac ham lam sach va thao tac ghi tep.
+    """
+    
     tao_file_csv(df, "01_du_lieu_ban_dau.csv")
 
     # Buoc 2: Tach nguon
@@ -95,12 +116,9 @@ def kiem_tra_du_lieu(df: pd.DataFrame) -> pd.DataFrame:
     return bang
 
 
-def main() -> None:
+   
+if __name__ == "__main__":
     df = nap_du_lieu("data/raw")
     bang = kiem_tra_du_lieu(df)
     print("Kich thuoc cuoi cung:", bang.shape)
     print("So ma co phieu:", bang["ticker"].nunique())
-
-
-if __name__ == "__main__":
-    main()

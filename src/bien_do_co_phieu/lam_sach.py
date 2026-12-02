@@ -1,15 +1,23 @@
 from .nap import nap_du_lieu
-import pandas as pd  # Xử lý DataFrame
+import pandas as pd  
 from pathlib import Path
 
-from .cau_hinh import load_config  # Đọc cấu hình
-from .lop_co_so import ProjectError  # Ngoại lệ riêng
-from .lop_co_so import CleaningLog  # Nhật ký làm sạch
-from .lop_co_so import validate_columns  # Kiểm tra cột
+from .cau_hinh import load_config  
+from .lop_co_so import ProjectError  
+from .lop_co_so import CleaningLog 
+from .lop_co_so import validate_columns  #
 
 
 def tach_nguon(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Tach du lieu thanh 3 nguon rieng biet."""
+    """Tach du lieu thanh ba nguon rieng biet.
+
+    Tham so:
+        df: Bang du lieu tong hop co cot nguon.
+    Tra ve:
+        Bo ba bang gia, danh muc Mendeley va API.
+    Ngoai le:
+        KeyError: Khi bang khong co cot nguon.
+    """
 
     gia = df[df["nguon"] == "gia"].copy()  # Lọc bảng giá
     danh_muc = df[df["nguon"] == "mendeley"].copy()  # Lọc danh mục
@@ -19,7 +27,15 @@ def tach_nguon(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
 
 
 def chuan_hoa_chuoi(cot: pd.Series) -> pd.Series:
-    """Chuan hoa du lieu dang chuoi."""
+    """Chuan hoa Unicode va khoang trang trong chuoi.
+
+    Tham so:
+        cot: Cot du lieu dang chuoi can chuan hoa.
+    Tra ve:
+        Cot chuoi da duoc chuan hoa NFC va bo khoang trang thua.
+    Ngoai le:
+        AttributeError: Khi cot khong ho tro thao tac str.
+    """
 
     cot = cot.str.normalize("NFC")  # Chuẩn hóa Unicode
     cot = cot.str.split()  # Tách từ, bỏ khoảng trắng thừa
@@ -29,7 +45,15 @@ def chuan_hoa_chuoi(cot: pd.Series) -> pd.Series:
 
 
 def chuan_hoa_chu_hoa(cot: pd.Series) -> pd.Series:
-    """Chuan hoa chuoi va chuyen thanh chu in hoa."""
+    """Chuan hoa chuoi va chuyen thanh chu in hoa.
+
+    Tham so:
+        cot: Cot du lieu dang chuoi can chuan hoa.
+    Tra ve:
+        Cot chuoi da duoc chuan hoa va viet in hoa.
+    Ngoai le:
+        AttributeError: Khi cot khong ho tro thao tac str.
+    """
 
     cot = chuan_hoa_chuoi(cot)  # Chuẩn hóa chuỗi
     cot = cot.str.upper()  # Chuyển thành chữ hoa
@@ -38,7 +62,16 @@ def chuan_hoa_chu_hoa(cot: pd.Series) -> pd.Series:
 
 
 def chuyen_kieu_du_lieu(bang: pd.DataFrame) -> pd.DataFrame:
-    """Chuyen doi kieu du lieu cua bang gia."""
+    """Chuyen cot ngay va cac cot gia, khoi luong sang dung kieu.
+
+    Tham so:
+        bang: Bang gia chua cac cot date, open, high, low, close, volume.
+    Tra ve:
+        Bang moi da chuyen kieu; gia tri sai thanh NaT hoac NaN.
+    Ngoai le:
+        KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
+        ProjectError: Khi load_config bao loi cau hinh.
+    """
 
     bang = bang.copy()  # Tránh thay đổi bảng gốc
     config = load_config()  # Đọc cấu hình YAML
@@ -62,7 +95,16 @@ def chuyen_kieu_du_lieu(bang: pd.DataFrame) -> pd.DataFrame:
 
 
 def xu_ly_du_lieu_thieu(bang: pd.DataFrame, cot: list[str]) -> pd.DataFrame:
-    """Xu ly du lieu thieu trong cac cot bat buoc."""
+    """Loai cac dong thieu gia tri o nhung cot bat buoc.
+
+    Tham so:
+        bang: Bang du lieu can xu ly.
+        cot: Danh sach ten cot bat buoc khong duoc thieu.
+    Tra ve:
+        Bang da loai cac dong thieu gia tri o cac cot bat buoc.
+    Ngoai le:
+        KeyError: Khi ten cot trong cot khong co trong bang.
+    """
 
     bang = bang.replace("", pd.NA)  # Đổi chuỗi rỗng thành NA
     bang = bang.dropna(subset=cot)  # Loại dòng thiếu
@@ -71,14 +113,34 @@ def xu_ly_du_lieu_thieu(bang: pd.DataFrame, cot: list[str]) -> pd.DataFrame:
 
 
 def xu_ly_trung_lap(bang: pd.DataFrame) -> pd.DataFrame:
-    """Loai bo cac ban ghi trung lap."""
+    """Loai cac ban ghi giong nhau hoan toan, giu ban ghi dau.
+
+    Tham so:
+        bang: Bang du lieu can loai ban ghi trung lap.
+    Tra ve:
+        Bang da loai cac dong trung lap hoan toan.
+    Ngoai le:
+        Khong chu dong phat sinh ngoai le.
+    """
 
     bang = bang.drop_duplicates(keep="first")  # Giữ bản ghi đầu
 
     return bang
 
 def ghep_du_lieu(gia: pd.DataFrame, danh_muc: pd.DataFrame , api: pd.DataFrame) ->pd.DataFrame :
-    """Ghep ba nguon du lieu theo ticker"""
+    """Ghep bang gia voi hai bang danh muc theo ticker.
+
+    Tham so:
+        gia: Bang gia giao dich cua cac co phieu.
+        danh_muc: Bang thong tin co phieu tu Mendeley.
+        api: Bang thong tin co phieu tu API.
+    Tra ve:
+        Bang ghep trai chua thong tin gia va ca hai danh muc.
+    Ngoai le:
+        KeyError: Khi thieu cot bat buoc trong cac bang.
+        pd.errors.MergeError: Khi khoa danh muc khong duy nhat.
+        ProjectError: Khi so dong thay doi sau khi ghep.
+    """
     gia = gia[["ticker","date","open","high","low","close","volume"]] # Lay nhieu cot nen dung [[]]
     danh_muc = danh_muc[["ticker", "company_history","industry", "market_history"]]
     api = api[["ticker", "company_api","sector", "market_api"]]
@@ -98,7 +160,16 @@ def ghep_du_lieu(gia: pd.DataFrame, danh_muc: pd.DataFrame , api: pd.DataFrame) 
     return bang
 
 def loc_co_phieu(bang: pd.DataFrame) -> pd.DataFrame:
-    """Loc co phieu du dieu kien de phan tich"""
+    """Loc co phieu cung san, san hop le va du thong tin nganh.
+
+    Tham so:
+        bang: Bang du lieu sau khi ghep ba nguon.
+    Tra ve:
+        Bang chi con cac dong thoa ca ba dieu kien loc.
+    Ngoai le:
+        KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
+        ProjectError: Khi load_config bao loi cau hinh.
+    """
 
     config = load_config()["phan_tich"] #Doc cau hinh
     san = config["thi_truong"] #lay danh sach san hop le
@@ -117,7 +188,17 @@ def loc_co_phieu(bang: pd.DataFrame) -> pd.DataFrame:
     return bang[dieu_kien]
 
 def phan_nhom(bang: pd.DataFrame) -> pd.DataFrame:
-    """Phan nhom co phieu theo nganh tai chinh ."""
+    """Phan nhom co phieu tai chinh theo hai nguon danh muc.
+
+    Tham so:
+        bang: Bang co phieu da loc theo san va thong tin nganh.
+    Tra ve:
+        Bang co them group, subgroup, market va da loai cac dong
+        khong thuoc nganh tai chinh o ca hai nguon.
+    Ngoai le:
+        KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
+        ProjectError: Khi load_config bao loi cau hinh.
+    """
 
     bang = bang.copy()
     config = load_config()["phan_tich"] # Doc cau hinh
@@ -155,7 +236,17 @@ def phan_nhom(bang: pd.DataFrame) -> pd.DataFrame:
     return bang.dropna(subset=["group"]) # loai nhung cot ko co trong bang
 
 def kiem_tra_gia(bang : pd.DataFrame) -> pd.DataFrame:
-    """Loai bo cac phien giao dich khong hop le"""
+    """Loai cac phien co gia hoac khoi luong giao dich khong hop le.
+
+    Tham so:
+        bang: Bang du lieu co cac cot gia va khoi luong dang so.
+    Tra ve:
+        Bang chi con cac phien co khoi luong va gia duong, dong
+        thoi thoa quan he giua gia mo, cao, thap va dong cua.
+    Ngoai le:
+        KeyError: Khi thieu cot gia hoac khoi luong.
+        TypeError: Khi gia tri khong ho tro phep so sanh.
+    """
     #Dk 1 : Khoi luong giao dich phai duong
     khoi_luong_hop_le = bang["volume"] > 0
 
@@ -172,16 +263,35 @@ def kiem_tra_gia(bang : pd.DataFrame) -> pd.DataFrame:
     return bang[dieu_kien]  
 
 def tinh_bien_do(bang: pd.DataFrame) ->pd.DataFrame:
-    """Tinh phan tram bien do dao dong gai."""
+    """Tinh phan tram bien do dao dong gia cua tung phien.
+
+    Tham so:
+        bang: Bang gia da kiem tra hop le, co gia mo cua duong.
+    Tra ve:
+        Bang moi co cot range_pct, tinh bang 100 * (high - low)
+        chia cho open va lam tron den hai chu so thap phan.
+    Ngoai le:
+        KeyError: Khi thieu cot high, low hoac open.
+        TypeError: Khi cac cot gia khong ho tro phep tinh.
+    """
 
     bang = bang.copy()
 
-    bang["range_pct"] = (bang["high"]-bang["low"])/bang["open"]  * 100
+    bang["range_pct"] = ((bang["high"]-bang["low"])/bang["open"]  * 100).round(2)
 
     return bang
 
 def tao_file_csv(bang: pd.DataFrame, ten_file: str) -> None:
-    """Xuat DataFrame thanh file CSV."""
+    """Xuat DataFrame thanh tep CSV trong thu muc TEST_DU_LIEU.
+
+    Tham so:
+        bang: Bang du lieu can xuat ra tep.
+        ten_file: Ten tep CSV can tao.
+    Tra ve:
+        None.
+    Ngoai le:
+        OSError: Khi khong the tao thu muc hoac ghi tep.
+    """
 
     thu_muc = Path("TEST_DU_LIEU")
     thu_muc.mkdir(exist_ok=True)
@@ -193,11 +303,28 @@ def tao_file_csv(bang: pd.DataFrame, ten_file: str) -> None:
     ) 
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """Lam sach du lieu tu ba nguon."""
+    """Lam sach va hop nhat du lieu co phieu tu ba nguon.
+
+    Tham so:
+        df: Bang du lieu tong hop tu bang gia, Mendeley va API.
+    Tra ve:
+        Bang du lieu sach gom 11 cot, kem nhat ky so dong
+        sau moi buoc trong attrs["cleaning_steps"].
+    Ngoai le:
+        ProjectError: Khi cau hinh loi hoac so dong ghep thay doi.
+        KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
+        pd.errors.MergeError: Khi khoa danh muc khong duy nhat.
+        AttributeError: Khi cot chuoi khong ho tro thao tac str.
+        TypeError: Khi gia tri khong ho tro phep tinh hay so sanh.
+    """
+    if df.empty:
+        raise ProjectError("Bang du lieu rong.")
 
     # Khoi tao nhat ky
     nhat_ky = CleaningLog()
     nhat_ky.record_step("du_lieu_ban_dau", len(df))
+    
+   
 
     # Buoc 1: Tach nguon
     gia, danh_muc, api = tach_nguon(df)
@@ -277,22 +404,3 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     bang.attrs["cleaning_steps"] = nhat_ky.steps
 
     return bang
-   
-
-def main() -> None:
-    df = nap_du_lieu("data/raw")
-    bang = lam_sach(df)
-
-    tao_file_csv(bang, "DU_LIEU_SACH.csv")
-
-    print(bang.head())
-    print("Kich thuoc:", bang.shape)
-    print("So ma co phieu:", bang["ticker"].nunique())
-
-    # In nhat ky lam sach
-    print("\nNHAT KY LAM SACH")
-    for ten_buoc, so_dong in bang.attrs["cleaning_steps"].items():
-        print(f"{ten_buoc}: {so_dong}")
-
-if __name__ == "__main__":
-    main()
