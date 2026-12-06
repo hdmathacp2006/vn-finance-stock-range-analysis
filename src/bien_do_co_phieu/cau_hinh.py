@@ -58,11 +58,55 @@ def validate_analysis_and_api(config: dict) -> None:
     if not isinstance(markets, list) or not markets:
         raise ValueError("thi_truong must be a non-empty list")
     thresholds = analysis.get("nguong_phien")
-    if not isinstance(thresholds, list) or any(
-        isinstance(x, bool) or not isinstance(x, int) or x <= 0
-        for x in thresholds
+    if (
+        not isinstance(thresholds, list)
+        or not thresholds
+        or any(
+            isinstance(x, bool) or not isinstance(x, int) or x <= 0
+            for x in thresholds
+        )
     ):
         raise ValueError("nguong_phien must contain positive integers")
+    labels = analysis.get("nhan_thi_truong")
+    if not isinstance(labels, dict) or not all(
+        isinstance(labels.get(m), str) and labels[m].strip()
+        for m in markets
+    ):
+        raise ValueError(
+            "nhan_thi_truong must map every market to a non-empty label"
+        )
+    fin_industries = analysis.get("nganh_tai_chinh")
+    if (
+        not isinstance(fin_industries, list)
+        or not fin_industries
+        or any(
+            not isinstance(x, str) or not x.strip() for x in fin_industries
+        )
+    ):
+        raise ValueError("nganh_tai_chinh must be a non-empty string list")
+    fin_sector = analysis.get("sector_tai_chinh")
+    if not isinstance(fin_sector, str) or not fin_sector.strip():
+        raise ValueError("sector_tai_chinh must be a non-empty string")
+    if "so_mau_bootstrap" in analysis:
+        n_boot = analysis["so_mau_bootstrap"]
+        if isinstance(n_boot, bool) or not isinstance(n_boot, int):
+            raise ValueError("so_mau_bootstrap must be an integer")
+        if n_boot < 100:
+            raise ValueError("so_mau_bootstrap must be >= 100")
+    if "muc_y_nghia" in analysis:
+        alpha = analysis["muc_y_nghia"]
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+            raise ValueError("muc_y_nghia must be a number")
+        if not 0 < float(alpha) < 1:
+            raise ValueError("muc_y_nghia must be in (0, 1)")
+    if "ridge_alpha" in analysis:
+        ridge_a = analysis["ridge_alpha"]
+        if isinstance(ridge_a, bool) or not isinstance(
+            ridge_a, (int, float)
+        ):
+            raise ValueError("ridge_alpha must be a number")
+        if float(ridge_a) <= 0:
+            raise ValueError("ridge_alpha must be positive")
     page_size = config["api"]["kich_thuoc_trang"]
     if isinstance(page_size, bool) or not isinstance(page_size, int):
         raise ValueError("kich_thuoc_trang must be an integer")

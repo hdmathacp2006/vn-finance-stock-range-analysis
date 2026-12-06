@@ -151,3 +151,64 @@ def validate_columns(
         raise ProjectError(f"{source_name}: missing columns {cols}")
     if df.empty:
         raise ProjectError(f"{source_name}: empty table")
+
+
+def validate_non_all_null(
+    df: pd.DataFrame,
+    cols: Iterable[str],
+    source_name: str,
+) -> None:
+    """Verify that none of the specified columns are entirely missing.
+
+    Tham so:
+        df: Non-empty DataFrame to inspect.
+        cols: Column names to check for all-missing values.
+        source_name: Source label included in error messages.
+    Tra ve:
+        None.
+    Ngoai le:
+        ProjectError: If any column is absent or entirely missing.
+    """
+    for col in cols:
+        if col not in df.columns:
+            raise ProjectError(f"{source_name}: missing column {col!r}")
+        series = df[col]
+        is_missing = series.isna()
+        if pd.api.types.is_string_dtype(series) or series.dtype == object:
+            blank = series.astype("string").str.strip().eq("").fillna(True)
+            is_missing = is_missing | blank
+        if bool(is_missing.all()):
+            raise ProjectError(
+                f"{source_name}: column {col!r} is entirely missing"
+            )
+
+
+def validate_numeric_series(
+    df: pd.DataFrame,
+    col: str,
+    source_name: str,
+) -> pd.Series:
+    """Validate and convert a column to finite numeric values.
+
+    Tham so:
+        df: DataFrame containing the target column.
+        col: Column name to convert to numeric dtype.
+        source_name: Source label included in error messages.
+    Tra ve:
+        Numeric pandas Series converted from `df[col]`.
+    Ngoai le:
+        ProjectError: If column is missing, all-null, or non-numeric.
+    """
+    validate_non_all_null(df, [col], source_name)
+    raw = df[col]
+    numeric = pd.to_numeric(raw, errors="coerce")
+    if bool(numeric.isna().all()):
+        raise ProjectError(
+            f"{source_name}: column {col!r} has no valid numbers"
+        )
+    bad_mask = raw.notna() & numeric.isna()
+    if bool(bad_mask.any()):
+        raise ProjectError(
+            f"{source_name}: non-numeric values in column {col!r}"
+        )
+    return numeric
