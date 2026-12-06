@@ -118,9 +118,14 @@ def xu_ly_du_lieu_thieu(bang: pd.DataFrame, cot: list[str]) -> pd.DataFrame:
         Bang da loai cac dong thieu gia tri o cac cot bat buoc.
     Ngoai le:
         KeyError: Khi ten cot trong cot khong co trong bang.
+        ProjectError: Khi cot bat buoc toan gia tri thieu.
     """
 
     bang = bang.replace("", pd.NA)  # Đổi chuỗi rỗng thành NA
+
+    for ten_cot in cot :
+        if bang[ten_cot].isna().all(): # neu ca bang la cac gia tri NA
+            raise ProjectError(f"{ten_cot} toan gia tri thieu.")
     bang = bang.dropna(subset=cot)  # Loại dòng thiếu
 
     return bang
@@ -681,6 +686,7 @@ class LamSachDuLieu:
         phien_bi_loai = pd.concat(
             [loai_co_phieu, loai_phan_nhom, loai_gia], ignore_index=True
         )  # ket noi thanh 1 dataframe , danh index lai
+
         phien_bi_loai = phien_bi_loai[["ticker", "date", "ly_do"]]
         # Buoc 10: Tinh bien do
         bang = tinh_bien_do(bang)

@@ -1,0 +1,7 @@
+﻿nguon,ticker,date,open,high,low,close,volume,company_history,industry,market_history,company_api,sector,market_api
+gia, vcb ,2022-01-04,100,110,90,105,1000,,,,,,
+mendeley,VCB,,,,,,,Vietcombank,Trung gian tín dụng và các hoạt động liên quan,HOSE,,,
+api,VCB,,,,,,,,,,Vietcombank,Finance,HOSE
+gia, vcb ,2022-01-04,100,110,90,105,1000,,,,,,
+gia, vcb ,2022-01-05,100,110,90,105,,,,,,,
+gia, vcb ,2022-01-06,abc,110,90,105,1000,,,,,,
