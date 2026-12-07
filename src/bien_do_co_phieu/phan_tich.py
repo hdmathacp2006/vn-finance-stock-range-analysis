@@ -11,7 +11,7 @@ from .phan_tich_sql import SqliteBackend, StockRangeAnalyzer
 
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-    """Tong hop trung vi hai tang theo cac cot phan nhom.
+    """Tong hop trung vi hai tang tren du lieu da lam sach.
 
     Tham so:
         df: DataFrame phien giao dich da lam sach.
@@ -69,13 +69,7 @@ def phan_tich_do_nhay(
     backend = SqliteBackend()
     rows: list[dict[str, Any]] = []
     for k in thresholds:
-        tbl = backend.run_pipeline(
-            df,
-            ["market", "group"],
-            min_sessions=k,
-            start_date=str(cfg["tu_ngay"]),
-            end_before=str(cfg["den_truoc"]),
-        )
+        tbl = backend.run_pipeline(df, ["market", "group"], min_sessions=k)
         piv = tbl.pivot(index="market", columns="group", values="trung_vi_pct")
         ma_map = tbl.groupby("market")["so_ma"].sum().to_dict()
         phien_map = tbl.groupby("market")["so_phien"].sum().to_dict()
@@ -106,16 +100,15 @@ def phan_tich_theo_quy(df: pd.DataFrame) -> pd.DataFrame:
     """Tong hop trung vi hai tang theo tung quy bang SQL CASE WHEN.
 
     Tham so:
-        df: DataFrame phien giao dich da lam sach.
+        df: DataFrame phien giao dich da lam sach co cot date.
 
     Tra ve:
         Bang tong hop theo quarter, market, group.
 
     Ngoai le:
-        ProjectError: Neu du lieu khong hop le hoac rong sau loc.
+        ProjectError: Neu thieu cot date hoac du lieu khong hop le.
     """
-    StockRangeAnalyzer.validate_inputs(df, ["market", "group"])
-    cfg = load_config()["phan_tich"]
+    StockRangeAnalyzer.validate_inputs(df, ["date", "market", "group"])
     work = df[["ticker", "date", "market", "group", "range_pct"]].copy()
     work["date"] = work["date"].astype(str).str.slice(0, 10)
     sql = (
@@ -128,62 +121,53 @@ def phan_tich_theo_quy(df: pd.DataFrame) -> pd.DataFrame:
         "    ELSE '4' "
         "  END AS quarter "
         "FROM prices "
-        "WHERE range_pct IS NOT NULL AND date IS NOT NULL "
-        "  AND date >= ? AND date < ?"
+        "WHERE date IS NOT NULL AND range_pct IS NOT NULL"
     )
     with sqlite3.connect(":memory:") as conn:
         work.to_sql("prices", conn, if_exists="replace", index=False)
-        with_q = pd.read_sql_query(
-            sql, conn, params=(str(cfg["tu_ngay"]), str(cfg["den_truoc"]))
-        )
+        with_q = pd.read_sql_query(sql, conn)
     if with_q.empty:
         raise ProjectError("Khong co du lieu hop le theo quy.")
     return tong_hop(with_q, ["quarter", "market", "group"])
 
 
 def tom_tat_pheu_sql(df: pd.DataFrame) -> dict[str, int]:
-    """Dem phieu loc du lieu bang SQL phuc vu thuyet trinh va bao cao.
+    """Thong ke so ma va phien sach qua cac nguong phien bang SQL.
 
     Tham so:
         df: DataFrame phien giao dich da lam sach.
 
     Tra ve:
-        Tu dien so phien va so ma qua tung tang loc SQL.
+        Tu dien so ma va so phien sach qua tung nguong phien.
 
     Ngoai le:
         ProjectError: Neu bang rong hoac thieu cot bat buoc.
     """
     StockRangeAnalyzer.validate_inputs(df, ["market", "group"])
     cfg = load_config()["phan_tich"]
-    work = df[["ticker", "date", "range_pct"]].copy()
-    work["date"] = work["date"].astype(str).str.slice(0, 10)
-    params = (str(cfg["tu_ngay"]), str(cfg["den_truoc"]))
-    sql_valid = (
+    work = df[["ticker", "range_pct"]].copy()
+    sql_base = (
         "SELECT COUNT(*) AS n_rows, COUNT(DISTINCT ticker) AS n_tickers "
-        "FROM prices "
-        "WHERE range_pct IS NOT NULL AND date IS NOT NULL "
-        "  AND date >= ? AND date < ?"
+        "FROM prices WHERE range_pct IS NOT NULL"
     )
     sql_thr = (
         "WITH q AS ("
         "  SELECT ticker, COUNT(*) AS cnt FROM prices "
-        "  WHERE range_pct IS NOT NULL AND date IS NOT NULL "
-        "    AND date >= ? AND date < ? "
+        "  WHERE range_pct IS NOT NULL "
         "  GROUP BY ticker HAVING COUNT(*) >= ?"
         ") SELECT COUNT(*) AS n_tickers, COALESCE(SUM(cnt), 0) AS n_rows "
         "FROM q"
     )
     with sqlite3.connect(":memory:") as conn:
         work.to_sql("prices", conn, if_exists="replace", index=False)
-        valid_row = conn.execute(sql_valid, params).fetchone()
+        base_row = conn.execute(sql_base).fetchone()
         out: dict[str, int] = {
-            "so_phien_goc": int(np.int64(len(work))),
-            "so_phien_hop_le": int(np.int64(valid_row[0])),
-            "so_ma_hop_le": int(np.int64(valid_row[1])),
+            "so_phien_sach": int(np.int64(base_row[0])),
+            "so_ma_sach": int(np.int64(base_row[1])),
         }
         for k in cfg["nguong_phien"]:
             thr = int(k)
-            row = conn.execute(sql_thr, (*params, thr)).fetchone()
+            row = conn.execute(sql_thr, (thr,)).fetchone()
             out[f"so_ma_nguong_{thr}"] = int(np.int64(row[0]))
             out[f"so_phien_nguong_{thr}"] = int(np.int64(row[1]))
     return out

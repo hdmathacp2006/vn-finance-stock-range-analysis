@@ -138,6 +138,18 @@ def test_special_methods_and_oop_contracts() -> None:
     assert "sqlite" in repr(analyzer)
 
 
+def test_clean_data_without_date_and_new_dates_supported() -> None:
+    """Ham cong khai chay dung tren du lieu sach thieu date hoac nam khac."""
+    no_date = make_sample_df().drop(columns=["date"])
+    res_no_date = tong_hop(no_date, ["market"])
+    assert len(res_no_date) == 3
+
+    new_year = make_sample_df().copy()
+    new_year["date"] = "2025-05-10"
+    res_new_year = tong_hop(new_year, ["market", "group"])
+    assert len(res_new_year) == 6
+
+
 def test_storytelling_sensitivity_quarters_and_funnel() -> None:
     """Kiem tra phan tich do nhay, theo quy va phieu loc SQL."""
     df = make_sample_df()
@@ -150,7 +162,6 @@ def test_storytelling_sensitivity_quarters_and_funnel() -> None:
     assert {"2022-Q1"}.issubset(set(quarterly["quarter"]))
 
     funnel = tom_tat_pheu_sql(df)
-    assert funnel["so_phien_goc"] == len(df)
-    assert funnel["so_phien_goc"] >= funnel["so_phien_hop_le"]
-    assert funnel["so_phien_hop_le"] >= funnel["so_phien_nguong_20"]
+    assert funnel["so_phien_sach"] == len(df)
+    assert funnel["so_phien_sach"] >= funnel["so_phien_nguong_20"]
     assert funnel["so_phien_nguong_20"] >= funnel["so_phien_nguong_60"]

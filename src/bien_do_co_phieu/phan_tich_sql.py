@@ -1,4 +1,4 @@
-"""SQL and NumPy two-level stock range analysis engine."""
+"""SQL and NumPy two-level stock range analysis engine on clean data."""
 from abc import ABC, abstractmethod
 import re
 import sqlite3
@@ -11,8 +11,6 @@ from .cau_hinh import load_config
 from .lop_co_so import ProjectError
 
 IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-TICKER_RE = re.compile(r"^[A-Z0-9]{1,10}$")
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SUMMARY_COLS = ["trung_vi_pct", "q1_pct", "q3_pct", "so_ma", "so_phien"]
 
 
@@ -45,7 +43,7 @@ def summarize_ticker_rows(
     """Tinh trung vi va so phien cho tung ma co phieu.
 
     Tham so:
-        df: Bang phien giao dich da loc.
+        df: Bang phien giao dich da lam sach va loc nguong.
         group_cols: Danh sach cot phan nhom.
         has_count_col: True neu da co san cot so_phien tu SQL.
 
@@ -155,10 +153,8 @@ class AnalysisBackend(ABC):
         df: pd.DataFrame,
         group_cols: list[str],
         min_sessions: int,
-        start_date: str,
-        end_before: str,
     ) -> pd.DataFrame:
-        """Tong hop tang 1 theo tung ma."""
+        """Tong hop tang 1 theo tung ma tren du lieu sach."""
 
     @abstractmethod
     def group_summary(
@@ -171,29 +167,23 @@ class AnalysisBackend(ABC):
         df: pd.DataFrame,
         group_cols: list[str],
         min_sessions: int = 1,
-        start_date: str = "1900-01-01",
-        end_before: str = "2100-01-01",
     ) -> pd.DataFrame:
-        """Chay quy trinh hai tang chuan tren backend hien tai.
+        """Chay quy trinh hai tang chuan tren du lieu sach.
 
         Tham so:
             df: Bang phien giao dich da lam sach.
             group_cols: Danh sach cot phan nhom.
-            min_sessions: Nguong so phien toi thieu.
-            start_date: Moc ngay bat dau loc.
-            end_before: Moc ngay ket thuc loc.
+            min_sessions: Nguong so phien toi thieu cho moi ma.
 
         Tra ve:
             DataFrame ket qua tong hop theo nhom.
 
         Ngoai le:
-            ProjectError: Neu tham so hoac du lieu khong hop le.
+            ProjectError: Neu nguong phien hoac du lieu khong hop le.
         """
         if min_sessions < 1:
             raise ProjectError("Nguong so phien phai lon hon hoac bang 1.")
-        t_df = self.ticker_medians(
-            df, group_cols, min_sessions, start_date, end_before
-        )
+        t_df = self.ticker_medians(df, group_cols, min_sessions)
         return self.group_summary(t_df, group_cols)
 
     @staticmethod
@@ -205,7 +195,7 @@ class AnalysisBackend(ABC):
 
 
 class SqliteBackend(AnalysisBackend):
-    """Bo may phan tich dung SQLite in-memory va Regex/NumPy."""
+    """Bo may phan tich dung SQLite in-memory va NumPy."""
 
     @property
     def backend_name(self) -> str:
@@ -215,10 +205,8 @@ class SqliteBackend(AnalysisBackend):
     def build_filter_query(
         group_cols: list[str],
         min_sessions: int,
-        start_date: str,
-        end_before: str,
     ) -> QuerySpec:
-        """Tao QuerySpec loc IS NULL, ngay va HAVING COUNT(*) >= ?."""
+        """Tao QuerySpec gom nhom va loc HAVING COUNT(*) >= ?."""
         safe = [QuerySpec.validate_identifier(c) for c in group_cols]
         q_cols = [f'"{c}"' for c in safe]
         grp = ", ".join(['"ticker"', *q_cols])
@@ -228,44 +216,29 @@ class SqliteBackend(AnalysisBackend):
         sql = (
             f"WITH qualified AS ("
             f"  SELECT {grp}, COUNT(*) AS so_phien FROM prices "
-            f"  WHERE range_pct IS NOT NULL AND date IS NOT NULL "
-            f"    AND date >= ? AND date < ? "
+            f"  WHERE range_pct IS NOT NULL "
             f"  GROUP BY {grp} HAVING COUNT(*) >= ?"
             f") "
             f'SELECT p."ticker", {sel}, p.range_pct, q.so_phien '
             f"FROM prices AS p INNER JOIN qualified AS q "
             f'  ON p."ticker" = q."ticker" AND {join_on} '
-            f"WHERE p.range_pct IS NOT NULL AND p.date >= ? AND p.date < ? "
+            f"WHERE p.range_pct IS NOT NULL "
             f"ORDER BY {order_by}"
         )
-        params = (start_date, end_before, min_sessions, start_date, end_before)
-        return QuerySpec(name="qualified_ticker_rows", sql=sql, params=params)
-
-    @staticmethod
-    def validate_row_formats(df: pd.DataFrame) -> None:
-        """Kiem tra dinh dang ticker va date bang Regex."""
-        tickers = df["ticker"].dropna().astype(str)
-        if not tickers.empty and not tickers.str.match(TICKER_RE).all():
-            raise ProjectError("Phat hien ma co phieu sai dinh dang Regex.")
-        dates = df["date"].dropna().astype(str).str.slice(0, 10)
-        if not dates.empty and not dates.str.match(DATE_RE).all():
-            raise ProjectError("Phat hien ngay giao dich sai dinh dang.")
+        return QuerySpec(
+            name="qualified_ticker_rows", sql=sql, params=(min_sessions,)
+        )
 
     def ticker_medians(
         self,
         df: pd.DataFrame,
         group_cols: list[str],
         min_sessions: int,
-        start_date: str,
-        end_before: str,
     ) -> pd.DataFrame:
         """Loc bang SQLite va tinh trung vi tung ma bang NumPy."""
-        self.validate_row_formats(df)
-        work = df[["ticker", "date", "range_pct", *group_cols]].copy()
-        work["date"] = work["date"].astype(str).str.slice(0, 10)
-        spec = self.build_filter_query(
-            group_cols, min_sessions, start_date, end_before
-        )
+        cols = list(dict.fromkeys(["ticker", "range_pct", *group_cols]))
+        work = df[cols].copy()
+        spec = self.build_filter_query(group_cols, min_sessions)
         with sqlite3.connect(":memory:") as conn:
             work.to_sql("prices", conn, if_exists="replace", index=False)
             filtered = pd.read_sql_query(spec.sql, conn, params=spec.params)
@@ -290,17 +263,10 @@ class PandasNumpyBackend(AnalysisBackend):
         df: pd.DataFrame,
         group_cols: list[str],
         min_sessions: int,
-        start_date: str,
-        end_before: str,
     ) -> pd.DataFrame:
         """Tinh trung vi tung ma bang Pandas va NumPy."""
-        dates = df["date"].astype(str).str.slice(0, 10)
-        mask = (
-            df["range_pct"].notna()
-            & dates.ge(start_date)
-            & dates.lt(end_before)
-        )
-        valid = df.loc[mask, ["ticker", *group_cols, "range_pct"]]
+        cols = list(dict.fromkeys(["ticker", "range_pct", *group_cols]))
+        valid = df.loc[df["range_pct"].notna(), cols]
         counts = valid.groupby(["ticker", *group_cols])["range_pct"].transform(
             "size"
         )
@@ -386,12 +352,12 @@ class StockRangeAnalyzer:
 
     @staticmethod
     def validate_inputs(df: pd.DataFrame, group_cols: list[str]) -> None:
-        """Kiem tra DataFrame va danh sach cot phan nhom."""
+        """Kiem tra DataFrame sach va danh sach cot phan nhom."""
         if not isinstance(df, pd.DataFrame) or df.empty:
             raise ProjectError("DataFrame dau vao rong.")
         if not group_cols or not isinstance(group_cols, list):
             raise ProjectError("Danh sach cot phan nhom khong duoc rong.")
-        required = {"ticker", "date", "range_pct", *group_cols}
+        required = {"ticker", "range_pct", *group_cols}
         missing = [c for c in required if c not in df.columns]
         if missing:
             raise ProjectError(f"Thieu cot bat buoc: {missing}.")
@@ -401,7 +367,7 @@ class StockRangeAnalyzer:
     def summarize(
         self, df: pd.DataFrame, group_cols: list[str]
     ) -> pd.DataFrame:
-        """Tong hop hai tang theo danh sach cot nhom.
+        """Tong hop hai tang theo danh sach cot nhom tren du lieu sach.
 
         Tham so:
             df: Bang phien giao dich da lam sach.
@@ -414,13 +380,8 @@ class StockRangeAnalyzer:
             ProjectError: Neu dau vao khong hop le.
         """
         self.validate_inputs(df, group_cols)
-        cfg = self.config["phan_tich"]
         return self.backend.run_pipeline(
-            df=df,
-            group_cols=group_cols,
-            min_sessions=1,
-            start_date=str(cfg["tu_ngay"]),
-            end_before=str(cfg["den_truoc"]),
+            df=df, group_cols=group_cols, min_sessions=1
         )
 
     def __call__(
