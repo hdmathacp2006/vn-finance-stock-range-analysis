@@ -1,17 +1,23 @@
 import pandas as pd
 import pytest
 
-from src.bien_do_co_phieu.lam_sach import lam_sach , xu_ly_du_lieu_thieu , thong_ke_lam_sach
+from src.bien_do_co_phieu.lam_sach import (
+    lam_sach,
+    xu_ly_du_lieu_thieu,
+    thong_ke_lam_sach,
+)
+
 from src.bien_do_co_phieu.lop_co_so import ProjectError
 
 
 def test_lam_sach_bang_rong() ->None:
+    """Kiem tra truong hop bang du lieu rong."""
     df = pd.DataFrame(columns = ["nguon" , "ticker"])
 
     with pytest.raises(ProjectError):
         lam_sach(df)
 
-def test_lam_sach_thieu_cot() -> None:
+def test_xu_ly_du_lieu_thieu_cot_toan_thieu() -> None:
     """Kiem tra truong hop thieu cot bat buoc . """
     df = pd.DataFrame({"nguon" :["gia"]})
 
