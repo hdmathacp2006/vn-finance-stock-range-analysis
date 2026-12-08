@@ -71,3 +71,51 @@ class RangeAnalyzer:
             median_pct=("range_pct", "median"),
             so_phien=("range_pct", "size"),
         )
+
+    @staticmethod
+    def summarize_tickers(tickers: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+        """Tinh thong ke theo nhom, moi ma co trong so nhu nhau.
+
+        Tham so:
+            tickers: bang thong ke tung ma do per_ticker tao ra.
+            by: cac cot phan nhom can giu trong ket qua.
+        Tra ve:
+            Trung vi, Q1, Q3, so ma va so phien cua tung nhom.
+        Ngoai le:
+            Khong co neu bang dau vao do per_ticker tao ra.
+        """
+        groups = tickers.groupby(by, as_index=False, observed=True)
+        return groups.agg(
+            so_ma=("ticker", "size"),
+            so_phien=("so_phien", "sum"),
+            median_pct=("median_pct", "median"),
+            q1_pct=("median_pct", lambda values: values.quantile(0.25)),
+            q3_pct=("median_pct", lambda values: values.quantile(0.75)),
+        )
+
+    def summarize(self, df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+        """Tong hop phien theo hai cap: tinh theo ma, sau do tinh theo nhom.
+
+        Tham so:
+            df: bang phien giao dich da lam sach.
+            by: cac cot phan nhom co trong df, moi cot chi xuat hien mot lan.
+        Tra ve:
+            Trung vi, cac tu phan vi va co mau cua tung nhom.
+        Ngoai le:
+            ProjectError: khi cot, khoa nhom hoac bien do khong hop le.
+        """
+        return self.summarize_tickers(self.per_ticker(df, by), by)
+
+
+def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+    """Tong hop bien do dien hinh, moi ma dong gop nhu nhau.
+
+    Tham so:
+        df: bang phien giao dich da lam sach.
+        theo: cac cot dung de phan nhom ket qua.
+    Tra ve:
+        Moi dong la mot nhom, gom median_pct, q1_pct, q3_pct, so ma va so phien.
+    Ngoai le:
+        ProjectError: khi du lieu hoac cau hinh khong hop le.
+    """
+    return RangeAnalyzer(load_config()).summarize(df, theo)
