@@ -35,6 +35,9 @@ phan_tich:
   so_mau_bootstrap: 2000
   muc_y_nghia: 0.05
   ridge_alpha: 1.0
+  so_cum_toi_da: 4
+  nguong_bien_do_cao: 5.0
+  top_ma_sql: 5
 dau_ra:
   tiep_nhan: data/interim/tiep_nhan.csv.gz
   thong_tin_nap: data/interim/thong_tin_nap.json

@@ -1,8 +1,10 @@
 """Shared base types, exceptions, and audit logging utilities."""
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
+import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 
@@ -30,6 +32,15 @@ class CleaningLog:
     """Track ordered milestones and the four defect counters."""
 
     def __init__(self) -> None:
+        """Initialize empty step counts and four defect counters.
+
+        Tham so:
+            None.
+        Tra ve:
+            None.
+        Ngoai le:
+            None.
+        """
         self._steps: dict[str, int] = {}
         self._defects: dict[str, int] = dict(
             gia_tri_thieu=0,
@@ -212,3 +223,149 @@ def validate_numeric_series(
             f"{source_name}: non-numeric values in column {col!r}"
         )
     return numeric
+
+
+def compute_descriptive_stats(values: pd.Series) -> dict[str, float]:
+    """Compute NumPy descriptive statistics on a numeric series.
+
+    Tham so:
+        values: Numeric pandas Series to summarize.
+    Tra ve:
+        Dictionary with median, Q1, Q3, IQR, mean, std, min, max.
+    Ngoai le:
+        ProjectError: If no finite numeric values are present.
+    """
+    numeric = pd.to_numeric(values, errors="coerce").dropna()
+    arr = numeric.to_numpy(dtype=float)
+    if len(arr) == 0:
+        raise ProjectError(
+            "compute_descriptive_stats: no valid numeric values"
+        )
+    q1 = float(np.percentile(arr, 25))
+    q3 = float(np.percentile(arr, 75))
+    std = float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0
+    return {
+        "median_pct": float(np.median(arr)),
+        "q1_pct": q1,
+        "q3_pct": q3,
+        "iqr_pct": q3 - q1,
+        "mean_pct": float(np.mean(arr)),
+        "std_pct": std,
+        "min_pct": float(np.min(arr)),
+        "max_pct": float(np.max(arr)),
+    }
+
+
+def compute_level_one_stats(series: pd.Series) -> dict[str, object]:
+    """Compute level-1 session statistics of one ticker group.
+
+    Tham so:
+        series: Session-level `range_pct` values of one ticker group.
+    Tra ve:
+        Dictionary with session count, median, Q1, Q3, and IQR.
+    Ngoai le:
+        None.
+    """
+    arr = series.to_numpy(dtype=float)
+    q1 = float(np.percentile(arr, 25))
+    q3 = float(np.percentile(arr, 75))
+    return {
+        "so_phien": int(len(arr)),
+        "median_pct": float(np.median(arr)),
+        "q1_pct": q1,
+        "q3_pct": q3,
+        "iqr_pct": q3 - q1,
+    }
+
+
+def validate_analysis_frame(
+    df: pd.DataFrame,
+    required_cols: Iterable[str],
+    source_name: str,
+) -> pd.DataFrame:
+    """Validate schema, non-null columns, and numeric range_pct.
+
+    Tham so:
+        df: Input DataFrame to validate without mutating it.
+        required_cols: Column names required for the operation.
+        source_name: Context name included in error messages.
+    Tra ve:
+        Validated defensive copy of the input DataFrame.
+    Ngoai le:
+        ProjectError: If table is empty, missing, or non-numeric.
+    """
+    if not isinstance(df, pd.DataFrame):
+        raise ProjectError(f"{source_name}: expected a DataFrame")
+    req_list = list(dict.fromkeys(required_cols))
+    validate_columns(df, req_list, source_name)
+    validate_non_all_null(df, req_list, source_name)
+    out = df.copy()
+    if "range_pct" in req_list:
+        out["range_pct"] = validate_numeric_series(
+            out, "range_pct", source_name
+        )
+        out = out.dropna(subset=["range_pct"])
+        if out.empty:
+            raise ProjectError(f"{source_name}: no valid range_pct rows")
+    return out
+
+
+def order_markets(
+    present: Iterable[str], configured: Iterable[str]
+) -> list[str]:
+    """Order observed market codes using configured priority order.
+
+    Tham so:
+        present: Iterable of market codes observed in the data.
+        configured: Ordered iterable of preferred market codes.
+    Tra ve:
+        Ordered list of unique market codes.
+    Ngoai le:
+        None.
+    """
+    present_set = {str(m) for m in present}
+    ordered = [str(m) for m in configured if str(m) in present_set]
+    extras = sorted(present_set - set(ordered))
+    return ordered + extras
+
+
+def read_json_mapping(path: Path) -> dict:
+    """Read a JSON object mapping if present, else return empty dict.
+
+    Tham so:
+        path: Path to the JSON file.
+    Tra ve:
+        Parsed dictionary, or empty dictionary if absent.
+    Ngoai le:
+        ProjectError: If the JSON file is unreadable or not a dict.
+    """
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProjectError(f"{path}: failed to read JSON ({exc})") from exc
+    if not isinstance(data, dict):
+        raise ProjectError(f"{path}: JSON root must be an object")
+    return data
+
+
+def write_json_mapping(path: Path, payload: dict) -> None:
+    """Write a dictionary to UTF-8 JSON with two-space indentation.
+
+    Tham so:
+        path: Destination JSON file path.
+        payload: Dictionary object to serialize.
+    Tra ve:
+        None.
+    Ngoai le:
+        ProjectError: If writing the JSON file fails.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        raise ProjectError(f"{path}: failed to write JSON ({exc})") from exc

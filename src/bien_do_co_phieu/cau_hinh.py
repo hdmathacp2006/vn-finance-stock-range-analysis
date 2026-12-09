@@ -36,6 +36,134 @@ def validate_sections(config: object) -> None:
     validate_analysis_and_api(config)
 
 
+def validate_date_and_markets(analysis: dict) -> None:
+    """Validate date window, format, markets, and market labels.
+
+    Tham so:
+        analysis: Parsed `phan_tich` configuration dictionary.
+    Tra ve:
+        None.
+    Ngoai le:
+        ValueError: If dates, format, markets, or labels fail.
+    """
+    start = date.fromisoformat(analysis["tu_ngay"])
+    end = date.fromisoformat(analysis["den_truoc"])
+    if start >= end:
+        raise ValueError("tu_ngay must precede den_truoc")
+    fmt = analysis.get("dinh_dang_ngay")
+    if not isinstance(fmt, str) or not fmt.strip():
+        raise ValueError("dinh_dang_ngay must be a non-empty string")
+    markets = analysis.get("thi_truong")
+    if not isinstance(markets, list) or not markets:
+        raise ValueError("thi_truong must be a non-empty list")
+    labels = analysis.get("nhan_thi_truong")
+    if not isinstance(labels, dict) or not all(
+        isinstance(labels.get(m), str) and labels[m].strip()
+        for m in markets
+    ):
+        raise ValueError(
+            "nhan_thi_truong must map every market to a non-empty label"
+        )
+
+
+def validate_sector_and_thresholds(analysis: dict) -> None:
+    """Validate session thresholds and financial sector identifiers.
+
+    Tham so:
+        analysis: Parsed `phan_tich` configuration dictionary.
+    Tra ve:
+        None.
+    Ngoai le:
+        ValueError: If thresholds or financial labels are invalid.
+    """
+    thresholds = analysis.get("nguong_phien")
+    if (
+        not isinstance(thresholds, list)
+        or not thresholds
+        or any(
+            isinstance(x, bool) or not isinstance(x, int) or x <= 0
+            for x in thresholds
+        )
+    ):
+        raise ValueError("nguong_phien must contain positive integers")
+    fin_industries = analysis.get("nganh_tai_chinh")
+    if (
+        not isinstance(fin_industries, list)
+        or not fin_industries
+        or any(not isinstance(x, str) or not x.strip() for x in fin_industries)
+    ):
+        raise ValueError("nganh_tai_chinh must be a non-empty string list")
+    fin_sector = analysis.get("sector_tai_chinh")
+    if not isinstance(fin_sector, str) or not fin_sector.strip():
+        raise ValueError("sector_tai_chinh must be a non-empty string")
+
+
+def validate_positive_option(
+    analysis: dict, key: str, min_value: float, integer_only: bool
+) -> None:
+    """Validate an optional numeric parameter in `phan_tich`.
+
+    Tham so:
+        analysis: Parsed `phan_tich` configuration dictionary.
+        key: Parameter key to check if present.
+        min_value: Minimum allowed value (inclusive if integer).
+        integer_only: Require integer type when True.
+    Tra ve:
+        None.
+    Ngoai le:
+        ValueError: If the parameter type or range is invalid.
+    """
+    if key not in analysis:
+        return
+    val = analysis[key]
+    allowed = int if integer_only else (int, float)
+    if isinstance(val, bool) or not isinstance(val, allowed):
+        kind = "an integer" if integer_only else "a number"
+        raise ValueError(f"{key} must be {kind}")
+    if float(val) < min_value:
+        raise ValueError(f"{key} must be >= {min_value}")
+
+
+def validate_optional_analysis_params(analysis: dict) -> None:
+    """Validate optional bootstrap, Ridge, clustering, and SQL params.
+
+    Tham so:
+        analysis: Parsed `phan_tich` configuration dictionary.
+    Tra ve:
+        None.
+    Ngoai le:
+        ValueError: If any optional parameter violates bounds.
+    """
+    validate_positive_option(analysis, "so_mau_bootstrap", 100, True)
+    if "muc_y_nghia" in analysis:
+        alpha = analysis["muc_y_nghia"]
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+            raise ValueError("muc_y_nghia must be a number")
+        if not 0 < float(alpha) < 1:
+            raise ValueError("muc_y_nghia must be in (0, 1)")
+    validate_positive_option(analysis, "ridge_alpha", 1e-9, False)
+    validate_positive_option(analysis, "so_cum_toi_da", 2, True)
+    validate_positive_option(analysis, "nguong_bien_do_cao", 1e-9, False)
+    validate_positive_option(analysis, "top_ma_sql", 1, True)
+
+
+def validate_api_page_size(api_cfg: dict) -> None:
+    """Validate REST API pagination page size between 1 and 100.
+
+    Tham so:
+        api_cfg: Parsed `api` configuration dictionary.
+    Tra ve:
+        None.
+    Ngoai le:
+        ValueError: If `kich_thuoc_trang` is not an int in 1..100.
+    """
+    page_size = api_cfg["kich_thuoc_trang"]
+    if isinstance(page_size, bool) or not isinstance(page_size, int):
+        raise ValueError("kich_thuoc_trang must be an integer")
+    if not 1 <= page_size <= 100:
+        raise ValueError("kich_thuoc_trang must be between 1 and 100")
+
+
 def validate_analysis_and_api(config: dict) -> None:
     """Validate date window, analysis options, and API page size.
 
@@ -47,71 +175,39 @@ def validate_analysis_and_api(config: dict) -> None:
         ValueError: If date window, analysis fields, or page size fail.
     """
     analysis = config["phan_tich"]
-    start = date.fromisoformat(analysis["tu_ngay"])
-    end = date.fromisoformat(analysis["den_truoc"])
-    if start >= end:
-        raise ValueError("tu_ngay must precede den_truoc")
-    fmt = analysis.get("dinh_dang_ngay")
-    if not isinstance(fmt, str) or not fmt.strip():
-        raise ValueError("dinh_dang_ngay must be a non-empty string")
-    markets = analysis.get("thi_truong")
-    if not isinstance(markets, list) or not markets:
-        raise ValueError("thi_truong must be a non-empty list")
-    thresholds = analysis.get("nguong_phien")
-    if (
-        not isinstance(thresholds, list)
-        or not thresholds
-        or any(
-            isinstance(x, bool) or not isinstance(x, int) or x <= 0
-            for x in thresholds
+    validate_date_and_markets(analysis)
+    validate_sector_and_thresholds(analysis)
+    validate_optional_analysis_params(analysis)
+    validate_api_page_size(config["api"])
+
+
+def build_path_rules(config: dict) -> list[tuple[str, str, tuple[str, ...]]]:
+    """Collect expected directory prefixes for all configured paths.
+
+    Tham so:
+        config: Configuration mapping with validated sections.
+    Tra ve:
+        List of `(key_label, raw_path, required_prefix_tuple)`.
+    Ngoai le:
+        ValueError: If `dau_ra` lacks required keys.
+    """
+    if set(config["dau_ra"]) != OUTPUT_KEYS:
+        raise ValueError("dau_ra must define all required output keys")
+    rules: list[tuple[str, str, tuple[str, ...]]] = [
+        (s, config[s]["duong_dan"], ("data", "raw"))
+        for s in ("gia", "mendeley", "api")
+    ]
+    rules.append(
+        ("api.doi_chieu", config["api"]["doi_chieu"], ("data", "external"))
+    )
+    for key, raw_path in config["dau_ra"].items():
+        prefix = (
+            ("data", "interim") if key in INTERIM_KEYS
+            else ("data", "processed") if key == "sach"
+            else ("ket_qua",)
         )
-    ):
-        raise ValueError("nguong_phien must contain positive integers")
-    labels = analysis.get("nhan_thi_truong")
-    if not isinstance(labels, dict) or not all(
-        isinstance(labels.get(m), str) and labels[m].strip()
-        for m in markets
-    ):
-        raise ValueError(
-            "nhan_thi_truong must map every market to a non-empty label"
-        )
-    fin_industries = analysis.get("nganh_tai_chinh")
-    if (
-        not isinstance(fin_industries, list)
-        or not fin_industries
-        or any(
-            not isinstance(x, str) or not x.strip() for x in fin_industries
-        )
-    ):
-        raise ValueError("nganh_tai_chinh must be a non-empty string list")
-    fin_sector = analysis.get("sector_tai_chinh")
-    if not isinstance(fin_sector, str) or not fin_sector.strip():
-        raise ValueError("sector_tai_chinh must be a non-empty string")
-    if "so_mau_bootstrap" in analysis:
-        n_boot = analysis["so_mau_bootstrap"]
-        if isinstance(n_boot, bool) or not isinstance(n_boot, int):
-            raise ValueError("so_mau_bootstrap must be an integer")
-        if n_boot < 100:
-            raise ValueError("so_mau_bootstrap must be >= 100")
-    if "muc_y_nghia" in analysis:
-        alpha = analysis["muc_y_nghia"]
-        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
-            raise ValueError("muc_y_nghia must be a number")
-        if not 0 < float(alpha) < 1:
-            raise ValueError("muc_y_nghia must be in (0, 1)")
-    if "ridge_alpha" in analysis:
-        ridge_a = analysis["ridge_alpha"]
-        if isinstance(ridge_a, bool) or not isinstance(
-            ridge_a, (int, float)
-        ):
-            raise ValueError("ridge_alpha must be a number")
-        if float(ridge_a) <= 0:
-            raise ValueError("ridge_alpha must be positive")
-    page_size = config["api"]["kich_thuoc_trang"]
-    if isinstance(page_size, bool) or not isinstance(page_size, int):
-        raise ValueError("kich_thuoc_trang must be an integer")
-    if not 1 <= page_size <= 100:
-        raise ValueError("kich_thuoc_trang must be between 1 and 100")
+        rules.append((f"dau_ra.{key}", raw_path, prefix))
+    return rules
 
 
 def validate_paths(config: dict) -> None:
@@ -124,23 +220,7 @@ def validate_paths(config: dict) -> None:
     Ngoai le:
         ValueError: If a path is missing, rooted, or escapes its dir.
     """
-    if set(config["dau_ra"]) != OUTPUT_KEYS:
-        raise ValueError("dau_ra must define all required output keys")
-    path_rules: list[tuple[str, str, tuple[str, ...]]] = [
-        (s, config[s]["duong_dan"], ("data", "raw"))
-        for s in ("gia", "mendeley", "api")
-    ]
-    path_rules.append(
-        ("api.doi_chieu", config["api"]["doi_chieu"], ("data", "external"))
-    )
-    for key, raw_path in config["dau_ra"].items():
-        prefix = (
-            ("data", "interim") if key in INTERIM_KEYS
-            else ("data", "processed") if key == "sach"
-            else ("ket_qua",)
-        )
-        path_rules.append((f"dau_ra.{key}", raw_path, prefix))
-    for name, raw_path, prefix in path_rules:
+    for name, raw_path, prefix in build_path_rules(config):
         if not isinstance(raw_path, str) or not raw_path.strip():
             raise ValueError(f"{name} must be a non-empty string")
         path = Path(raw_path)
