@@ -2,26 +2,37 @@
 import argparse
 from datetime import datetime
 import importlib
-import json
 import logging
 from pathlib import Path
-import platform
 import sys
 import time
 
 import pandas as pd
 
 from src.bien_do_co_phieu.bieu_do import ChartRenderer
+from src.bien_do_co_phieu.bo_tro_chay import (
+    build_audit_tables,
+    build_stage_logger,
+    compute_clean_stats,
+    export_analysis_tables,
+    read_interim_table,
+    write_clean_outputs,
+)
+from src.bien_do_co_phieu.bo_tro_tom_tat import build_summary_payload
 from src.bien_do_co_phieu.cau_hinh import load_config
-from src.bien_do_co_phieu.lop_co_so import ProjectError
+from src.bien_do_co_phieu.lop_co_so import (
+    ProjectError,
+    read_json_mapping,
+    write_json_mapping,
+)
 from src.bien_do_co_phieu.nap import DataLoader
 from src.bien_do_co_phieu.phan_tich import (
     ExplanatoryModeler,
     RangeAnalyzer,
+    SqlRangeAnalyzer,
     StatisticalInferenceAnalyzer,
+    UnsupervisedRangeAnalyzer,
 )
-
-lam_sach_mod = importlib.import_module("src.bien_do_co_phieu.lam_sach")
 
 STAGES = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -30,7 +41,7 @@ class PipelineRunner:
     """Coordinate ingestion, cleaning, analysis, charts, and logging."""
 
     def __init__(self, config_path: str | Path = "cau_hinh.yaml") -> None:
-        """Initialize pipeline components from a YAML configuration file.
+        """Initialize pipeline components from a YAML config file.
 
         Tham so:
             config_path: Relative path to the YAML configuration file.
@@ -45,6 +56,8 @@ class PipelineRunner:
         self.analyzer = RangeAnalyzer(self.config)
         self.inference = StatisticalInferenceAnalyzer(self.analyzer)
         self.modeler = ExplanatoryModeler(self.analyzer)
+        self.unsupervised = UnsupervisedRangeAnalyzer(self.analyzer)
+        self.sql_analyzer = SqlRangeAnalyzer(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer, config=self.config)
         self.logger, self._handler = self.build_logger()
 
@@ -59,18 +72,7 @@ class PipelineRunner:
             OSError: If log directory or file cannot be created.
         """
         log_path = Path(self.config["dau_ra"]["log"])
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        logger = logging.getLogger(f"bien_do.{id(self)}")
-        logger.setLevel(logging.INFO)
-        logger.propagate = False
-        handler = logging.FileHandler(log_path, mode="a", encoding="utf-8")
-        formatter = logging.Formatter(
-            "%(asctime)s | %(levelname)s | %(message)s",
-            datefmt="%Y-%m-%d %H:%M:%S",
-        )
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
-        return logger, handler
+        return build_stage_logger(log_path, f"bien_do.{id(self)}")
 
     def close(self) -> None:
         """Close and detach the file log handler cleanly.
@@ -127,17 +129,7 @@ class PipelineRunner:
         Ngoai le:
             ProjectError: If the JSON file is unreadable or not a dict.
         """
-        if not path.exists():
-            return {}
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise ProjectError(
-                f"{path}: failed to read JSON ({exc})"
-            ) from exc
-        if not isinstance(data, dict):
-            raise ProjectError(f"{path}: JSON root must be an object")
-        return data
+        return read_json_mapping(path)
 
     def write_json(self, path: Path, payload: dict) -> None:
         """Write a dictionary to UTF-8 JSON with indentation.
@@ -150,16 +142,7 @@ class PipelineRunner:
         Ngoai le:
             ProjectError: If writing the JSON file fails.
         """
-        path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            path.write_text(
-                json.dumps(payload, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
-        except OSError as exc:
-            raise ProjectError(
-                f"{path}: failed to write JSON ({exc})"
-            ) from exc
+        write_json_mapping(path, payload)
 
     def compute_clean_stats(
         self, raw_df: pd.DataFrame, clean_df: pd.DataFrame
@@ -174,41 +157,9 @@ class PipelineRunner:
         Ngoai le:
             None.
         """
-        if hasattr(lam_sach_mod, "thong_ke_lam_sach"):
-            stats = lam_sach_mod.thong_ke_lam_sach(raw_df, clean_df)
-            return {k: int(v) for k, v in stats.items()}
-        attrs = raw_df.attrs
-        price_raw = raw_df[raw_df["nguon"] == "gia"]
-        missing_cells = int(attrs.get("thieu_ngoai_ky", 0))
-        type_err = int(attrs.get("sai_kieu_ngoai_ky", 0))
-        fmt = self.config["phan_tich"]["dinh_dang_ngay"]
-        if not price_raw.empty:
-            dates = pd.to_datetime(
-                price_raw["date"], format=fmt, errors="coerce"
-            )
-            blank_date = price_raw["date"].str.strip().eq("")
-            missing_cells += int(blank_date.sum())
-            type_err += int((dates.isna() & ~blank_date).sum())
-            for col in ("open", "high", "low", "close", "volume"):
-                blank = price_raw[col].str.strip().eq("")
-                missing_cells += int(blank.sum())
-                bad = pd.to_numeric(price_raw[col], errors="coerce").isna()
-                type_err += int((bad & ~blank).sum())
-        dups = int(attrs.get("gia_tho_trung", 0)) + int(
-            raw_df.duplicated().sum()
+        return compute_clean_stats(
+            raw_df, clean_df, self.config, lam_sach_mod
         )
-        norm_changes = int(
-            (
-                raw_df["ticker"].astype(str)
-                != raw_df["ticker"].astype(str).str.strip().str.upper()
-            ).sum()
-        )
-        return {
-            "gia_tri_thieu": missing_cells,
-            "ban_ghi_trung": dups,
-            "kieu_sai": type_err,
-            "danh_muc_chuan_hoa": norm_changes,
-        }
 
     def build_audit_tables(
         self, raw_df: pd.DataFrame, clean_df: pd.DataFrame
@@ -223,65 +174,26 @@ class PipelineRunner:
         Ngoai le:
             None.
         """
-        if "ma_khong_khop" in clean_df.attrs:
-            b5 = pd.DataFrame(clean_df.attrs["ma_khong_khop"])
-        else:
-            price_tickers = set(
-                raw_df.loc[raw_df["nguon"] == "gia", "ticker"]
-                .astype(str)
-                .str.strip()
-                .str.upper()
-            )
-            mend_tickers = set(
-                raw_df.loc[raw_df["nguon"] == "mendeley", "ticker"]
-                .astype(str)
-                .str.strip()
-                .str.upper()
-            )
-            api_tickers = set(
-                raw_df.loc[raw_df["nguon"] == "api", "ticker"]
-                .astype(str)
-                .str.strip()
-                .str.upper()
-            )
-            clean_tickers = set(clean_df["ticker"].astype(str))
-            all_tickers = sorted(
-                (price_tickers | mend_tickers | api_tickers) - {""}
-            )
-            unmatched_rows = []
-            for ticker in all_tickers:
-                in_p = ticker in price_tickers
-                in_m = ticker in mend_tickers
-                in_a = ticker in api_tickers
-                if not (in_p and in_m and in_a) or ticker not in clean_tickers:
-                    unmatched_rows.append(
-                        {
-                            "ticker": ticker,
-                            "co_gia": in_p,
-                            "co_mendeley": in_m,
-                            "co_api": in_a,
-                            "giu_trong_mau_sach": ticker in clean_tickers,
-                        }
-                    )
-            b5 = pd.DataFrame(
-                unmatched_rows,
-                columns=[
-                    "ticker",
-                    "co_gia",
-                    "co_mendeley",
-                    "co_api",
-                    "giu_trong_mau_sach",
-                ],
-            )
-        if "phien_bi_loai" in clean_df.attrs:
-            b6 = pd.DataFrame(clean_df.attrs["phien_bi_loai"])
-        else:
-            steps = clean_df.attrs.get("cleaning_steps", {})
-            b6_rows = [
-                {"buoc": k, "so_dong": int(v)} for k, v in steps.items()
-            ]
-            b6 = pd.DataFrame(b6_rows, columns=["buoc", "so_dong"])
-        return b5, b6
+        return build_audit_tables(raw_df, clean_df)
+
+    def write_interim(self, raw_df: pd.DataFrame) -> None:
+        """Write the combined raw table as gzip CSV.
+
+        Tham so:
+            raw_df: Combined raw DataFrame across all three sources.
+        Tra ve:
+            None.
+        Ngoai le:
+            ProjectError: If the interim file cannot be written.
+        """
+        out_csv = Path(self.config["dau_ra"]["tiep_nhan"])
+        out_csv.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            raw_df.to_csv(out_csv, index=False, compression="gzip")
+        except OSError as exc:
+            raise ProjectError(
+                f"{out_csv}: failed to write interim CSV ({exc})"
+            ) from exc
 
     def run_ingest(self) -> pd.DataFrame:
         """Execute raw data ingestion and write interim files.
@@ -295,14 +207,7 @@ class PipelineRunner:
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         raw_df = self.loader.read_all()
-        out_csv = Path(self.config["dau_ra"]["tiep_nhan"])
-        out_csv.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            raw_df.to_csv(out_csv, index=False, compression="gzip")
-        except OSError as exc:
-            raise ProjectError(
-                f"{out_csv}: failed to write interim CSV ({exc})"
-            ) from exc
+        self.write_interim(raw_df)
         raw_rows = int(raw_df.attrs.get("so_dong_tho", len(raw_df)))
         meta = {
             "so_dong_tho": raw_rows,
@@ -313,45 +218,26 @@ class PipelineRunner:
             },
         }
         self.write_json(Path(self.config["dau_ra"]["thong_tin_nap"]), meta)
-        self.log_stage(
-            "nap",
-            start_ts,
-            raw_rows,
-            len(raw_df),
-            "Loc khung ngay cau hinh va ghep 3 nguon doc lap",
-        )
+        note = "Loc khung ngay cau hinh va ghep 3 nguon doc lap"
+        self.log_stage("nap", start_ts, raw_rows, len(raw_df), note)
         return raw_df
 
-    def run_clean(self) -> pd.DataFrame:
-        """Execute cleaning stage and write processed dataset and audits.
+    @staticmethod
+    def clean_table(
+        raw_df: pd.DataFrame, lam_sach_mod: object
+    ) -> pd.DataFrame:
+        """Run `lam_sach` and wrap unexpected errors in `ProjectError`.
 
         Tham so:
-            None.
+            raw_df: Combined raw DataFrame read from the interim file.
+            lam_sach_mod: Imported `lam_sach` module.
         Tra ve:
-            Cleaned DataFrame written to `dau_ra.sach`.
+            Cleaned DataFrame.
         Ngoai le:
-            ProjectError: If interim files are missing or cleaning fails.
+            ProjectError: If cleaning fails.
         """
-        start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        in_csv = Path(self.config["dau_ra"]["tiep_nhan"])
-        if not in_csv.exists():
-            raise ProjectError(
-                f"{in_csv}: missing interim table; run 'nap' first"
-            )
         try:
-            raw_df = pd.read_csv(
-                in_csv, dtype="string", keep_default_na=False
-            )
-        except (OSError, pd.errors.ParserError) as exc:
-            raise ProjectError(
-                f"{in_csv}: failed to read interim CSV ({exc})"
-            ) from exc
-        nap_meta = self.read_json(
-            Path(self.config["dau_ra"]["thong_tin_nap"])
-        )
-        raw_df.attrs.update(nap_meta.get("attrs", {}))
-        try:
-            clean_df = lam_sach_mod.lam_sach(raw_df)
+            return lam_sach_mod.lam_sach(raw_df)
         except ProjectError:
             raise
         except (
@@ -361,42 +247,27 @@ class PipelineRunner:
             AttributeError,
             pd.errors.MergeError,
         ) as exc:
-            raise ProjectError(
-                f"{in_csv}: cleaning failed ({exc})"
-            ) from exc
-        out_clean = Path(self.config["dau_ra"]["sach"])
-        out_clean.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            clean_df.to_csv(out_clean, index=False)
-        except OSError as exc:
-            raise ProjectError(
-                f"{out_clean}: failed to write clean CSV ({exc})"
-            ) from exc
-        bang_dir = Path(self.config["dau_ra"]["bang"])
-        bang_dir.mkdir(parents=True, exist_ok=True)
-        b5, b6 = self.build_audit_tables(raw_df, clean_df)
-        b5.to_csv(bang_dir / "b5_khoa_khong_khop.csv", index=False)
-        b6.to_csv(bang_dir / "b6_phien_bi_loai.csv", index=False)
-        stats = self.compute_clean_stats(raw_df, clean_df)
-        raw_total = int(nap_meta.get("so_dong_tho", len(raw_df)))
-        info = {
-            "so_dong_tho": raw_total,
-            "so_dong_nap": int(len(raw_df)),
-            "so_dong_sach": int(len(clean_df)),
-            "so_ma_co_phieu": int(clean_df["ticker"].nunique()),
-            "thong_ke_lam_sach": stats,
-            "cleaning_steps": clean_df.attrs.get("cleaning_steps", {}),
-        }
-        self.write_json(
-            Path(self.config["dau_ra"]["thong_tin_sach"]), info
+            raise ProjectError(f"cleaning failed ({exc})") from exc
+
+    def run_clean(self) -> pd.DataFrame:
+        """Execute cleaning stage and write clean data and audits.
+
+        Tham so:
+            None.
+        Tra ve:
+            Cleaned DataFrame written to `dau_ra.sach`.
+        Ngoai le:
+            ProjectError: If interim data is missing or fails.
+        """
+        start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        raw_df, nap_meta = read_interim_table(self.config)
+        lam_sach_mod = importlib.import_module("src.bien_do_co_phieu.lam_sach")
+        clean_df = self.clean_table(raw_df, lam_sach_mod)
+        write_clean_outputs(
+            self.config, raw_df, clean_df, nap_meta, lam_sach_mod
         )
-        self.log_stage(
-            "lam-sach",
-            start_ts,
-            len(raw_df),
-            len(clean_df),
-            "Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
-        )
+        note = "Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi"
+        self.log_stage("lam-sach", start_ts, len(raw_df), len(clean_df), note)
         return clean_df
 
     def load_clean_table(self) -> pd.DataFrame:
@@ -421,8 +292,28 @@ class PipelineRunner:
                 f"{clean_path}: failed to read clean CSV ({exc})"
             ) from exc
 
+    def export_tables(self, clean_df: pd.DataFrame) -> None:
+        """Export all analysis CSV tables for the clean data.
+
+        Tham so:
+            clean_df: Cleaned session-level stock DataFrame.
+        Tra ve:
+            None.
+        Ngoai le:
+            ProjectError: If any analysis or export fails.
+        """
+        export_analysis_tables(
+            clean_df,
+            Path(self.config["dau_ra"]["bang"]),
+            self.analyzer,
+            self.inference,
+            self.modeler,
+            self.unsupervised,
+            self.sql_analyzer,
+        )
+
     def run_analyze(self) -> dict[str, object]:
-        """Execute descriptive analysis and export summary CSV tables.
+        """Execute descriptive, inference, ML, PCA/cluster, and SQL.
 
         Tham so:
             None.
@@ -433,48 +324,15 @@ class PipelineRunner:
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
-        bang_dir = Path(self.config["dau_ra"]["bang"])
-        bang_dir.mkdir(parents=True, exist_ok=True)
-        tables = {
-            "b1_tong_hop_theo_san_nhom.csv": self.analyzer.summarize(
-                clean_df, ["market", "group"]
-            ),
-            "b2_chenh_lech_theo_san.csv": self.analyzer.market_gaps(clean_df),
-            "b3_tong_hop_nhom_con.csv": self.analyzer.summarize(
-                clean_df, ["market", "subgroup"]
-            ),
-            "b4_do_nhay_trong_so_nguong.csv": (
-                self.analyzer.sensitivity_comparison(clean_df)
-            ),
-            "b7_trung_vi_theo_ma.csv": self.analyzer.ticker_medians(
-                clean_df, extra_cols=["market", "group", "subgroup"]
-            ),
-            "b8_theo_quy.csv": self.analyzer.quarterly_summary(clean_df),
-            "b9_bo_tung_ma.csv": self.analyzer.leave_one_out(clean_df),
-            "b10_kiem_dinh_bootstrap.csv": (
-                self.inference.market_inference(clean_df)
-            ),
-            "b11_hoi_quy_kiem_soat.csv": (
-                self.modeler.controlled_gap_regression(clean_df)
-            ),
-            "b12_phan_loai_hanh_vi.csv": (
-                self.modeler.classify_group_behavior(clean_df)
-            ),
-        }
-        for fname, frame in tables.items():
-            frame.to_csv(bang_dir / fname, index=False)
+        self.export_tables(clean_df)
         ket_qua = self.analyzer.answer_question(clean_df)
-        self.log_stage(
-            "phan-tich",
-            start_ts,
-            len(clean_df),
-            len(clean_df),
-            "Tong hop hai cap, kiem dinh, hoi quy/phan loai ML va bo tung ma",
-        )
+        note = "Tong hop, kiem dinh, ML, PCA/K-Means va truy van SQL"
+        n_rows = len(clean_df)
+        self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
 
     def run_charts(self) -> list[Path]:
-        """Render all five PNG charts into `dau_ra.hinh`.
+        """Render all seven PNG charts into `dau_ra.hinh`.
 
         Tham so:
             None.
@@ -492,7 +350,7 @@ class PipelineRunner:
             start_ts,
             len(clean_df),
             len(paths),
-            "Xuat 5 bieu do PNG do phan giai >= 150 dpi",
+            "Xuat 7 bieu do PNG do phan giai >= 150 dpi",
         )
         return paths
 
@@ -505,93 +363,21 @@ class PipelineRunner:
 
         Tham so:
             elapsed_sec: Total runtime in seconds for this invocation.
-            ket_qua: Optional newly computed `answer_question` dictionary.
+            ket_qua: Optional newly computed answer_question dict.
         Tra ve:
             Path to the written `tom_tat.json` file.
         Ngoai le:
             ProjectError: If reading existing metadata or writing fails.
         """
         summary_path = Path(self.config["dau_ra"]["tom_tat"])
-        existing = self.read_json(summary_path)
-        nap_meta = self.read_json(
-            Path(self.config["dau_ra"]["thong_tin_nap"])
+        payload = build_summary_payload(
+            self.config, elapsed_sec, ket_qua=ket_qua
         )
-        clean_meta = self.read_json(
-            Path(self.config["dau_ra"]["thong_tin_sach"])
-        )
-        hinh_dir = Path(self.config["dau_ra"]["hinh"])
-        bang_dir = Path(self.config["dau_ra"]["bang"])
-        hinh_list = (
-            sorted(p.as_posix() for p in hinh_dir.glob("*.png"))
-            if hinh_dir.exists()
-            else existing.get("hinh", [])
-        )
-        bang_list = (
-            sorted(p.as_posix() for p in bang_dir.glob("*.csv"))
-            if bang_dir.exists()
-            else existing.get("bang", [])
-        )
-        sources = [
-            {
-                "ten": "Gia OHLC hang ngay (Kaggle)",
-                "loai": "zip_csv",
-                "duong_dan": str(self.config["gia"]["duong_dan"]),
-            },
-            {
-                "ten": "Danh muc co phieu lich su (Mendeley)",
-                "loai": "csv",
-                "duong_dan": str(self.config["mendeley"]["duong_dan"]),
-            },
-            {
-                "ten": "Danh muc phan nganh REST API (Hugging Face)",
-                "loai": "json_paginated",
-                "duong_dan": str(self.config["api"]["duong_dan"]),
-            },
-        ]
-        default_stats = {
-            "gia_tri_thieu": 0,
-            "ban_ghi_trung": 0,
-            "kieu_sai": 0,
-            "danh_muc_chuan_hoa": 0,
-        }
-        payload = {
-            "nhom": str(self.config.get("nhom", "")),
-            "thanh_vien": list(self.config.get("thanh_vien", [])),
-            "cau_hoi": str(self.config.get("cau_hoi", "")),
-            "nguon_du_lieu": sources,
-            "so_dong_tho": int(
-                clean_meta.get(
-                    "so_dong_tho",
-                    nap_meta.get(
-                        "so_dong_tho", existing.get("so_dong_tho", 0)
-                    ),
-                )
-            ),
-            "so_dong_sach": int(
-                clean_meta.get(
-                    "so_dong_sach", existing.get("so_dong_sach", 0)
-                )
-            ),
-            "thong_ke_lam_sach": clean_meta.get(
-                "thong_ke_lam_sach",
-                existing.get("thong_ke_lam_sach", default_stats),
-            ),
-            "ket_qua": (
-                ket_qua
-                if ket_qua is not None
-                else existing.get("ket_qua", {})
-            ),
-            "hinh": hinh_list,
-            "bang": bang_list,
-            "seed": int(self.config["seed"]),
-            "phien_ban_python": platform.python_version(),
-            "thoi_gian_chay_giay": round(float(elapsed_sec), 3),
-        }
         self.write_json(summary_path, payload)
         return summary_path
 
     def run(self, stage: str) -> None:
-        """Execute one stage or the full pipeline and write summary JSON.
+        """Execute one stage or full pipeline and write summary JSON.
 
         Tham so:
             stage: One of `nap`, `lam-sach`, `phan-tich`, `bieu-do`,
