@@ -32,11 +32,11 @@ def load_sample() -> pd.DataFrame:
     return pd.read_csv(SAMPLE_CLEAN)
 
 
-def test_ve_bieu_do_tao_nam_tep_png(tmp_path):
+def test_ve_bieu_do_tao_bay_tep_png(tmp_path):
     df = load_sample()
     out_dir = tmp_path / "charts"
     paths = ve_bieu_do(df, out_dir)
-    assert len(paths) == 5
+    assert len(paths) == 7
     for path in paths:
         assert path.parent == out_dir
         assert path.suffix == ".png"
@@ -44,7 +44,7 @@ def test_ve_bieu_do_tao_nam_tep_png(tmp_path):
         raw_bytes = path.read_bytes()
         assert len(raw_bytes) > 0
         assert raw_bytes.startswith(b"\x89PNG")
-    assert len(list(out_dir.iterdir())) == 5
+    assert len(list(out_dir.iterdir())) == 7
 
 
 def test_ve_bieu_do_tai_lap_hai_lan(tmp_path):
@@ -79,9 +79,9 @@ def test_ve_bieu_do_cot_toan_thieu(tmp_path):
 def test_chart_renderer_oop_va_dpi():
     analyzer = RangeAnalyzer.from_config_path()
     renderer = ChartRenderer(analyzer, dpi=180)
-    assert len(renderer) == 5
+    assert len(renderer) == 7
     assert renderer.dpi == 180
-    assert "h5_kiem_dinh_va_kiem_soat.png" in renderer.chart_names
+    assert "h7_bien_doi_log_gia_bien_do.png" in renderer.chart_names
     assert "dpi=180" in repr(renderer)
     assert ChartRenderer.format_gap_label(-3.095) == "-3.095 dpt"
     with pytest.raises(ProjectError, match="dpi"):
@@ -98,10 +98,10 @@ def test_tong_hop_bat_bien_tinh_tay():
     ].iloc[0]
     assert hose_both["so_ma"] == 2
     assert hose_both["so_phien"] == 4
-    assert hose_both["trung_vi"] == pytest.approx(2.5)
-    assert hose_both["q1"] == pytest.approx(2.25)
-    assert hose_both["q3"] == pytest.approx(2.75)
-    assert hose_both["iqr"] == pytest.approx(0.5)
+    assert hose_both["median_pct"] == pytest.approx(2.5)
+    assert hose_both["q1_pct"] == pytest.approx(2.25)
+    assert hose_both["q3_pct"] == pytest.approx(2.75)
+    assert hose_both["iqr_pct"] == pytest.approx(0.5)
 
 
 def test_tra_loi_cau_hoi_bat_bien_tinh_tay():
@@ -290,8 +290,8 @@ def test_chay_cli_tat_ca_va_loi(tmp_path, monkeypatch, capsys):
     }
     assert set(summary) == expected_keys
     assert summary["so_dong_sach"] == 24
-    assert len(summary["hinh"]) == 5
-    assert len(summary["bang"]) == 12
+    assert len(summary["hinh"]) == 7
+    assert len(summary["bang"]) == 18
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
 
