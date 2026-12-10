@@ -140,6 +140,34 @@ class RangeAnalyzer:
         wide["chenh_dpt"] = wide["ca_hai"] - wide["chi_mot"]
         return wide.reset_index()
 
+    def answer(self, df: pd.DataFrame) -> dict[str, object]:
+        """Tinh chenh lech co dau va tim cac san co do lech tuyet doi lon nhat.
+
+        Tham so:
+            df: bang phien da lam sach, co nhan san va nhom tai chinh hop le.
+        Tra ve:
+            Tu dien co the ghi ra JSON, gom ca cac san dong hang.
+        Ngoai le:
+            ProjectError: khi khong san nao du hai nhom hoac du lieu khong hop le.
+        """
+        gaps = self.differences(self.group_levels(df))
+        valid = gaps.dropna(subset=["chenh_dpt"])
+        if valid.empty:
+            raise ProjectError("Analysis input: no market has both groups")
+        gaps_by_market = valid.set_index("market")["chenh_dpt"]
+        largest = gaps_by_market.abs().max()
+        tied = np.isclose(gaps_by_market.abs(), largest, rtol=0, atol=1e-12)
+        labels = self.settings["nhan_thi_truong"]
+        answers = {
+            f"chenh_dpt_{market.lower()}": float(gap)
+            for market, gap in gaps_by_market.items()
+        }
+        answers["san_chenh_lon_nhat"] = ", ".join(
+            labels.get(market, market) for market in gaps_by_market[tied].index
+        )
+        answers["do_lon_chenh_dpt"] = float(largest)
+        return answers
+
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop bien do dien hinh, moi ma dong gop nhu nhau.
@@ -153,3 +181,16 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         ProjectError: khi du lieu hoac cau hinh khong hop le.
     """
     return RangeAnalyzer(load_config()).summarize(df, theo)
+
+
+def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
+    """Tra loi cau hoi nghien cuu tu trung vi tinh qua hai cap.
+
+    Tham so:
+        df: bang phien giao dich da lam sach.
+    Tra ve:
+        Chenh lech tung san, gia tri tuyet doi lon nhat va cac san tuong ung.
+    Ngoai le:
+        ProjectError: khi du lieu khong du de so sanh.
+    """
+    return RangeAnalyzer(load_config()).answer(df)
