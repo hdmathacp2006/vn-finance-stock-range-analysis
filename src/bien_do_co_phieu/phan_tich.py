@@ -106,6 +106,40 @@ class RangeAnalyzer:
         """
         return self.summarize_tickers(self.per_ticker(df, by), by)
 
+    def group_levels(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tong hop hai nhom co phieu tren tung san.
+
+        Tham so:
+            df: bang phien da lam sach, co nhan san va nhom.
+        Tra ve:
+            Bang thong ke theo san va nhom tai chinh.
+        Ngoai le:
+            ProjectError: khi du lieu hoac nhan nhom khong hop le.
+        """
+        levels = self.summarize(df, MARKET_GROUP)
+        if not levels["group"].isin(FINANCE_GROUPS).all():
+            raise ProjectError("Analysis input: invalid group label")
+        return levels
+
+    @staticmethod
+    def differences(levels: pd.DataFrame) -> pd.DataFrame:
+        """Lay trung vi nhom ca hai danh muc tru trung vi nhom chi mot danh muc.
+
+        Tham so:
+            levels: bang chua cot san, nhom va median_pct.
+        Tra ve:
+            Trung vi cua hai nhom va hieu cua chung, tinh bang diem phan tram.
+            Neu san thieu mot nhom, chenh lech cua san do khong xac dinh.
+        Ngoai le:
+            Khong co neu moi cap san va nhom chi co mot dong.
+        """
+        wide = levels.pivot(
+            index="market", columns="group", values="median_pct",
+        ).reindex(columns=FINANCE_GROUPS)
+        wide.columns.name = None
+        wide["chenh_dpt"] = wide["ca_hai"] - wide["chi_mot"]
+        return wide.reset_index()
+
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop bien do dien hinh, moi ma dong gop nhu nhau.
