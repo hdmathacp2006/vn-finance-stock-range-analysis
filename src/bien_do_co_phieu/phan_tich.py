@@ -168,6 +168,37 @@ class RangeAnalyzer:
         answers["do_lon_chenh_dpt"] = float(largest)
         return answers
 
+    def sensitivity(self, df: pd.DataFrame) -> pd.DataFrame:
+        """So sanh ket qua khi tinh theo ma, gop phien va doi nguong so phien.
+
+        Tham so:
+            df: bang phien giao dich da lam sach.
+        Tra ve:
+            Chenh lech tung san khi tinh theo ma, gop phien va ap tung nguong.
+        Ngoai le:
+            ProjectError: khi bien do phien hoac nhan phan loai khong hop le.
+        """
+        tickers = self.per_ticker(df, MARKET_GROUP)
+        base = self.differences(self.group_levels(df))
+        pooled = df.groupby(MARKET_GROUP, observed=True, as_index=False).agg(
+            median_pct=("range_pct", "median"),
+        )
+        scenarios = [
+            base.assign(kich_ban="theo_ma", nguong_phien=0),
+            self.differences(pooled).assign(
+                kich_ban="gop_phien", nguong_phien=0,
+            ),
+        ]
+        for cutoff in self.settings["nguong_phien"]:
+            eligible = tickers.loc[tickers["so_phien"].ge(cutoff)]
+            levels = self.summarize_tickers(eligible, MARKET_GROUP)
+            gaps = self.differences(levels).set_index("market")
+            gaps = gaps.reindex(base["market"]).reset_index()
+            scenarios.append(
+                gaps.assign(kich_ban="nguong_phien", nguong_phien=cutoff)
+            )
+        return pd.concat(scenarios, ignore_index=True)
+
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop bien do dien hinh, moi ma dong gop nhu nhau.
