@@ -1,4 +1,4 @@
-"""Load and validate project config using relative paths."""
+"""Doc cau hinh va kiem tra cac duong dan tuong doi."""
 from datetime import date
 from pathlib import Path
 
@@ -12,14 +12,14 @@ OUTPUT_KEYS = INTERIM_KEYS | {"sach", "bang", "hinh", "tom_tat", "log"}
 
 
 def validate_sections(config: object) -> None:
-    """Validate top-level sections, column maps, and seed value.
+    """Kiem tra cac muc chinh, bang anh xa cot va gia tri seed.
 
     Tham so:
-        config: Parsed YAML root object.
+        config: doi tuong doc tu cap ngoai cung cua tep YAML.
     Tra ve:
-        None.
+        Khong co.
     Ngoai le:
-        ValueError: If any required section, map, or seed is invalid.
+        ValueError: khi muc bat buoc, bang anh xa hoac seed khong hop le.
     """
     if not isinstance(config, dict):
         raise ValueError("root config must be a mapping")
@@ -37,14 +37,14 @@ def validate_sections(config: object) -> None:
 
 
 def validate_analysis_and_api(config: dict) -> None:
-    """Validate date window, analysis options, and API page size.
+    """Kiem tra khoang ngay, tuy chon phan tich va kich thuoc trang API.
 
     Tham so:
-        config: Configuration mapping with validated sections.
+        config: tu dien cau hinh da kiem tra cac muc.
     Tra ve:
-        None.
+        Khong co.
     Ngoai le:
-        ValueError: If date window, analysis fields, or page size fail.
+        ValueError: khi khoang ngay, muc phan tich hoac kich thuoc trang khong hop le.
     """
     analysis = config["phan_tich"]
     start = date.fromisoformat(analysis["tu_ngay"])
@@ -57,12 +57,7 @@ def validate_analysis_and_api(config: dict) -> None:
     markets = analysis.get("thi_truong")
     if not isinstance(markets, list) or not markets:
         raise ValueError("thi_truong must be a non-empty list")
-    thresholds = analysis.get("nguong_phien")
-    if not isinstance(thresholds, list) or any(
-        isinstance(x, bool) or not isinstance(x, int) or x <= 0
-        for x in thresholds
-    ):
-        raise ValueError("nguong_phien must contain positive integers")
+    validate_comparison_options(analysis)
     page_size = config["api"]["kich_thuoc_trang"]
     if isinstance(page_size, bool) or not isinstance(page_size, int):
         raise ValueError("kich_thuoc_trang must be an integer")
@@ -70,15 +65,41 @@ def validate_analysis_and_api(config: dict) -> None:
         raise ValueError("kich_thuoc_trang must be between 1 and 100")
 
 
-def validate_paths(config: dict) -> None:
-    """Validate all configured input and output relative paths.
+def validate_comparison_options(analysis: dict) -> None:
+    """Kiem tra nguong so phien khong trung va bang ten hien thi cua san.
 
     Tham so:
-        config: Configuration mapping with validated sections.
+        analysis: muc phan tich trong cau hinh YAML.
     Tra ve:
-        None.
+        Khong co.
     Ngoai le:
-        ValueError: If a path is missing, rooted, or escapes its dir.
+        ValueError: duoc load_config chuyen thanh ProjectError.
+    """
+    cutoffs = analysis.get("nguong_phien")
+    if (
+        not isinstance(cutoffs, list)
+        or any(type(value) is not int or value < 1 for value in cutoffs)
+        or len(set(cutoffs)) != len(cutoffs)
+    ):
+        raise ValueError("nguong_phien must contain distinct positive integers")
+    labels = analysis.get("nhan_thi_truong")
+    if not isinstance(labels, dict) or any(
+        not isinstance(key, str) or not isinstance(label, str)
+        or not key.strip() or not label.strip()
+        for key, label in labels.items()
+    ):
+        raise ValueError("nhan_thi_truong must map market codes to names")
+
+
+def validate_paths(config: dict) -> None:
+    """Kiem tra duong dan tuong doi cua cac tep dau vao va dau ra.
+
+    Tham so:
+        config: tu dien cau hinh da kiem tra cac muc.
+    Tra ve:
+        Khong co.
+    Ngoai le:
+        ValueError: khi thieu duong dan, dung duong dan tuyet doi hoac vuot thu muc cho phep.
     """
     if set(config["dau_ra"]) != OUTPUT_KEYS:
         raise ValueError("dau_ra must define all required output keys")
@@ -111,14 +132,14 @@ def validate_paths(config: dict) -> None:
 
 
 def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
-    """Read YAML config and validate sections and relative paths.
+    """Doc cau hinh YAML, kiem tra cac muc va duong dan tuong doi.
 
     Tham so:
-        config_path: Path to the YAML configuration file.
+        config_path: duong dan den tep cau hinh YAML.
     Tra ve:
-        Validated configuration dictionary.
+        Tu dien cau hinh da kiem tra.
     Ngoai le:
-        ProjectError: If file or paths violate config rules.
+        ProjectError: khi tep hoac duong dan khong dung quy uoc cau hinh.
     """
     try:
         with Path(config_path).open(encoding="utf-8") as handle:
