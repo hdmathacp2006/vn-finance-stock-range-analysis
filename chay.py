@@ -11,28 +11,17 @@ import pandas as pd
 
 from src.bien_do_co_phieu.bieu_do import ChartRenderer
 from src.bien_do_co_phieu.bo_tro_chay import (
-    build_audit_tables,
     build_stage_logger,
-    compute_clean_stats,
+    build_summary_payload,
     export_analysis_tables,
     read_interim_table,
     write_clean_outputs,
 )
-from src.bien_do_co_phieu.bo_tro_tom_tat import build_summary_payload
 from src.bien_do_co_phieu.cau_hinh import load_config
-from src.bien_do_co_phieu.lop_co_so import (
-    ProjectError,
-    read_json_mapping,
-    write_json_mapping,
-)
+from src.bien_do_co_phieu.lop_co_so import ProjectError, write_json_mapping
 from src.bien_do_co_phieu.nap import DataLoader
-from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
-    RangeAnalyzer,
-    SqlRangeAnalyzer,
-    StatisticalInferenceAnalyzer,
-    UnsupervisedRangeAnalyzer,
-)
+from src.bien_do_co_phieu.phan_tich import RangeAnalyzer
+from src.bien_do_co_phieu.phan_tich_hoc_may import ExplanatoryModeler
 
 STAGES = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -54,25 +43,12 @@ class PipelineRunner:
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.analyzer = RangeAnalyzer(self.config)
-        self.inference = StatisticalInferenceAnalyzer(self.analyzer)
         self.modeler = ExplanatoryModeler(self.analyzer)
-        self.unsupervised = UnsupervisedRangeAnalyzer(self.analyzer)
-        self.sql_analyzer = SqlRangeAnalyzer(self.analyzer)
-        self.renderer = ChartRenderer(self.analyzer, config=self.config)
-        self.logger, self._handler = self.build_logger()
-
-    def build_logger(self) -> tuple[logging.Logger, logging.FileHandler]:
-        """Configure a UTF-8 file logger for pipeline stage audits.
-
-        Tham so:
-            None.
-        Tra ve:
-            Tuple of configured Logger and FileHandler.
-        Ngoai le:
-            OSError: If log directory or file cannot be created.
-        """
+        self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
-        return build_stage_logger(log_path, f"bien_do.{id(self)}")
+        self.logger, self._handler = build_stage_logger(
+            log_path, f"bien_do.{id(self)}"
+        )
 
     def close(self) -> None:
         """Close and detach the file log handler cleanly.
@@ -119,63 +95,6 @@ class PipelineRunner:
             reason,
         )
 
-    def read_json(self, path: Path) -> dict:
-        """Read a JSON mapping if present, otherwise return empty dict.
-
-        Tham so:
-            path: Relative path to the JSON file.
-        Tra ve:
-            Parsed dictionary, or empty dictionary if absent.
-        Ngoai le:
-            ProjectError: If the JSON file is unreadable or not a dict.
-        """
-        return read_json_mapping(path)
-
-    def write_json(self, path: Path, payload: dict) -> None:
-        """Write a dictionary to UTF-8 JSON with indentation.
-
-        Tham so:
-            path: Destination JSON file path.
-            payload: Dictionary object to serialize.
-        Tra ve:
-            None.
-        Ngoai le:
-            ProjectError: If writing the JSON file fails.
-        """
-        write_json_mapping(path, payload)
-
-    def compute_clean_stats(
-        self, raw_df: pd.DataFrame, clean_df: pd.DataFrame
-    ) -> dict[str, int]:
-        """Compute or delegate the four cleaning defect counters.
-
-        Tham so:
-            raw_df: Raw combined DataFrame prior to cleaning.
-            clean_df: Cleaned DataFrame returned by `lam_sach`.
-        Tra ve:
-            Dictionary with the four integer defect counters.
-        Ngoai le:
-            None.
-        """
-        return compute_clean_stats(
-            raw_df, clean_df, self.config, lam_sach_mod
-        )
-
-    def build_audit_tables(
-        self, raw_df: pd.DataFrame, clean_df: pd.DataFrame
-    ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Build unmatched-catalog and cleaning-step audit DataFrames.
-
-        Tham so:
-            raw_df: Raw combined DataFrame prior to cleaning.
-            clean_df: Cleaned DataFrame returned by `lam_sach`.
-        Tra ve:
-            Tuple `(b5_unmatched, b6_rejected_or_steps)` of DataFrames.
-        Ngoai le:
-            None.
-        """
-        return build_audit_tables(raw_df, clean_df)
-
     def write_interim(self, raw_df: pd.DataFrame) -> None:
         """Write the combined raw table as gzip CSV.
 
@@ -217,7 +136,7 @@ class PipelineRunner:
                 for k, v in raw_df.attrs.items()
             },
         }
-        self.write_json(Path(self.config["dau_ra"]["thong_tin_nap"]), meta)
+        write_json_mapping(Path(self.config["dau_ra"]["thong_tin_nap"]), meta)
         note = "Loc khung ngay cau hinh va ghep 3 nguon doc lap"
         self.log_stage("nap", start_ts, raw_rows, len(raw_df), note)
         return raw_df
@@ -292,47 +211,34 @@ class PipelineRunner:
                 f"{clean_path}: failed to read clean CSV ({exc})"
             ) from exc
 
-    def export_tables(self, clean_df: pd.DataFrame) -> None:
-        """Export all analysis CSV tables for the clean data.
-
-        Tham so:
-            clean_df: Cleaned session-level stock DataFrame.
-        Tra ve:
-            None.
-        Ngoai le:
-            ProjectError: If any analysis or export fails.
-        """
-        export_analysis_tables(
-            clean_df,
-            Path(self.config["dau_ra"]["bang"]),
-            self.analyzer,
-            self.inference,
-            self.modeler,
-            self.unsupervised,
-            self.sql_analyzer,
-        )
-
     def run_analyze(self) -> dict[str, object]:
-        """Execute descriptive, inference, ML, PCA/cluster, and SQL.
+        """Execute descriptive, sensitivity, and ML analysis stages.
 
         Tham so:
             None.
         Tra ve:
-            Dictionary of key summary metrics from `answer_question`.
+            Dictionary of key summary metrics for `tom_tat.json`.
         Ngoai le:
             ProjectError: If clean data is missing or analysis fails.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
-        self.export_tables(clean_df)
-        ket_qua = self.analyzer.answer_question(clean_df)
-        note = "Tong hop, kiem dinh, ML, PCA/K-Means va truy van SQL"
+        export_analysis_tables(
+            clean_df,
+            Path(self.config["dau_ra"]["bang"]),
+            self.analyzer,
+            self.modeler,
+        )
+        ket_qua = self.analyzer.answer(clean_df)
+        top_market = self.analyzer.largest_gap_market(clean_df)
+        ket_qua.update(self.modeler.summary_metrics(clean_df, top_market))
+        note = "Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
 
     def run_charts(self) -> list[Path]:
-        """Render all seven PNG charts into `dau_ra.hinh`.
+        """Render all five PNG charts into `dau_ra.hinh`.
 
         Tham so:
             None.
@@ -344,13 +250,13 @@ class PipelineRunner:
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
         hinh_dir = Path(self.config["dau_ra"]["hinh"])
-        paths = self.renderer.render_all(clean_df, hinh_dir)
+        paths = self.renderer.render(clean_df, hinh_dir)
         self.log_stage(
             "bieu-do",
             start_ts,
             len(clean_df),
             len(paths),
-            "Xuat 7 bieu do PNG do phan giai >= 150 dpi",
+            "Xuat 5 bieu do PNG do phan giai >= 150 dpi",
         )
         return paths
 
@@ -363,7 +269,7 @@ class PipelineRunner:
 
         Tham so:
             elapsed_sec: Total runtime in seconds for this invocation.
-            ket_qua: Optional newly computed answer_question dict.
+            ket_qua: Optional newly computed `answer` dictionary.
         Tra ve:
             Path to the written `tom_tat.json` file.
         Ngoai le:
@@ -373,7 +279,7 @@ class PipelineRunner:
         payload = build_summary_payload(
             self.config, elapsed_sec, ket_qua=ket_qua
         )
-        self.write_json(summary_path, payload)
+        write_json_mapping(summary_path, payload)
         return summary_path
 
     def run(self, stage: str) -> None:

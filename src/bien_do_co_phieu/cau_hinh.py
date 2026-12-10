@@ -57,9 +57,19 @@ def validate_date_and_markets(analysis: dict) -> None:
     if not isinstance(markets, list) or not markets:
         raise ValueError("thi_truong must be a non-empty list")
     labels = analysis.get("nhan_thi_truong")
-    if not isinstance(labels, dict) or not all(
-        isinstance(labels.get(m), str) and labels[m].strip()
-        for m in markets
+    if (
+        not isinstance(labels, dict)
+        or any(
+            not isinstance(k, str)
+            or not isinstance(v, str)
+            or not k.strip()
+            or not v.strip()
+            for k, v in labels.items()
+        )
+        or any(
+            not isinstance(labels.get(m), str) or not labels[m].strip()
+            for m in markets
+        )
     ):
         raise ValueError(
             "nhan_thi_truong must map every market to a non-empty label"
@@ -80,12 +90,12 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
     if (
         not isinstance(thresholds, list)
         or not thresholds
-        or any(
-            isinstance(x, bool) or not isinstance(x, int) or x <= 0
-            for x in thresholds
-        )
+        or any(type(x) is not int or x < 1 for x in thresholds)
+        or len(set(thresholds)) != len(thresholds)
     ):
-        raise ValueError("nguong_phien must contain positive integers")
+        raise ValueError(
+            "nguong_phien must contain distinct positive integers"
+        )
     fin_industries = analysis.get("nganh_tai_chinh")
     if (
         not isinstance(fin_industries, list)
@@ -98,53 +108,23 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
         raise ValueError("sector_tai_chinh must be a non-empty string")
 
 
-def validate_positive_option(
-    analysis: dict, key: str, min_value: float, integer_only: bool
-) -> None:
-    """Validate an optional numeric parameter in `phan_tich`.
-
-    Tham so:
-        analysis: Parsed `phan_tich` configuration dictionary.
-        key: Parameter key to check if present.
-        min_value: Minimum allowed value (inclusive if integer).
-        integer_only: Require integer type when True.
-    Tra ve:
-        None.
-    Ngoai le:
-        ValueError: If the parameter type or range is invalid.
-    """
-    if key not in analysis:
-        return
-    val = analysis[key]
-    allowed = int if integer_only else (int, float)
-    if isinstance(val, bool) or not isinstance(val, allowed):
-        kind = "an integer" if integer_only else "a number"
-        raise ValueError(f"{key} must be {kind}")
-    if float(val) < min_value:
-        raise ValueError(f"{key} must be >= {min_value}")
-
-
 def validate_optional_analysis_params(analysis: dict) -> None:
-    """Validate optional bootstrap, Ridge, clustering, and SQL params.
+    """Validate optional Ridge regularization parameter in `phan_tich`.
 
     Tham so:
         analysis: Parsed `phan_tich` configuration dictionary.
     Tra ve:
         None.
     Ngoai le:
-        ValueError: If any optional parameter violates bounds.
+        ValueError: If `ridge_alpha` is not a positive number.
     """
-    validate_positive_option(analysis, "so_mau_bootstrap", 100, True)
-    if "muc_y_nghia" in analysis:
-        alpha = analysis["muc_y_nghia"]
-        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
-            raise ValueError("muc_y_nghia must be a number")
-        if not 0 < float(alpha) < 1:
-            raise ValueError("muc_y_nghia must be in (0, 1)")
-    validate_positive_option(analysis, "ridge_alpha", 1e-9, False)
-    validate_positive_option(analysis, "so_cum_toi_da", 2, True)
-    validate_positive_option(analysis, "nguong_bien_do_cao", 1e-9, False)
-    validate_positive_option(analysis, "top_ma_sql", 1, True)
+    if "ridge_alpha" not in analysis:
+        return
+    val = analysis["ridge_alpha"]
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError("ridge_alpha must be a number")
+    if float(val) <= 0.0:
+        raise ValueError("ridge_alpha must be > 0")
 
 
 def validate_api_page_size(api_cfg: dict) -> None:

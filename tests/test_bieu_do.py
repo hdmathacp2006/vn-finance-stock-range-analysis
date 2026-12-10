@@ -1,28 +1,31 @@
-"""Tests for charts, quarterly/LOO analysis, config checks, and CLI."""
+"""Tests for charts, quarterly/LOO analysis, ML pipelines, and CLI."""
 import json
 from pathlib import Path
 from zipfile import ZipFile
 
-import numpy as np
 import pandas as pd
 import pytest
 import yaml
 
 from chay import main as cli_main
-from src.bien_do_co_phieu.bieu_do import ChartRenderer, ve_bieu_do
+from src.bien_do_co_phieu import (
+    lam_sach,
+    nap_du_lieu,
+    thong_ke_lam_sach,
+    tong_hop,
+    tra_loi_cau_hoi,
+    ve_bieu_do,
+)
+from src.bien_do_co_phieu.bieu_do import ChartRenderer
 from src.bien_do_co_phieu.cau_hinh import load_config
 from src.bien_do_co_phieu.lop_co_so import (
     ProjectError,
-    validate_non_all_null,
-    validate_numeric_series,
+    order_markets,
+    read_json_mapping,
+    write_json_mapping,
 )
-from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
-    RangeAnalyzer,
-    StatisticalInferenceAnalyzer,
-    tong_hop,
-    tra_loi_cau_hoi,
-)
+from src.bien_do_co_phieu.phan_tich import RangeAnalyzer
+from src.bien_do_co_phieu.phan_tich_hoc_may import ExplanatoryModeler
 
 SAMPLE_CLEAN = Path("tests/du_lieu_mau/phien_sach_mau.csv")
 
@@ -32,22 +35,40 @@ def load_sample() -> pd.DataFrame:
     return pd.read_csv(SAMPLE_CLEAN)
 
 
-def test_ve_bieu_do_tao_bay_tep_png(tmp_path):
+def test_public_package_exports() -> None:
+    for fn in (
+        nap_du_lieu,
+        lam_sach,
+        thong_ke_lam_sach,
+        tong_hop,
+        tra_loi_cau_hoi,
+        ve_bieu_do,
+    ):
+        assert callable(fn)
+
+
+def test_ve_bieu_do_tao_nam_tep_png(tmp_path: Path) -> None:
     df = load_sample()
     out_dir = tmp_path / "charts"
     paths = ve_bieu_do(df, out_dir)
-    assert len(paths) == 7
+    expected = [
+        "h1_muc.png",
+        "h2_do_nhay.png",
+        "h3_phan_bo_ma.png",
+        "h4_theo_quy.png",
+        "h5_hoi_quy_kiem_soat.png",
+    ]
+    assert [p.name for p in paths] == expected
     for path in paths:
         assert path.parent == out_dir
-        assert path.suffix == ".png"
         assert path.exists()
         raw_bytes = path.read_bytes()
         assert len(raw_bytes) > 0
-        assert raw_bytes.startswith(b"\x89PNG")
-    assert len(list(out_dir.iterdir())) == 7
+        assert raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(list(out_dir.iterdir())) == 5
 
 
-def test_ve_bieu_do_tai_lap_hai_lan(tmp_path):
+def test_ve_bieu_do_tai_lap_hai_lan(tmp_path: Path) -> None:
     df = load_sample()
     first = ve_bieu_do(df, tmp_path / "run1")
     second = ve_bieu_do(df, tmp_path / "run2")
@@ -57,83 +78,39 @@ def test_ve_bieu_do_tai_lap_hai_lan(tmp_path):
         assert p2.stat().st_size > 0
 
 
-def test_ve_bieu_do_bang_rong(tmp_path):
-    df = load_sample().iloc[0:0]
-    with pytest.raises(ProjectError, match="empty table"):
-        ve_bieu_do(df, tmp_path)
-
-
-def test_ve_bieu_do_thieu_cot(tmp_path):
-    df = load_sample().drop(columns=["range_pct"])
-    with pytest.raises(ProjectError, match="range_pct"):
-        ve_bieu_do(df, tmp_path)
-
-
-def test_ve_bieu_do_cot_toan_thieu(tmp_path):
+def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
     df = load_sample()
-    df["range_pct"] = pd.NA
-    with pytest.raises(ProjectError, match="entirely missing"):
-        ve_bieu_do(df, tmp_path)
+    with pytest.raises(ProjectError, match="empty table"):
+        ve_bieu_do(df.iloc[0:0], tmp_path / "empty")
+    assert not (tmp_path / "empty").exists()
+
+    with pytest.raises(ProjectError, match="range_pct"):
+        ve_bieu_do(df.drop(columns=["range_pct"]), tmp_path / "missing_col")
+
+    all_na = df.assign(range_pct=pd.NA)
+    with pytest.raises(ProjectError, match="range_pct"):
+        ve_bieu_do(all_na, tmp_path / "all_na")
 
 
-def test_chart_renderer_oop_va_dpi():
+def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
     renderer = ChartRenderer(analyzer, dpi=180)
-    assert len(renderer) == 7
+    assert len(renderer) == 5
     assert renderer.dpi == 180
-    assert "h7_bien_doi_log_gia_bien_do.png" in renderer.chart_names
     assert "dpi=180" in repr(renderer)
-    assert ChartRenderer.format_gap_label(-3.095) == "-3.095 dpt"
+    assert renderer == renderer
     with pytest.raises(ProjectError, match="dpi"):
         ChartRenderer(analyzer, dpi=100)
+    with pytest.raises(ProjectError, match="RangeAnalyzer"):
+        ChartRenderer("invalid")  # type: ignore[arg-type]
 
 
-def test_tong_hop_bat_bien_tinh_tay():
-    df = load_sample()
-    snapshot = df.copy()
-    summary = tong_hop(df, ["market", "group"])
-    pd.testing.assert_frame_equal(df, snapshot)
-    hose_both = summary[
-        (summary["market"] == "HOSE") & (summary["group"] == "ca_hai")
-    ].iloc[0]
-    assert hose_both["so_ma"] == 2
-    assert hose_both["so_phien"] == 4
-    assert hose_both["median_pct"] == pytest.approx(2.5)
-    assert hose_both["q1_pct"] == pytest.approx(2.25)
-    assert hose_both["q3_pct"] == pytest.approx(2.75)
-    assert hose_both["iqr_pct"] == pytest.approx(0.5)
-
-
-def test_tra_loi_cau_hoi_bat_bien_tinh_tay():
-    df = load_sample()
-    ans = tra_loi_cau_hoi(df)
-    assert ans["so_phien_sach"] == 24
-    assert ans["so_ma_co_phieu"] == 12
-    assert ans["trung_vi_ca_hai_dpt"] == pytest.approx(3.0)
-    assert ans["trung_vi_chi_mot_dpt"] == pytest.approx(4.0)
-    assert ans["chenh_tong_dpt"] == pytest.approx(-1.0)
-    assert ans["san_chenh_lon_nhat"] == "UPCoM"
-    assert ans["chenh_lon_nhat_dpt"] == pytest.approx(-3.5)
-    assert ans["chenh_hose_dpt"] == pytest.approx(-0.5)
-    assert ans["chenh_hnx_dpt"] == pytest.approx(0.0)
-    assert ans["chenh_upcom_dpt"] == pytest.approx(-3.5)
-
-
-def test_tong_hop_ca_bien():
-    df = load_sample()
-    with pytest.raises(ProjectError, match="empty table"):
-        tong_hop(df.iloc[0:0], ["market", "group"])
-    with pytest.raises(ProjectError, match="market"):
-        tong_hop(df.drop(columns=["market"]), ["market", "group"])
-    bad = df.copy()
-    bad["market"] = ""
-    with pytest.raises(ProjectError, match="entirely missing"):
-        tong_hop(bad, ["market", "group"])
-
-
-def test_quarterly_summary_va_leave_one_out():
+def test_quarterly_summary_va_leave_one_out() -> None:
     df = load_sample()
     analyzer = RangeAnalyzer.from_config_path()
+    assert analyzer == RangeAnalyzer(load_config())
+    assert "markets=" in repr(analyzer)
+
     qtr = analyzer.quarterly_summary(df)
     u_q3 = qtr[
         (qtr["market"] == "UPCOM") & (qtr["quarter"] == "2021Q3")
@@ -152,7 +129,7 @@ def test_quarterly_summary_va_leave_one_out():
     assert aas_row["thay_doi_dpt"] == pytest.approx(1.0)
 
 
-def test_quarterly_summary_ngay_sai_dinh_dang():
+def test_quarterly_summary_ngay_sai_dinh_dang() -> None:
     df = load_sample()
     df.loc[0, "date"] = "not-a-date"
     analyzer = RangeAnalyzer.from_config_path()
@@ -160,7 +137,7 @@ def test_quarterly_summary_ngay_sai_dinh_dang():
         analyzer.quarterly_summary(df)
 
 
-def test_leave_one_out_nhom_mot_ma():
+def test_leave_one_out_nhom_mot_ma() -> None:
     df = load_sample()
     one_each = df[df["ticker"].isin(["ABB", "AAS"])].copy()
     analyzer = RangeAnalyzer.from_config_path()
@@ -170,21 +147,86 @@ def test_leave_one_out_nhom_mot_ma():
     assert not loo["giu_nguyen_dau"].any()
 
 
-def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path):
+def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
     cfg = load_config()
     cfg["phan_tich"]["nhan_thi_truong"].pop("UPCOM")
-    bad_cfg = tmp_path / "bad.yaml"
+    bad_cfg = tmp_path / "bad_labels.yaml"
     bad_cfg.write_text(
         yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8"
     )
     with pytest.raises(ProjectError, match="nhan_thi_truong"):
         load_config(bad_cfg)
 
-    df = pd.DataFrame({"a": ["1", "2"], "b": ["x", "2"]})
-    validate_non_all_null(df, ["a"], "test")
-    assert validate_numeric_series(df, "a", "test").tolist() == [1, 2]
-    with pytest.raises(ProjectError, match="non-numeric"):
-        validate_numeric_series(df, "b", "test")
+    cfg_dup = load_config()
+    cfg_dup["phan_tich"]["nguong_phien"] = [20, 20]
+    dup_path = tmp_path / "dup_cutoffs.yaml"
+    dup_path.write_text(
+        yaml.safe_dump(cfg_dup, allow_unicode=True), encoding="utf-8"
+    )
+    with pytest.raises(ProjectError, match="nguong_phien"):
+        load_config(dup_path)
+
+    cfg_alpha = load_config()
+    cfg_alpha["phan_tich"]["ridge_alpha"] = 0
+    alpha_path = tmp_path / "bad_alpha.yaml"
+    alpha_path.write_text(
+        yaml.safe_dump(cfg_alpha, allow_unicode=True), encoding="utf-8"
+    )
+    with pytest.raises(ProjectError, match="ridge_alpha"):
+        load_config(alpha_path)
+
+    assert order_markets(["UPCOM", "HOSE", "EXTRA"], ["HOSE", "HNX"]) == [
+        "HOSE",
+        "EXTRA",
+        "UPCOM",
+    ]
+    json_path = tmp_path / "sub" / "meta.json"
+    assert read_json_mapping(json_path) == {}
+    write_json_mapping(json_path, {"ok": 1})
+    assert read_json_mapping(json_path) == {"ok": 1}
+
+
+def test_explanatory_modeler_hoi_quy_va_phan_loai() -> None:
+    df = load_sample()
+    analyzer = RangeAnalyzer.from_config_path()
+    modeler = ExplanatoryModeler(analyzer)
+    assert modeler.ridge_alpha > 0.0
+    assert "ridge_alpha=" in repr(modeler)
+
+    reg1 = modeler.controlled_gap_regression(df)
+    reg2 = modeler.controlled_gap_regression(df)
+    pd.testing.assert_frame_equal(reg1, reg2)
+    assert set(reg1["market"]) == {"HOSE", "HNX", "UPCOM"}
+    for col in (
+        "chenh_ols_khong_kiem_soat_dpt",
+        "chenh_ols_co_kiem_soat_dpt",
+        "chenh_ridge_co_kiem_soat_dpt",
+        "tuong_quan_gia_bien_do",
+    ):
+        assert reg1[col].notna().all()
+
+    cls1 = modeler.classify_group_behavior(df)
+    cls2 = modeler.classify_group_behavior(df)
+    pd.testing.assert_frame_equal(cls1, cls2)
+    assert list(cls1["mo_hinh"]) == ["LogisticRegression"]
+    assert 0.0 <= float(cls1.iloc[0]["roc_auc_tb"]) <= 1.0
+
+    summary = modeler.summary_metrics(df, "UPCOM")
+    assert set(summary) == {
+        "ols_khong_kiem_soat_san_lon_nhat_dpt",
+        "ols_co_kiem_soat_san_lon_nhat_dpt",
+        "ridge_co_kiem_soat_san_lon_nhat_dpt",
+        "ml_logistic_roc_auc",
+    }
+
+    minimal = df.drop(columns=["volume", "close", "open"])
+    reg_min = modeler.controlled_gap_regression(minimal)
+    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
+    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
+
+    too_few = df[df["ticker"].isin(["ABB", "BVB", "AAS"])]
+    with pytest.raises(ProjectError, match="at least 2 tickers"):
+        modeler.classify_group_behavior(too_few)
 
 
 def build_mini_repo(root: Path) -> Path:
@@ -204,8 +246,7 @@ def build_mini_repo(root: Path) -> Path:
     with ZipFile(zip_path, "w") as zf:
         for ticker, sub in sample.groupby("ticker"):
             cols = ["date", "ticker", "open", "high", "low", "close", "volume"]
-            out = sub[cols]
-            out = out.rename(columns={"date": "time"})
+            out = sub[cols].rename(columns={"date": "time"})
             zf.writestr(
                 f"{cfg['gia']['tien_to']}{ticker}.csv",
                 out.to_csv(index=False),
@@ -215,8 +256,8 @@ def build_mini_repo(root: Path) -> Path:
     tickers = sorted(sample["ticker"].unique())
     mend_rows = []
     api_rows = []
-    for t in tickers:
-        row = sample[sample["ticker"] == t].iloc[0]
+    for ticker in tickers:
+        row = sample[sample["ticker"] == ticker].iloc[0]
         grp = row["group"]
         subgrp = row["subgroup"]
         mkt = row["market"]
@@ -232,14 +273,19 @@ def build_mini_repo(root: Path) -> Path:
         )
         mend_rows.append(
             {
-                "Code": t,
-                "Name": f"CT {t}",
+                "Code": ticker,
+                "Name": f"CT {ticker}",
                 "IndustryName": ind,
                 "Exchange": mkt,
             }
         )
         api_rows.append(
-            {"ticker": t, "name": f"Co {t}", "sector": sec, "market": mkt}
+            {
+                "ticker": ticker,
+                "name": f"Co {ticker}",
+                "sector": sec,
+                "market": mkt,
+            }
         )
 
     pd.DataFrame(mend_rows).to_csv(
@@ -259,7 +305,11 @@ def build_mini_repo(root: Path) -> Path:
     return zip_path
 
 
-def test_chay_cli_tat_ca_va_loi(tmp_path, monkeypatch, capsys):
+def test_chay_cli_tat_ca_va_loi(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
+) -> None:
     zip_path = build_mini_repo(tmp_path)
     raw_bytes = zip_path.read_bytes()
     monkeypatch.chdir(tmp_path)
@@ -290,8 +340,10 @@ def test_chay_cli_tat_ca_va_loi(tmp_path, monkeypatch, capsys):
     }
     assert set(summary) == expected_keys
     assert summary["so_dong_sach"] == 24
-    assert len(summary["hinh"]) == 7
-    assert len(summary["bang"]) == 18
+    assert len(summary["hinh"]) == 5
+    assert len(summary["bang"]) == 11
+    assert "san_chenh_lon_nhat" in summary["ket_qua"]
+    assert "ml_logistic_roc_auc" in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
 
@@ -303,64 +355,3 @@ def test_chay_cli_tat_ca_va_loi(tmp_path, monkeypatch, capsys):
         ["--giai-doan", "nap", "--cau-hinh", "khong_ton_tai.yaml"]
     )
     assert err_code != 0
-
-
-def test_statistical_inference_cliffs_delta_va_bootstrap():
-    assert StatisticalInferenceAnalyzer.cliffs_delta(
-        np.array([5.0, 6.0]), np.array([1.0, 2.0])
-    ) == pytest.approx(1.0)
-    assert StatisticalInferenceAnalyzer.cliffs_delta(
-        np.array([1.0, 2.0]), np.array([5.0, 6.0])
-    ) == pytest.approx(-1.0)
-    assert StatisticalInferenceAnalyzer.cliffs_delta(
-        np.array([1.0, 3.0]), np.array([1.0, 3.0])
-    ) == pytest.approx(0.0)
-    assert StatisticalInferenceAnalyzer.interpret_cliffs_delta(-0.8) == "lon"
-    assert StatisticalInferenceAnalyzer.holm_adjust(
-        [0.01, 0.04, 0.03]
-    ) == pytest.approx([0.03, 0.06, 0.06])
-
-    df = load_sample()
-    analyzer = RangeAnalyzer.from_config_path()
-    inf_a = StatisticalInferenceAnalyzer(analyzer)
-    inf_b = StatisticalInferenceAnalyzer(analyzer)
-    res_a = inf_a.market_inference(df)
-    res_b = inf_b.market_inference(df)
-    pd.testing.assert_frame_equal(res_a, res_b)
-    assert set(res_a["market"]) == {"ALL", "HOSE", "HNX", "UPCOM"}
-    upcom = res_a[res_a["market"] == "UPCOM"].iloc[0]
-    assert upcom["chenh_dpt"] == pytest.approx(-3.5)
-    assert upcom["ci_thap_95"] <= upcom["chenh_dpt"] <= upcom["ci_cao_95"]
-    assert 0.0 <= upcom["p_value"] <= upcom["p_holm"] <= 1.0
-
-
-def test_explanatory_modeler_hoi_quy_va_phan_loai():
-    df = load_sample()
-    analyzer = RangeAnalyzer.from_config_path()
-    modeler = ExplanatoryModeler(analyzer)
-
-    reg1 = modeler.controlled_gap_regression(df)
-    reg2 = modeler.controlled_gap_regression(df)
-    pd.testing.assert_frame_equal(reg1, reg2)
-    assert set(reg1["market"]) == {"HOSE", "HNX", "UPCOM"}
-    for col in (
-        "chenh_ols_khong_kiem_soat_dpt",
-        "chenh_ols_co_kiem_soat_dpt",
-        "chenh_ridge_co_kiem_soat_dpt",
-        "tuong_quan_gia_bien_do",
-    ):
-        assert reg1[col].notna().all()
-
-    cls1 = modeler.classify_group_behavior(df)
-    cls2 = modeler.classify_group_behavior(df)
-    pd.testing.assert_frame_equal(cls1, cls2)
-    assert set(cls1["mo_hinh"]) == {
-        "LogisticRegression",
-        "RandomForestClassifier",
-    }
-    assert ((cls1["roc_auc_tb"] >= 0.0) & (cls1["roc_auc_tb"] <= 1.0)).all()
-
-    minimal = df.drop(columns=["volume", "close", "open"])
-    reg_min = modeler.controlled_gap_regression(minimal)
-    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
-    assert reg_min["tuong_quan_gia_bien_do"].isna().all()

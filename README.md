@@ -51,40 +51,36 @@ vn-finance-stock-range-analysis/
 |   |-- external/             # Bang doi chieu API vietnam.csv
 |   |-- interim/              # Du lieu trung gian sinh ra tu ma
 |   `-- processed/            # Du lieu sach phien_sach.csv
+|-- notebooks/
+|   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- src/
 |   `-- bien_do_co_phieu/
 |       |-- __init__.py       # Xuat du 6 ham giao dien cong khai
 |       |-- cau_hinh.py       # Doc va kiem tra cau_hinh.yaml
 |       |-- lop_co_so.py      # Lop truu tuong, ngoai le, kiem toan, helper chung
 |       |-- nap.py            # Cac lop doc ZIP, CSV, REST API
+|       |-- bo_tro_lam_sach.py# Quy tac loc danh muc va ham bo tro lam sach
 |       |-- lam_sach.py       # Lam sach va hop nhat 3 nguon
-|       |-- bo_tro_lam_sach.py# Ham bo tro lam sach du lieu
-|       |-- bo_tro_chay.py    # Ham bo tro CLI, xuat CSV va tom_tat.json
-|       |-- phan_tich.py      # Facade dieu phoi cac mo-dun phan tich
-|       |-- phan_tich_mo_ta.py# Thong ke mo ta hai cap
-|       |-- phan_tich_do_nhay.py     # Do nhay, theo quy va bo tung ma
-|       |-- phan_tich_thong_ke.py    # Mann-Whitney U, Holm, Cliff's delta, Bootstrap
-|       |-- phan_tich_hoc_may.py     # Hoi quy OLS/Ridge va phan loai ML
-|       |-- phan_tich_khong_giam_sat.py # PCA Scree/Biplot va phan cum K-Means/HAC
-|       |-- phan_tich_sql.py  # Truy van SQLite in-memory (CTE, CASE, RANK)
-|       |-- phan_tich_tong_ket.py    # Tong hop chi so tra loi cau hoi
-|       |-- bieu_do.py        # Dieu phoi xuat 7 bieu do PNG >= 150 dpi
-|       |-- bieu_do_phong_cach.py    # Bang mau Okabe-Ito, chu thich DS100
-|       |-- bieu_do_co_ban.py # Bieu do h1..h4 (bar, do nhay, KDE violin, quy)
-|       |-- bieu_do_khong_giam_sat.py# Dashboard 2x2 PCA & phan cum (h6)
-|       `-- bieu_do_nang_cao.py      # Kiem dinh/hoi quy (h5) & bien doi log (h7)
+|       |-- phan_tich.py      # Thong ke mo ta hai cap, do nhay, theo quy, LOO
+|       |-- phan_tich_hoc_may.py # Hoi quy OLS/Ridge kiem soat nhieu va phan loai ML
+|       |-- bieu_do.py        # Ve 5 bieu do PNG do phan giai >= 150 dpi
+|       `-- bo_tro_chay.py    # Ham bo tro CLI, xuat CSV va tom_tat.json
 |-- tests/
 |   |-- conftest.py
 |   |-- du_lieu_mau/
 |   |-- test_nap.py
 |   |-- test_lam_sach.py
-|   |-- test_bieu_do.py
-|   `-- test_phan_tich_mo_rong.py
-`-- ket_qua/
-    |-- hinh/                 # Cac bieu do PNG (h1..h7)
-    |-- bang/                 # Cac bang thong ke CSV (b1..b18)
-    |-- tom_tat.json          # Tep tong hop ket qua chay
-    `-- nhat_ky.log           # Nhat ky chay tung giai doan
+|   |-- test_phan_tich.py
+|   `-- test_bieu_do.py
+|-- ket_qua/
+|   |-- hinh/                 # Cac bieu do PNG (h1..h5)
+|   |-- bang/                 # Cac bang thong ke CSV (b1..b11)
+|   |-- tom_tat.json          # Tep tong hop ket qua chay
+|   `-- nhat_ky.log           # Nhat ky chay tung giai doan
+`-- tai_lieu/
+    |-- BAO_CAO.pdf
+    |-- SLIDE.pdf
+    `-- tu_dien_du_lieu.md
 ```
 
 ## Danh sach lop
@@ -98,13 +94,11 @@ vn-finance-stock-range-analysis/
 | `CatalogCsvSource` | `src/bien_do_co_phieu/nap.py` | Doc va chuan hoa ten cot cho danh muc lich su Mendeley CSV. |
 | `PaginatedApiSource` | `src/bien_do_co_phieu/nap.py` | Kiem tra va tai tao bang danh muc tu cac trang JSON REST API. |
 | `DataLoader` | `src/bien_do_co_phieu/nap.py` | Dieu phoi 3 nguon doc du lieu va doi chieu API voi `vietnam.csv`. |
-| `DescriptiveRangeAnalyzer` | `src/bien_do_co_phieu/phan_tich_mo_ta.py` | Tinh thong ke mo ta hai cap (`median_pct`, `q1_pct`, `q3_pct`), do nhay, quy, LOO. |
-| `RangeAnalyzer` | `src/bien_do_co_phieu/phan_tich.py` | Lop facade ket noi mo ta, suy luan, ML, PCA/cum va SQL. |
-| `StatisticalInferenceAnalyzer` | `src/bien_do_co_phieu/phan_tich_thong_ke.py` | Kiem dinh Mann-Whitney U, hieu chinh Holm, Cliff's delta va Bootstrap 95%. |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Chay sklearn Pipeline OLS/Ridge kiem soat nhieu va phan loai hanh vi. |
-| `UnsupervisedRangeAnalyzer` | `src/bien_do_co_phieu/phan_tich_khong_giam_sat.py` | Tinh PCA Scree/2D Biplot va phan cum K-Means doi chieu HAC (ARI). |
-| `SqlRangeAnalyzer` | `src/bien_do_co_phieu/phan_tich_sql.py` | Chay truy van SQLite in-memory (CTE, `GROUP BY HAVING`, `RANK`) doi chieu. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Tao va xuat 7 bieu do PNG theo chuan DS100 tu ket qua phan tich. |
+| `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiem tra dieu kien cung san, du phan nganh va gan nhan `ca_hai`/`chi_mot`. |
+| `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Dieu phoi quy trinh lam sach, chuan hoa, ghep bang va tinh `range_pct`. |
+| `RangeAnalyzer` | `src/bien_do_co_phieu/phan_tich.py` | Tinh thong ke mo ta hai cap, do nhay, theo quy va bo tung ma (LOO). |
+| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Chay sklearn Pipeline hoi quy OLS/Ridge kiem soat nhieu va phan loai LogisticRegression. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Tao va xuat cac bieu do PNG do phan giai >= 150 dpi tu ket qua phan tich. |
 | `PipelineRunner` | `chay.py` | Dieu phoi 4 giai doan chay CLI, ghi log va xuat `tom_tat.json`. |
 
 ## Quyet dinh lam sach du lieu
@@ -118,16 +112,16 @@ vn-finance-stock-range-analysis/
 
 ## Ket qua chinh
 
-Sau khi dat du lieu gia tho tu Kaggle vao `data/raw/` va chay `python chay.py --giai-doan tat-ca`, toan bo ket qua dinh luong duoc xuat tu dong vao `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b18.csv` va 7 bieu do trong `ket_qua/hinh/`:
+Sau khi dat du lieu gia tho tu Kaggle vao `data/raw/` va chay `python chay.py --giai-doan tat-ca`, toan bo ket qua dinh luong duoc xuat tu dong vao `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b11.csv` va 5 bieu do trong `ket_qua/hinh/`:
 
-- **Mo ta hai cap (`52.075` phien sach, `147` ma):** Toan mau `ca_hai` (`3,6702%`) thap hon `chi_mot` (`4,4536%`) la `-0,7834` diem phan tram. Theo san: **UPCoM `-3,0953` dpt** (chenh tuyet doi lon nhat), **HOSE `-0,8672` dpt**, **HNX `-0,1222` dpt**.
-- **Kiem dinh suy luan & Bootstrap 95% (`b10`):** Sau hieu chinh da kiem dinh Holm cho 4 phep kiem (`p_holm`: HOSE `0,1028`, UPCoM `0,2387`, HNX `0,6361`, toan mau `0,1028`), **khong san nao con y nghia thong ke** o nguong `0,05` (`p` tho chi mang tinh tham do). Hieu ung o muc nho den trung binh (Cliff's `d = -0,280` tai HOSE; `-0,389` tai UPCoM) kem khoang tin cay Bootstrap 95% rong (`[-5,3059; +0,7444]` tai UPCoM do co mau nho `9` vs `16` ma).
-- **Do nhay theo quy & bo tung ma (`b8`, `b9`):** Tai UPCoM, chenh lech am tap trung o `2021Q3`–`2022Q1` (`-1,65`; `-3,53`; `-2,39` dpt) va doi dau sang `+2,21` dpt o `2022Q4`. Khi bo lan luot tung ma (`25` ma UPCoM), ca 25 lan deu giu dau am (`-3,4247` den `-2,7658` dpt).
-- **Hoi quy kiem soat nhieu & Phan loai ML (`b11`, `b12`):** Cung khung hoi quy OLS, chenh lech trung binh tai UPCoM giam tu `-2,3909` (khong kiem soat) xuong `-1,0755` dpt sau khi kiem soat thanh khoan, muc gia va so phien (Ridge `alpha=1,0` cho `-0,8177` dpt); trong do `ln(1+close)` tuong quan am manh voi bien do (`r = -0,6492`). Phan loai Stratified 5-Fold dat `ROC-AUC = 0,6418` (`LogisticRegression`) va `0,6736` (`RandomForestClassifier`).
-- **PCA, Phan cum & SQL doi chieu (`b13`–`b18`, `h6`, `h7`):** 2 thanh phan chinh dau giu `72,19%` phuong sai hanh vi (`PC1 = 53,24%`, `PC2 = 18,94%`). K-Means (`Silhouette = 0,5931`) va HAC (`Silhouette = 0,6233`) cung chon `K = 2` cum (`ARI = 0,6173`). Truy van SQLite khop du `52.075` phien va ghi nhan `43,5874%` phien UPCoM co bien do >= 5%.
+- **Mo ta hai cap (`52.075` phien sach, `147` ma):** Chenh lech trung vi theo san (`ca_hai - chi_mot`): **UPCoM `-3,095` dpt** (chenh tuyet doi lon nhat), **HOSE `-0,867` dpt**, **HNX `-0,122` dpt**.
+- **Do nhay theo quy & bo tung ma (`b8`, `b9`):** Danh gia dien bien chenh lech theo tung quy tu `2021Q3` den `2022Q4` va kiem tra tinh on dinh dau khi bo lan luot tung ma tai san chênh lon nhat.
+- **Hoi quy kiem soat nhieu & Phan loai ML (`b10`, `b11`, `h5`):** Uoc luong chenh lech bang OLS chua kiem soat, OLS co kiem soat va Ridge (`alpha = 1,0`) theo quy mo phien, thanh khoan va muc gia; danh gia kha nang phan biet hanh vi nhom `ca_hai` bang `LogisticRegression` (Stratified CV ROC-AUC).
+
+*(Con so chi tiet cua lan chay chinh thuc duoc ghi day du trong `ket_qua/tom_tat.json`.)*
 
 ## Moi truong
 
 - **He dieu hanh:** Windows 11
 - **Phien ban Python:** Python 3.14.4
-- **Thu vien chinh:** `numpy`, `pandas`, `matplotlib`, `scikit-learn`, `scipy`, `PyYAML`, `pytest` (ghim phien ban trong `requirements.txt`)
+- **Thu vien chinh:** `numpy`, `pandas`, `matplotlib`, `scikit-learn`, `PyYAML`, `pytest` (ghim phien ban trong `requirements.txt`)
