@@ -114,9 +114,9 @@ vn-finance-stock-range-analysis/
 
 Sau khi dat du lieu gia tho tu Kaggle vao `data/raw/` va chay `python chay.py --giai-doan tat-ca`, toan bo ket qua dinh luong duoc xuat tu dong vao `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b11.csv` va 5 bieu do trong `ket_qua/hinh/`:
 
-- **Mo ta hai cap (`52.075` phien sach, `147` ma):** Chenh lech trung vi theo san (`ca_hai - chi_mot`): **UPCoM `-3,095` dpt** (chenh tuyet doi lon nhat), **HOSE `-0,867` dpt**, **HNX `-0,122` dpt**.
-- **Do nhay theo quy & bo tung ma (`b8`, `b9`):** Danh gia dien bien chenh lech theo tung quy tu `2021Q3` den `2022Q4` va kiem tra tinh on dinh dau khi bo lan luot tung ma tai san chênh lon nhat.
-- **Hoi quy kiem soat nhieu & Phan loai ML (`b10`, `b11`, `h5`):** Uoc luong chenh lech bang OLS chua kiem soat, OLS co kiem soat va Ridge (`alpha = 1,0`) theo quy mo phien, thanh khoan va muc gia; danh gia kha nang phan biet hanh vi nhom `ca_hai` bang `LogisticRegression` (Stratified CV ROC-AUC).
+- **Mo ta hai cap (`52.075` phien sach, `147` ma):** Chenh lech trung vi theo san (`ca_hai - chi_mot`): **UPCoM `-3,0953` dpt** (`3,6342%` so voi `6,7294%`, chenh tuyet doi lon nhat `3,0953` dpt), **HOSE `-0,8672` dpt** (`3,3868%` so voi `4,2540%`), **HNX `-0,1222` dpt** (`4,9288%` so voi `5,0510%`).
+- **Do nhay theo quy & bo tung ma (`b8`, `b9`):** Tai UPCoM, chenh lech am keo dai tu `2021Q3` den `2022Q3` (`-1,6496`; `-3,5253`; `-2,3866`; `-0,1363`; `-1,3014` dpt) va doi dau sang `+2,2139` dpt o `2022Q4`. Khi bo lan luot tung ma trong `25` ma UPCoM, ca `25/25` lan deu giu dau am (`-3,4247` den `-2,7658` dpt).
+- **Hoi quy kiem soat nhieu & Phan loai ML (`b10`, `b11`, `h5`):** Tai UPCoM, uoc luong chenh lech giam tu `-2,3909` dpt (OLS chua kiem soat) xuong `-1,0755` dpt (OLS co kiem soat `log_so_phien`, `log_volume`, `log_close`) va `-0,8177` dpt voi Ridge (`alpha = 1,0`; `R2 CV = 0,3651` so voi OLS `0,3436`), trong do `log_close` tuong quan am voi bien do (`r = -0,6492`). Mo hinh `LogisticRegression` (Stratified 5-Fold tren `147` ma) dat `ROC-AUC = 0,6399` (`balanced_accuracy = 0,5698`).
 
 *(Con so chi tiet cua lan chay chinh thuc duoc ghi day du trong `ket_qua/tom_tat.json`.)*
 

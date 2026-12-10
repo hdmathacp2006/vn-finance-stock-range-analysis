@@ -33,7 +33,7 @@ class RangeAnalyzer:
         Tra ve:
             None.
         Ngoai le:
-            ProjectError: If `phan_tich` or `seed` is missing or invalid.
+            ProjectError: If `phan_tich` or `seed` is invalid.
         """
         if not isinstance(config, dict) or "phan_tich" not in config:
             raise ProjectError("RangeAnalyzer: missing 'phan_tich' config")
@@ -419,7 +419,7 @@ class RangeAnalyzer:
         label = self.market_labels.get(target, target)
         tickers = self.per_ticker(sub_df, MARKET_GROUP)
         rows = [
-            self._loo_row(sub_df, target, label, base_gap, row)
+            self.leave_one_out_row(sub_df, target, label, base_gap, row)
             for _, row in tickers.iterrows()
         ]
         out = pd.DataFrame(rows)
@@ -429,7 +429,7 @@ class RangeAnalyzer:
         )
         return out.drop(columns=["_abs"]).reset_index(drop=True)
 
-    def _loo_row(
+    def leave_one_out_row(
         self,
         sub_df: pd.DataFrame,
         market: str,
@@ -437,7 +437,19 @@ class RangeAnalyzer:
         base_gap: float,
         ticker_row: pd.Series,
     ) -> dict[str, object]:
-        """Compute one leave-one-out sensitivity row."""
+        """Compute one leave-one-out sensitivity row.
+
+        Tham so:
+            sub_df: Cleaned sessions filtered to `market`.
+            market: Exchange code string.
+            label: Exchange display label string.
+            base_gap: Baseline signed gap of `market`.
+            ticker_row: Single ticker summary row to omit.
+        Tra ve:
+            Dictionary describing gap change when omitting ticker.
+        Ngoai le:
+            None.
+        """
         ticker = str(ticker_row["ticker"])
         remain = sub_df[sub_df["ticker"] != ticker]
         new_gap = np.nan

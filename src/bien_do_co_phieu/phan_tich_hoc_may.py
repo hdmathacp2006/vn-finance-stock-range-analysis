@@ -62,8 +62,17 @@ class ExplanatoryModeler:
         )
 
     @staticmethod
-    def _median_log(sub: pd.DataFrame, col: str) -> float:
-        """Return log1p of median positive numeric values, or NaN."""
+    def median_log_value(sub: pd.DataFrame, col: str) -> float:
+        """Return log1p of median non-negative numeric values.
+
+        Tham so:
+            sub: Session subset DataFrame for a single ticker.
+            col: Numeric source column name (`volume` or `close`).
+        Tra ve:
+            Log-transformed median value, or NaN if unavailable.
+        Ngoai le:
+            None.
+        """
         if col not in sub.columns:
             return np.nan
         vals = pd.to_numeric(sub[col], errors="coerce").dropna()
@@ -108,7 +117,7 @@ class ExplanatoryModeler:
                 ("volume", "log_volume"),
                 ("close", "log_close"),
             ):
-                val = self._median_log(sub, src_col)
+                val = self.median_log_value(sub, src_col)
                 if not np.isnan(val):
                     rec[feat_col] = val
             rows.append(rec)
@@ -119,10 +128,19 @@ class ExplanatoryModeler:
         )
 
     @staticmethod
-    def _regression_preprocessor(
+    def build_regression_preprocessor(
         cov_cols: list[str], pass_cols: list[str]
     ) -> ColumnTransformer:
-        """Build preprocessing ColumnTransformer for OLS and Ridge."""
+        """Build preprocessing ColumnTransformer for OLS and Ridge.
+
+        Tham so:
+            cov_cols: Standardized numeric covariate column names.
+            pass_cols: Dummy and interaction column names passed as-is.
+        Tra ve:
+            Configured `ColumnTransformer` instance.
+        Ngoai le:
+            None.
+        """
         num_pipe = Pipeline(
             [
                 ("imputer", SimpleImputer(strategy="median")),
@@ -138,8 +156,16 @@ class ExplanatoryModeler:
         )
 
     @staticmethod
-    def _price_correlation(feats: pd.DataFrame) -> float:
-        """Compute Pearson correlation between log_close and median_pct."""
+    def compute_price_correlation(feats: pd.DataFrame) -> float:
+        """Compute Pearson correlation between log_close and range.
+
+        Tham so:
+            feats: Ticker-level feature DataFrame.
+        Tra ve:
+            Pearson correlation coefficient, or NaN if unavailable.
+        Ngoai le:
+            None.
+        """
         if "log_close" not in feats.columns:
             return np.nan
         sub = feats[["log_close", "median_pct"]].dropna()
@@ -147,10 +173,20 @@ class ExplanatoryModeler:
             return np.nan
         return float(sub["log_close"].corr(sub["median_pct"]))
 
-    def _mean_cv_r2(
+    def compute_mean_cv_r2(
         self, pipe: Pipeline, design: pd.DataFrame, y: np.ndarray
     ) -> float:
-        """Compute cross-validated R2 when enough tickers are present."""
+        """Compute cross-validated R2 when enough tickers exist.
+
+        Tham so:
+            pipe: Unfitted regression `Pipeline` instance.
+            design: Feature design DataFrame.
+            y: Target array of per-ticker median ranges.
+        Tra ve:
+            Mean cross-validated R2 score, or NaN if < 4 tickers.
+        Ngoai le:
+            None.
+        """
         if len(design) < 4:
             return np.nan
         n_splits = min(5, len(design))
@@ -205,7 +241,7 @@ class ExplanatoryModeler:
         )
         unadj_coefs = dict(zip(pass_cols, unadj.coef_))
 
-        pre = self._regression_preprocessor(cov_cols, pass_cols)
+        pre = self.build_regression_preprocessor(cov_cols, pass_cols)
         ols_pipe = Pipeline([("pre", pre), ("reg", LinearRegression())])
         ridge_pipe = Pipeline(
             [("pre", pre), ("reg", Ridge(alpha=self.ridge_alpha))]
@@ -216,9 +252,9 @@ class ExplanatoryModeler:
         ols_names = ols_pipe.named_steps["pre"].get_feature_names_out()
         ols_coefs = dict(zip(ols_names, ols_pipe.named_steps["reg"].coef_))
         rdg_coefs = dict(zip(ols_names, ridge_pipe.named_steps["reg"].coef_))
-        r2_ols = self._mean_cv_r2(ols_pipe, design, y)
-        r2_ridge = self._mean_cv_r2(ridge_pipe, design, y)
-        corr = self._price_correlation(feats)
+        r2_ols = self.compute_mean_cv_r2(ols_pipe, design, y)
+        r2_ridge = self.compute_mean_cv_r2(ridge_pipe, design, y)
+        corr = self.compute_price_correlation(feats)
         labels = self.analyzer.market_labels
         cov_text = ", ".join(cov_cols)
         rows = [
