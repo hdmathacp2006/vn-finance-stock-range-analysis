@@ -72,6 +72,39 @@ class ChartRenderer:
         ax.legend(loc="upper left")
         return fig
 
+
+    def sensitivity_figure(self, gaps: pd.DataFrame) -> Figure:
+        """Ve chenh lech co dau theo cach tinh va nguong so phien.
+
+        Tham so:
+            gaps: bang do RangeAnalyzer.sensitivity tra ve.
+        Tra ve:
+            Hinh Matplotlib the hien do nhay cua chenh lech.
+        Ngoai le:
+            Khong co neu bang do nhay hop le.
+        """
+        fig = Figure(figsize=(8, 4.8), layout="constrained")
+        ax = fig.subplots()
+        markets = pd.Index(gaps["market"].drop_duplicates())
+        positions = np.arange(len(markets))
+        scenarios = gaps.groupby(["kich_ban", "nguong_phien"], sort=False)
+        width = 0.76 / scenarios.ngroups
+        labels = {"theo_ma": "Đều theo mã", "gop_phien": "Gộp phiên"}
+        for i, ((scenario, cutoff), rows) in enumerate(scenarios):
+            label = labels.get(scenario, f"≥ {cutoff} phiên/mã")
+            values = rows.set_index("market")["chenh_dpt"].reindex(markets)
+            x = positions + (i - (scenarios.ngroups - 1) / 2) * width
+            bars = ax.bar(x, values, width=width, label=label)
+            ax.bar_label(bars, fmt="%+.2f", padding=3, fontsize=7)
+        ax.axhline(0, color="#444444", linewidth=0.8)
+        ax.set_xticks(positions, self.market_labels(markets))
+        ax.set(xlabel="Thị trường, chỉ vẽ cột khi đủ hai nhóm",
+               ylabel="Cả hai − Chỉ một (điểm phần trăm)",
+               title="Độ nhạy theo cách tổng hợp và số phiên tối thiểu")
+        ax.margins(y=0.2)
+        ax.legend()
+        return fig
+
     def save(self, fig: Figure, output: Path, filename: str) -> Path:
         """Luu mot hinh vao thu muc dich.
 
@@ -95,18 +128,24 @@ class ChartRenderer:
         return path
 
     def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
-        """Kiem tra du lieu va luu bieu do so sanh chinh.
+        """Kiem tra du lieu va luu hai bieu do so sanh.
 
         Tham so:
             df: bang phien giao dich da lam sach.
-            output: thu muc luu anh PNG.
+            output: thu muc luu cac anh PNG.
         Tra ve:
             Danh sach duong dan den cac anh PNG da ve.
         Ngoai le:
             ProjectError: khi du lieu khong hop le hoac khong luu duoc hinh.
         """
         levels = self.analyzer.group_levels(df)
-        return [self.save(self.range_figure(levels), output, "h1_muc.png")]
+        gaps = self.analyzer.sensitivity(df)
+        return [
+            self.save(self.range_figure(levels), output, "h1_muc.png"),
+            self.save(
+                self.sensitivity_figure(gaps), output, "h2_do_nhay.png",
+            ),
+        ]
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
