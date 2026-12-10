@@ -38,9 +38,10 @@ class RangeAnalyzer:
         """
         required = [*grouping, "range_pct"]
         validate_columns(df, required, "Analysis input")
-        if df[required].isna().any().any():
-            cols = df[required].columns[df[required].isna().any()]
-            raise ProjectError(f"Analysis input: missing values in {list(cols)}")
+        missing = df[required].isna().any()
+        if missing.any():
+            cols = missing.index[missing].tolist()
+            raise ProjectError(f"Analysis input: missing values in {cols}")
         ranges = df["range_pct"]
         if (
             not pd.api.types.is_numeric_dtype(ranges)
@@ -66,14 +67,18 @@ class RangeAnalyzer:
         if not by or len(set(by)) != len(by) or reserved.intersection(by):
             raise ProjectError("Analysis input: invalid grouping columns")
         keys = [*by, "ticker"]
-        self.validate_ranges(df, keys)
-        return df.groupby(keys, as_index=False, observed=True).agg(
+        # Bo qua nhat ky trong df.attrs de tranh sao chep du lieu lon khi gom nhom.
+        sessions = pd.DataFrame(df, copy=False)
+        self.validate_ranges(sessions, keys)
+        return sessions.groupby(keys, as_index=False, observed=True).agg(
             median_pct=("range_pct", "median"),
             so_phien=("range_pct", "size"),
         )
 
     @staticmethod
-    def summarize_tickers(tickers: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+    def summarize_tickers(
+        tickers: pd.DataFrame, by: list[str],
+    ) -> pd.DataFrame:
         """Tinh thong ke theo nhom, moi ma co trong so nhu nhau.
 
         Tham so:
@@ -178,9 +183,13 @@ class RangeAnalyzer:
         Ngoai le:
             ProjectError: khi bien do phien hoac nhan phan loai khong hop le.
         """
-        tickers = self.per_ticker(df, MARKET_GROUP)
-        base = self.differences(self.group_levels(df))
-        pooled = df.groupby(MARKET_GROUP, observed=True, as_index=False).agg(
+        sessions = pd.DataFrame(df, copy=False)
+        tickers = self.per_ticker(sessions, MARKET_GROUP)
+        if not tickers["group"].isin(FINANCE_GROUPS).all():
+            raise ProjectError("Analysis input: invalid group label")
+        base = self.differences(self.summarize_tickers(tickers, MARKET_GROUP))
+        groups = sessions.groupby(MARKET_GROUP, observed=True, as_index=False)
+        pooled = groups.agg(
             median_pct=("range_pct", "median"),
         )
         scenarios = [
