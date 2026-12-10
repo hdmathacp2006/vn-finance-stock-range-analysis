@@ -63,10 +63,12 @@ class ChartRenderer:
                 positions + (index - 0.5) * 0.36, values, width=0.36,
                 color=COLORS[index], label=GROUP_LABELS[index],
             )
-            ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=8)
+            ax.bar_label(bars, fmt="%.3f", padding=3, fontsize=8)
         ax.set_xticks(positions, self.market_labels(medians.index))
-        ax.set(xlabel="Thị trường", ylabel="Biên độ điển hình (%)",
-               title="Biên độ trong phiên theo thị trường và nhóm phân ngành")
+        ax.set(
+            xlabel="Thị trường", ylabel="Biên độ điển hình (%)",
+            title="Biên độ trong phiên theo thị trường và nhóm phân ngành",
+        )
         ax.set_ylim(bottom=0)
         ax.margins(y=0.24)
         ax.legend(loc="upper left")
@@ -95,12 +97,14 @@ class ChartRenderer:
             values = rows.set_index("market")["chenh_dpt"].reindex(markets)
             x = positions + (i - (scenarios.ngroups - 1) / 2) * width
             bars = ax.bar(x, values, width=width, label=label)
-            ax.bar_label(bars, fmt="%+.2f", padding=3, fontsize=7)
+            ax.bar_label(bars, fmt="%+.3f", padding=3, fontsize=7)
         ax.axhline(0, color="#444444", linewidth=0.8)
         ax.set_xticks(positions, self.market_labels(markets))
-        ax.set(xlabel="Thị trường, chỉ vẽ cột khi đủ hai nhóm",
-               ylabel="Cả hai − Chỉ một (điểm phần trăm)",
-               title="Độ nhạy theo cách tổng hợp và số phiên tối thiểu")
+        ax.set(
+            xlabel="Thị trường, chỉ vẽ cột khi đủ hai nhóm",
+            ylabel="Cả hai − Chỉ một (điểm phần trăm)",
+            title="Độ nhạy theo cách tổng hợp và số phiên tối thiểu",
+        )
         ax.margins(y=0.2)
         ax.legend()
         return fig
