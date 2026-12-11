@@ -118,6 +118,18 @@ Sau khi dat du lieu gia tho tu Kaggle vao `data/raw/` va chay `python chay.py --
 - **Do nhay theo quy & bo tung ma (`b8`, `b9`):** Tai UPCoM, chenh lech am keo dai tu `2021Q3` den `2022Q3` (`-1,6496`; `-3,5253`; `-2,3866`; `-0,1363`; `-1,3014` dpt) va doi dau sang `+2,2139` dpt o `2022Q4`. Khi bo lan luot tung ma trong `25` ma UPCoM, ca `25/25` lan deu giu dau am (`-3,4247` den `-2,7658` dpt).
 - **Hoi quy kiem soat nhieu & Phan loai ML (`b10`, `b11`, `h5`):** Tai UPCoM, uoc luong chenh lech giam tu `-2,3909` dpt (OLS chua kiem soat) xuong `-1,0755` dpt (OLS co kiem soat `log_so_phien`, `log_volume`, `log_close`) va `-0,8177` dpt voi Ridge (`alpha = 1,0`; `R2 CV = 0,3651` so voi OLS `0,3436`), trong do `log_close` tuong quan am voi bien do (`r = -0,6492`). Mo hinh `LogisticRegression` (Stratified 5-Fold tren `147` ma) dat `ROC-AUC = 0,6399` (`balanced_accuracy = 0,5698`).
 
+### Cau chuyen du lieu
+
+1. **Nguyen nhan goc cua su tach nhom (`h1`, `b3`):** Trong `88` ma `chi_mot`, co toi `85` ma chi duoc Hugging Face xep vao `Finance`, gom **`63` ma Bat dong san / Phat trien BDS** (`35` Phat trien BDS + `28` BDS). Nguoc lai, `59` ma `ca_hai` la tai chinh loi thuan tuy (`26` Chung khoan, `22` Ngan hang, `11` Bao hiem).
+2. **Vi sao UPCoM bung no chenh lech va gop phien co mat 77% (`h2`, `h3`):** Tren UPCoM (bien do tran ±15%), nhom `chi_mot` co thi gia trung vi chi `9.108 VND` (`203,5` phien) so voi `16.120 VND` (`379` phien) o `ca_hai`; dac biet `6` ma penny (`PVR 11,76%`, `CMI 11,11%`, `PVX 11,11%`, `VES 9,52%`, `PIV 8,70%`, `PXA 8,33%`) giao dich han che `47-76` phien nen bi lan at khi gop phien (`-0,7044` so voi `-3,0953` dpt), du bo tung ma `25/25` lan van giu dau am.
+3. **Cu dao chieu `2022Q4` (`h4`):** Sau 5 quy am lien tiep, cuoi nam 2022 nhom tai chinh loi UPCoM rung lac manh (`BLI 10,83%`, `SBS 10,20%`, `BMS 7,81%`; trung vi nhom nhay tu `3,01%` len `6,33%`) trong khi `4` ma `chi_mot` (`CMI`, `PBT`, `SJM`, `VNI`) dong bang bien do `0%` (trung vi `4,12%`), day chenh lech sang `+2,2139` dpt.
+
+### Actionable Insights
+
+- **Ky su du lieu & Quant:** Khong dung mot danh muc don le (nhu phan nganh quoc te gop chung BDS vao `Finance`) de xay ro nganh tai chinh Viet Nam; bat buoc doi chieu giao 2 nguon hoac tach rieng BDS truoc khi tinh rui ro.
+- **Nha dau tu & Quan tri rui ro:** Khong ap chung mot nguong stop-loss/VaR cho ca ro "Finance"; can tach nguong theo san va phan nhom tai chinh loi (`TV ~3,4%-3,6%`) voi BDS/penny (`TV ~6,7%`, dinh `11,8%`), ket hop bo loc thi gia (`r = -0,6492`) va cap nhat theo che do quy.
+- **Phuong phap dinh luong & Bao cao:** Uu tien trung vi hai cap (deu theo ma) thay vi gop phien tho khi so phien khong deu, va kiem soat thi gia/thanh khoan bang hoi quy Ridge (`R2 CV = 0,3651`) de tranh phong dai sai lech o co mau nho.
+
 *(Con so chi tiet cua lan chay chinh thuc duoc ghi day du trong `ket_qua/tom_tat.json`.)*
 
 ## Moi truong
