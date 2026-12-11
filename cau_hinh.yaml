@@ -32,6 +32,7 @@ phan_tich:
     - Quỹ, Quỹ tín thác và các công cụ tài chính khác
   sector_tai_chinh: Finance
   nguong_phien: [20, 60]
+  ridge_alpha: 1.0
 dau_ra:
   tiep_nhan: data/interim/tiep_nhan.csv.gz
   thong_tin_nap: data/interim/thong_tin_nap.json

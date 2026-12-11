@@ -1,6 +1,7 @@
 """Shared base types, exceptions, and audit logging utilities."""
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -30,6 +31,15 @@ class CleaningLog:
     """Track ordered milestones and the four defect counters."""
 
     def __init__(self) -> None:
+        """Initialize empty step counts and four defect counters.
+
+        Tham so:
+            None.
+        Tra ve:
+            None.
+        Ngoai le:
+            None.
+        """
         self._steps: dict[str, int] = {}
         self._defects: dict[str, int] = dict(
             gia_tri_thieu=0,
@@ -151,3 +161,64 @@ def validate_columns(
         raise ProjectError(f"{source_name}: missing columns {cols}")
     if df.empty:
         raise ProjectError(f"{source_name}: empty table")
+
+
+def order_markets(
+    present: Iterable[str], configured: Iterable[str]
+) -> list[str]:
+    """Order observed market codes using configured priority order.
+
+    Tham so:
+        present: Iterable of market codes observed in the data.
+        configured: Ordered iterable of preferred market codes.
+    Tra ve:
+        Ordered list of unique market codes.
+    Ngoai le:
+        None.
+    """
+    present_set = {str(m) for m in present}
+    ordered = [str(m) for m in configured if str(m) in present_set]
+    extras = sorted(present_set - set(ordered))
+    return ordered + extras
+
+
+def read_json_mapping(path: Path) -> dict:
+    """Read a JSON object mapping if present, else return empty dict.
+
+    Tham so:
+        path: Path to the JSON file.
+    Tra ve:
+        Parsed dictionary, or empty dictionary if absent.
+    Ngoai le:
+        ProjectError: If the JSON file is unreadable or not a dict.
+    """
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProjectError(f"{path}: failed to read JSON ({exc})") from exc
+    if not isinstance(data, dict):
+        raise ProjectError(f"{path}: JSON root must be an object")
+    return data
+
+
+def write_json_mapping(path: Path, payload: dict) -> None:
+    """Write a dictionary to UTF-8 JSON with two-space indentation.
+
+    Tham so:
+        path: Destination JSON file path.
+        payload: Dictionary object to serialize.
+    Tra ve:
+        None.
+    Ngoai le:
+        ProjectError: If writing the JSON file fails.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        raise ProjectError(f"{path}: failed to write JSON ({exc})") from exc
