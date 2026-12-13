@@ -189,6 +189,4 @@ Sau khi dat du lieu gia tho tu Kaggle vao `data/raw/` va chay `python chay.py --
 - **Phien ban Python:** Python 3.12.5
 - **Thu vien chinh:** `numpy`, `pandas`, `matplotlib`, `scikit-learn`, `PyYAML`, `pytest` (ghim phien ban trong `requirements.txt`)
 
-Nhóm dùng trợ lý AI để hỗ trợ tích hợp, kiểm thử, đối chiếu số liệu và cập nhật tài liệu. Thành viên cần tự kiểm tra và giải thích phần đứng tên.
-
 [manifest]: tai_lieu/NGUON_VA_SHA256.md
