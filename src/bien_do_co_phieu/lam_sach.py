@@ -4,696 +4,390 @@ import pandas as pd
 from .cau_hinh import load_config
 from .lop_co_so import ProjectError
 from .lop_co_so import CleaningLog
-from .lop_co_so import validate_columns  #
+from .lop_co_so import validate_columns
 
-
-def tach_nguon(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Tach du lieu thanh ba nguon rieng biet.
-
-    Tham so:
-        df: Bang du lieu tong hop co cot nguon.
-    Tra ve:
-        Bo ba bang gia, danh muc Mendeley va API.
-    Ngoai le:
-        KeyError: Khi bang khong co cot nguon.
-    """
-
-    gia = df[df["nguon"] == "gia"].copy()  # Lọc bảng giá
-    danh_muc = df[df["nguon"] == "mendeley"].copy()  # Lọc danh mục
-    api = df[df["nguon"] == "api"].copy()  # Lọc API
-
-    return gia, danh_muc, api
-
-
-def chuan_hoa_chuoi(cot: pd.Series) -> pd.Series:
-    """Chuan hoa Unicode va khoang trang trong chuoi.
-
-    Tham so:
-        cot: Cot du lieu dang chuoi can chuan hoa.
-    Tra ve:
-        Cot chuoi da duoc chuan hoa NFC va bo khoang trang thua.
-    Ngoai le:
-        AttributeError: Khi cot khong ho tro thao tac str.
-    """
-    cot = cot.astype(
-        "string"
-    )  # chuyen cot thanh kieu str de tranh truong hop ca cot la Nan (python hieu la float)
-    cot = cot.str.normalize("NFC")  # Chuẩn hóa Unicode
-    cot = cot.str.split()  # Tách từ, bỏ khoảng trắng thừa
-    cot = cot.str.join(" ")  # Ghép lại thành chuỗi
-
-    return cot
-
-
-def chuan_hoa_chu_hoa(cot: pd.Series) -> pd.Series:
-    """Chuan hoa chuoi va chuyen thanh chu in hoa.
-
-    Tham so:
-        cot: Cot du lieu dang chuoi can chuan hoa.
-    Tra ve:
-        Cot chuoi da duoc chuan hoa va viet in hoa.
-    Ngoai le:
-        AttributeError: Khi cot khong ho tro thao tac str.
-    """
-
-    cot = chuan_hoa_chuoi(cot)  # Chuẩn hóa chuỗi
-    cot = cot.str.upper()  # Chuyển thành chữ hoa
-
-    return cot
-
-
-def dem_chuan_hoa(truoc: pd.Series, sau: pd.Series) -> int:
-    """Dem so gia tri thay doi sau khi chuan hoa.
-
-    Tham so:
-        truoc: Cot du lieu truoc khi chuan hoa.
-        sau: Cot du lieu sau khi chuan hoa.
-    Tra ve:
-        So gia tri khong thieu bi thay doi.
-    Ngoai le:
-        ValueError: Khi hai Series khong cung nhan index.
-    """
-
-    hop_le = truoc.notna() & sau.notna()
-    thay_doi = truoc[hop_le] != sau[hop_le]
-    return int(thay_doi.sum())
-
-
-def chuyen_kieu_du_lieu(bang: pd.DataFrame) -> pd.DataFrame:
-    """Chuyen cot ngay va cac cot gia, khoi luong sang dung kieu.
-
-    Tham so:
-        bang: Bang gia chua cac cot date, open, high, low, close, volume.
-    Tra ve:
-        Bang moi da chuyen kieu; gia tri sai thanh NaT hoac NaN.
-    Ngoai le:
-        KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
-        ProjectError: Khi load_config bao loi cau hinh.
-    """
-
-    bang = bang.copy()  # Tránh thay đổi bảng gốc
-    config = load_config()  # Đọc cấu hình YAML
-
-    bang["date"] = pd.to_datetime(
-        bang["date"],
-        format=config["phan_tich"]["dinh_dang_ngay"],
-        errors="coerce",  # Ngày không hợp lệ thành NaT
-    )
-
-    cot_so = ["open", "high", "low", "close", "volume"]
-
-    for cot in cot_so:
-        bang[cot] = pd.to_numeric(bang[cot], errors="coerce")  # Giá trị sai thành giá trị thiếu
-
-    return bang
-
-
-def xu_ly_du_lieu_thieu(bang: pd.DataFrame, cot: list[str]) -> pd.DataFrame:
-    """Loai cac dong thieu gia tri o nhung cot bat buoc.
-
-    Tham so:
-        bang: Bang du lieu can xu ly.
-        cot: Danh sach ten cot bat buoc khong duoc thieu.
-    Tra ve:
-        Bang da loai cac dong thieu gia tri o cac cot bat buoc.
-    Ngoai le:
-        KeyError: Khi ten cot trong cot khong co trong bang.
-        ProjectError: Khi cot bat buoc toan gia tri thieu.
-    """
-
-    bang = bang.replace("", pd.NA)  # Đổi chuỗi rỗng thành NA
-
-    for ten_cot in cot :
-        if bang[ten_cot].isna().all(): # neu ca bang la cac gia tri NA
-            raise ProjectError(f"{ten_cot} toan gia tri thieu.")
-    bang = bang.dropna(subset=cot)  # Loại dòng thiếu
-
-    return bang
-
-
-def dem_gia_tri_thieu(bang: pd.DataFrame, cot: list[str]) -> int:
-    """Dem tong so gia tri thieu trong cac cot duoc chi dinh.
-
-    Tham so:
-        bang: Bang du lieu can kiem tra.
-        cot: Danh sach cac cot can dem.
-    Tra ve:
-        Tong so o du lieu bi thieu.
-    Ngoai le:
-        KeyError: Khi cot khong ton tai trong bang.
-    """
-
-    return int(bang[cot].isna().sum().sum())
-
-
-def xu_ly_trung_lap(bang: pd.DataFrame, cot: list[str]) -> pd.DataFrame:
-    """Loai ban ghi trung lap va cac ban ghi xung dot khoa.
-
-    Tham so:
-        bang: Bang du lieu can xu ly.
-        cot: Danh sach cot dung de xac dinh khoa.
-    Tra ve:
-        Bang du lieu da loai trung lap va xung dot.
-    Ngoai le:
-        KeyError: Khi cot khoa khong ton tai.
-    """
-
-    # Loai cac ban ghi trung hoan toan
-    bang = bang.drop_duplicates(keep="first")
-
-    # Loai toan bo cac ban ghi trung khoa con lai
-    bang = bang.drop_duplicates(subset=cot, keep=False)
-
-    return bang
-
-
-def tim_xung_dot(bang: pd.DataFrame, cot: list[str]) -> pd.DataFrame:
-    """Tim cac ban ghi trung khoa nhung khac noi dung.
-
-    Tham so:
-        bang: Bang du lieu can kiem tra.
-        cot: Danh sach cot xac dinh khoa.
-    Tra ve:
-        Bang chua cac ban ghi xung dot.
-    Ngoai le:
-        KeyError: Khi cot khoa khong ton tai.
-    """
-
-    bang = bang.drop_duplicates(keep="first")
-    dieu_kien = bang.duplicated(subset=cot, keep=False)
-    return bang[dieu_kien].copy()
-
-
-def doi_soat_ma(gia: pd.DataFrame, danh_muc: pd.DataFrame, api: pd.DataFrame) -> pd.DataFrame:
-    """Tim cac ma co phieu khong khop giua cac nguon.
-
-    Tham so:
-        gia: Bang gia giao dich.
-        danh_muc: Bang danh muc Mendeley.
-        api: Bang danh muc API.
-    Tra ve:
-        Bang cac ma thieu o it nhat mot nguon danh muc.
-    Ngoai le:
-        KeyError: Khi thieu cot ticker.
-    """
-
-    bang = (
-        gia[["ticker"]].drop_duplicates().copy()
-    )  # lay rieng mot cot duoi dang dataFrame , xuat hien 1 lan
-
-    bang["thieu_mendeley"] = ~bang["ticker"].isin(
-        danh_muc["ticker"]
-    )  # isin : kiem tra ma ko co o nguon danh muc
-    bang["thieu_api"] = ~bang["ticker"].isin(api["ticker"])
-
-    dieu_kien = bang["thieu_mendeley"] | bang["thieu_api"]
-
-    return bang[dieu_kien]
-
-
-def ghep_du_lieu(gia: pd.DataFrame, danh_muc: pd.DataFrame, api: pd.DataFrame) -> pd.DataFrame:
-    """Ghep bang gia voi hai bang danh muc theo ticker.
-
-    Tham so:
-        gia: Bang gia giao dich cua cac co phieu.
-        danh_muc: Bang thong tin co phieu tu Mendeley.
-        api: Bang thong tin co phieu tu API.
-    Tra ve:
-        Bang ghep trai chua thong tin gia va ca hai danh muc.
-    Ngoai le:
-        KeyError: Khi thieu cot bat buoc trong cac bang.
-        pd.errors.MergeError: Khi khoa danh muc khong duy nhat.
-        ProjectError: Khi so dong thay doi sau khi ghep.
-    """
-    gia = gia[
-        ["ticker", "date", "open", "high", "low", "close", "volume"]
-    ]  # Lay nhieu cot nen dung [[]]
-    danh_muc = danh_muc[["ticker", "company_history", "industry", "market_history"]]
-    api = api[["ticker", "company_api", "sector", "market_api"]]
-
-    # Ghep bang gia voi bang danh muc
-    bang = gia.merge(
-        danh_muc,  # Bảng cần ghép vào
-        on="ticker",  # Ghép dựa trên mã cổ phiếu
-        how="left",  # Giữ tất cả dòng của bảng gia
-        validate="many_to_one",  # Nhiều phiên ứng với một mã
-    )
-
-    bang = bang.merge(api, on="ticker", how="left", validate="many_to_one")  # Ghép API
-
-    if len(bang) != len(gia):  # kiem tra so dong co thay doi ko
-        raise ProjectError("So dong thay doi sau khi ghep.")
-    return bang
+from .bo_tro_lam_sach import (
+    split_sources,
+    normalize_text,
+    normalize_uppercase,
+    count_normalized_values,
+    convert_data_types,
+    handle_missing_data,
+    count_missing_values,
+    remove_duplicates,
+    find_unmatched_tickers,
+    merge_data,
+    validate_prices,
+    calculate_price_range,
+    collect_removed_rows,
+)
 
 
 class CatalogRules:
-    """Quan ly quy tac loc va phan nhom co phieu tai chinh."""
+    """Manage filtering and classification rules for financial stocks."""
 
     def __init__(self, config: dict) -> None:
-        """Khoi tao cac quy tac tu cau hinh.
+        """Initialize the rules from the configuration.
 
-        Tham so:
-            config: Dictionary chua cac quy tac phan tich.
-        Tra ve:
+        Args:
+            config: Dictionary containing the analysis rules.
+        Returns:
             None.
-        Ngoai le:
-            KeyError: Khi thieu khoa cau hinh bat buoc.
+        Raises:
+            KeyError: If a required configuration key is missing.
         """
 
-        self.san = config["thi_truong"]
-        self.nganh_tai_chinh = config["nganh_tai_chinh"]
-        self.sector_tai_chinh = config["sector_tai_chinh"]
+        self.markets = config["thi_truong"]
+        self.finance_industries = config["nganh_tai_chinh"]
+        self.finance_sector = config["sector_tai_chinh"]
 
-    def loc_co_phieu(self, bang: pd.DataFrame) -> pd.DataFrame:
-        """Loc co phieu cung san, san hop le va du thong tin nganh.
+    def filter_stocks(self, table: pd.DataFrame) -> pd.DataFrame:
+        """Filter stocks by matching exchanges, valid exchanges, and complete industry information.
 
-        Tham so:
-            bang: Bang du lieu sau khi ghep ba nguon.
-        Tra ve:
-            Bang chi con cac dong thoa ca ba dieu kien loc.
-        Ngoai le:
-            KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
+        Args:
+            table: DataFrame obtained by merging the three sources.
+        Returns:
+            A DataFrame containing only rows that satisfy all three filtering conditions.
+        Raises:
+            KeyError: If a required column or configuration key is missing.
         """
 
-        bang = bang.replace("", pd.NA)  # Xu ly chuoi rong
+        table = table.replace("", pd.NA)  # Xu ly chuoi rong
         # Dk1 : Cung san
-        cung_san = bang["market_history"] == bang["market_api"]
+        same_market = table["market_history"] == table["market_api"]
 
         # DK2 : San Hop Le
-        san_hop_le = bang["market_history"].isin(self.san)
+        valid_market = table["market_history"].isin(self.markets)
 
         # DK3 : du thong tin nganh
-        du_nganh = bang["industry"].notna() & bang["sector"].notna()
+        has_industry = table["industry"].notna() & table["sector"].notna()
 
-        dieu_kien = cung_san & san_hop_le & du_nganh
-        return bang[dieu_kien]
+        condition = same_market & valid_market & has_industry
+        return table[condition]
 
-    def phan_nhom(self, bang: pd.DataFrame) -> pd.DataFrame:
-        """Phan nhom co phieu tai chinh theo hai nguon danh muc.
+    def classify_stocks(self, table: pd.DataFrame) -> pd.DataFrame:
+        """Retain and classify tickers identified as financial stocks by one or both sources.
 
-        Tham so:
-            bang: Bang co phieu da loc theo san va thong tin nganh.
-        Tra ve:
-            Bang co them group, subgroup, market va da loai cac dong
-            khong thuoc nganh tai chinh o ca hai nguon.
-        Ngoai le:
-            KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
+        Args:
+            table: Stock DataFrame filtered by exchange and industry information.
+        Returns:
+            A DataFrame with group, subgroup, and market columns added,
+            excluding rows classified as non-financial by both sources.
+        Raises:
+            KeyError: If a required column or configuration key is missing.
         """
 
-        bang = bang.copy()
+        table = table.copy()
 
         # kiem tra co phieu co thuoc tai chinh ko
-        tai_chinh_mendeley = bang["industry"].isin(self.nganh_tai_chinh)
-        tai_chinh_api = bang["sector"] == self.sector_tai_chinh
+        finance_mendeley = table["industry"].isin(self.finance_industries)
+        finance_api = table["sector"] == self.finance_sector
+        #tai chinh co 4 gia tri dc chap nhan nen sai isin , api thi chi co 1 la finance
 
-        bang["group"] = pd.NA
-        bang["subgroup"] = pd.NA
+        table["group"] = pd.NA
+        table["subgroup"] = pd.NA
         # Cả hai nguồn đều xếp vào ngành tài chính
-        ca_hai = tai_chinh_mendeley & tai_chinh_api
+        both_sources = finance_mendeley & finance_api
 
         # Chỉ nguồn Mendeley xếp vào tài chính
-        chi_mendeley = tai_chinh_mendeley & ~tai_chinh_api
+        mendeley_only = finance_mendeley & ~finance_api
 
         # Chỉ nguồn API xếp vào tài chính
-        chi_api = ~tai_chinh_mendeley & tai_chinh_api
+        api_only = ~finance_mendeley & finance_api
 
         # Dua vao bang group
-        bang.loc[ca_hai, "group"] = "ca_hai"
-        bang.loc[chi_mendeley | chi_api, "group"] = "chi_mot"
+        table.loc[both_sources, "group"] = "ca_hai"
+        table.loc[mendeley_only | api_only, "group"] = "chi_mot"
 
         # Dua vao bang subgroup
-        bang.loc[ca_hai, "subgroup"] = "ca_hai"
-        bang.loc[chi_mendeley, "subgroup"] = "chi_mendeley"
-        bang.loc[chi_api, "subgroup"] = "chi_hugging_face"
+        table.loc[both_sources, "subgroup"] = "ca_hai"
+        table.loc[mendeley_only, "subgroup"] = "chi_mendeley"
+        table.loc[api_only, "subgroup"] = "chi_hugging_face"
 
-        bang["market"] = bang["market_history"]
+        table["market"] = table["market_history"]# lay = bang["market_api"] cung dc
 
-        return bang.dropna(subset=["group"])  # loai nhung cot ko co trong bang
-
-
-def kiem_tra_gia(bang: pd.DataFrame) -> pd.DataFrame:
-    """Loai cac phien co gia hoac khoi luong giao dich khong hop le.
-
-    Tham so:
-        bang: Bang du lieu co cac cot gia va khoi luong dang so.
-    Tra ve:
-        Bang chi con cac phien co khoi luong va gia duong, dong
-        thoi thoa quan he giua gia mo, cao, thap va dong cua.
-    Ngoai le:
-        KeyError: Khi thieu cot gia hoac khoi luong.
-        TypeError: Khi gia tri khong ho tro phep so sanh.
-    """
-    # Dk 1 : Khoi luong giao dich phai duong
-    khoi_luong_hop_le = bang["volume"] > 0
-
-    # Dk2 : Tat ca gia phai duong
-    gia_duong = (bang["open"] > 0) & (bang["high"] > 0) & (bang["low"] > 0) & (bang["close"] > 0)
-
-    # Dk3 : Gia cao nhat hop le
-    gia_cao_nhat_hop_le = (
-        (bang["high"] >= bang["open"])
-        & (bang["high"] >= bang["low"])
-        & ((bang["high"] >= bang["close"]))
-    )
-
-    # DK4 : Gia thap nhat hop le
-    gia_thap_nhat_hop_le = (
-        (bang["low"] <= bang["open"])
-        & (bang["low"] <= bang["high"])
-        & ((bang["low"] <= bang["close"]))
-    )
-
-    dieu_kien = khoi_luong_hop_le & gia_duong & gia_cao_nhat_hop_le & gia_thap_nhat_hop_le
-    return bang[dieu_kien]
-
-
-def tinh_bien_do(bang: pd.DataFrame) -> pd.DataFrame:
-    """Tinh phan tram bien do dao dong gia cua tung phien.
-
-    Tham so:
-        bang: Bang gia da kiem tra hop le, co gia mo cua duong.
-    Tra ve:
-        Bang moi co cot range_pct, tinh bang 100 * (high - low)
-        chia cho open.
-    Ngoai le:
-        KeyError: Khi thieu cot high, low hoac open.
-        TypeError: Khi cac cot gia khong ho tro phep tinh.
-    """
-
-    bang = bang.copy()
-
-    bang["range_pct"] = (bang["high"] - bang["low"]) / bang["open"] * 100
-
-    return bang
-
-
-def ghi_phien_bi_loai(truoc: pd.DataFrame, sau: pd.DataFrame, ly_do: str) -> pd.DataFrame:
-    """Xac dinh cac phien giao dich bi loai sau khi loc.
-
-    Tham so:
-        truoc: Bang du lieu truoc khi loc.
-        sau: Bang du lieu sau khi loc, giu nguyen index.
-        ly_do: Ly do loai bo phien giao dich.
-    Tra ve:
-        Bang cac phien bi loai kem cot ly_do.
-    Ngoai le:
-        Khong co ngoai le rieng.
-    """
-
-    dieu_kien = ~truoc.index.isin(
-        sau.index
-    )  # lay cac index cua cua truoc roi kiem tra cac index o sau co trong truoc ko roi
-    # roi nghich dao lai de lay nhung cai bi xoa theo index
-    bang = truoc[dieu_kien].copy()
-    bang["ly_do"] = ly_do
-
-    return bang
+        return table.dropna(subset=["group"])  # loai nhung dong ko co trong bang
 
 
 class LamSachDuLieu:
-    """Dieu phoi quy trinh lam sach du lieu co phieu"""
+    """Coordinate the stock data cleaning pipeline."""
 
-    def __init__(self, nhat_ky: CleaningLog, quy_tac: CatalogRules) -> None:
-        """Khoi tao doi tuong lam sach du lieu.
+    def __init__(self, log: CleaningLog, rules: CatalogRules) -> None:
+        """Initialize the data cleaning object.
 
-        Tham so:
-            nhat_ky: Doi tuong quan ly nhat ky lam sach.
-            quy_tac: Doi tuong quan ly quy tac loc co phieu.
-        Tra ve:
+        Args:
+            log: Object responsible for managing the cleaning log.
+            rules: Object responsible for stock filtering rules.
+        Returns:
             None.
-        Ngoai le:
-            Khong co ngoai le rieng.
+        Raises:
+            No custom exceptions.
         """
 
-        self.nhat_ky = nhat_ky
-        self.quy_tac = quy_tac
+        self.log = log
+        self.rules = rules
 
-    def chuan_hoa_cot(self, bang: pd.DataFrame, cot: str, viet_hoa: bool = False) -> None:
-        """Chuan hoa cot du lieu va ghi nhat ky thay doi.
+    def normalize_column(self, table: pd.DataFrame, column: str, uppercase: bool = False) -> None:
+        """Normalize a data column and log the changes.
 
-        Tham so:
-            bang: Bang du lieu can chuan hoa.
-            cot: Ten cot can chuan hoa.
-            viet_hoa: Co chuyen chuoi thanh chu hoa hay khong.
-        Tra ve:
-            None. Bang du lieu duoc thay doi truc tiep.
-        Ngoai le:
-            KeyError: Khi cot khong ton tai trong bang.
+        Args:
+            table: DataFrame to normalize.
+            column: Name of the column to normalize.
+            uppercase: Whether to convert text to uppercase.
+        Returns:
+            None. The input DataFrame is modified in place.
+        Raises:
+            KeyError: If the column is missing.
         """
 
-        truoc = bang[cot].copy()
+        before = table[column].copy()
 
-        if viet_hoa:
-            bang[cot] = chuan_hoa_chu_hoa(bang[cot])
+        if uppercase:
+            table[column] = normalize_uppercase(table[column])
         else:
-            bang[cot] = chuan_hoa_chuoi(bang[cot])
+            table[column] = normalize_text(table[column])
 
-        so_dem = dem_chuan_hoa(truoc, bang[cot])
+        change_count = count_normalized_values(before, table[column])
 
-        self.nhat_ky.record_defect("danh_muc_chuan_hoa", so_dem)
+        self.log.record_defect("danh_muc_chuan_hoa", change_count)
 
-    def xu_ly_kieu_du_lieu(self, gia: pd.DataFrame) -> pd.DataFrame:
-        """Chuyen kieu du lieu va ghi nhan so gia tri sai kieu.
+    def process_data_types(self, prices: pd.DataFrame) -> pd.DataFrame:
+        """Convert data types and record the number of invalid values.
 
-        Tham so:
-            gia: Bang du lieu gia giao dich.
-        Tra ve:
-            Bang gia da duoc chuyen ve dung kieu du lieu.
-        Ngoai le:
-            KeyError: Khi thieu cot bat buoc.
-            ProjectError: Khi cau hinh khong hop le.
+        Args:
+            prices: DataFrame containing trading prices.
+        Returns:
+            A price DataFrame with converted data types.
+        Raises:
+            KeyError: If a required column is missing.
+            ProjectError: If the configuration is invalid.
         """
 
-        cot = ["date", "open", "high", "low", "close", "volume"]
+        columns = ["date", "open", "high", "low", "close", "volume"]
 
-        truoc = dem_gia_tri_thieu(gia, cot)
-        gia = chuyen_kieu_du_lieu(gia)
-        sau = dem_gia_tri_thieu(gia, cot)
+        before = count_missing_values(prices, columns)
+        prices = convert_data_types(prices)
+        after = count_missing_values(prices, columns)
 
-        self.nhat_ky.record_defect("kieu_sai", sau - truoc)
-        self.nhat_ky.record_step("sau_chuyen_kieu", len(gia))
+        self.log.record_defect("kieu_sai", after - before)
+        self.log.record_step("sau_chuyen_kieu", len(prices))
 
-        return gia
+        return prices
 
-    def xu_ly_thieu(self, bang: pd.DataFrame, cot: list[str], ten_buoc: str) -> pd.DataFrame:
-        """Loai cac dong thieu du lieu va ghi nhat ky.
+    def process_missing_data(self, table: pd.DataFrame, columns: list[str], step_name: str) -> pd.DataFrame:
+        """Remove rows with missing required values and log the results.
 
-        Tham so:
-            bang: Bang du lieu can xu ly.
-            cot: Danh sach cot khong duoc thieu.
-            ten_buoc: Ten buoc ghi vao nhat ky.
-        Tra ve:
-            Bang du lieu sau khi loai cac dong thieu.
-        Ngoai le:
-            KeyError: Khi cot bat buoc khong ton tai.
+        Args:
+            table: DataFrame to process.
+            columns: List of columns that must not contain missing values.
+            step_name: Name of the step to record in the log.
+        Returns:
+            A DataFrame with rows missing required values removed.
+        Raises:
+            KeyError: If a required column is missing.
+            ProjectError: If a required column contains only missing values.
         """
 
-        bang = xu_ly_du_lieu_thieu(bang, cot)
+        table = handle_missing_data(table, columns)
 
-        self.nhat_ky.record_step(ten_buoc, len(bang))
+        self.log.record_step(step_name, len(table))
 
-        return bang
+        return table
 
-    def xu_ly_trung(
-        self, bang: pd.DataFrame, cot: list[str], ten_buoc: str
-    ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Xu ly ban ghi trung lap va ghi nhan xung dot.
+    def process_duplicates(self, table: pd.DataFrame, columns: list[str], step_name: str) ->  pd.DataFrame:
+        """Remove duplicate and conflicting records and log the results.
 
-        Tham so:
-            bang: Bang du lieu can xu ly.
-            cot: Danh sach cot xac dinh khoa.
-            ten_buoc: Ten buoc ghi vao nhat ky.
-        Tra ve:
-            Tuple gom bang da loai trung va bang xung dot.
-        Ngoai le:
-            KeyError: Khi cot khoa khong ton tai.
+        Args:
+            table: DataFrame to process.
+            columns: List of columns defining the key.
+            step_name: Name of the step to record in the log.
+        Returns:
+            A DataFrame with duplicate and conflicting records removed.
+        Raises:
+            KeyError: If a key column is missing.
         """
 
-        truoc = len(bang)
+        before = len(table)
 
-        xung_dot = tim_xung_dot(bang, cot)
+        table = remove_duplicates(table, columns)
 
-        bang = xu_ly_trung_lap(bang, cot)
+        after = len(table)
 
-        sau = len(bang)
+        self.log.record_defect("ban_ghi_trung", before - after)
+        self.log.record_step(step_name, after)
 
-        self.nhat_ky.record_defect("ban_ghi_trung", truoc - sau)
-        self.nhat_ky.record_step(ten_buoc, sau)
+        return table 
 
-        return bang, xung_dot
-
-    def loc_du_lieu(
+    def filter_data(
         self,
-        bang: pd.DataFrame,
-        ham_loc: Callable[[pd.DataFrame], pd.DataFrame],
-        ly_do_loai: str,
-        ten_buoc: str,
+        table: pd.DataFrame,
+        filter_func: Callable[[pd.DataFrame], pd.DataFrame],
+        removal_reason: str,
+        step_name: str,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Loc du lieu va ghi nhan cac phien bi loai.
+        """Filter the data and record the removed rows.
 
-        Tham so:
-            bang: Bang du lieu can loc.
-            ham_loc: Ham xu ly du lieu, giu nguyen index.
-            ly_do_loai: Ly do loai bo phien giao dich.
-            ten_buoc: Ten buoc ghi vao nhat ky.
-        Tra ve:
-            Tuple gom bang sau loc va bang cac phien bi loai.
-        Ngoai le:
-            KeyError: Khi ham loc yeu cau cot khong ton tai.
-            TypeError: Khi ham_loc khong goi duoc dung cach.
+        Args:
+            table: DataFrame to filter.
+            filter_func: Filtering function that preserves the original index.
+            removal_reason: Reason for removing trading rows.
+            step_name: Name of the step to record in the log.
+        Returns:
+            A tuple containing the filtered DataFrame and the removed rows.
+        Raises:
+            KeyError: If a column required by the filtering function is missing.
+            TypeError: If filter_func cannot be called correctly.
         """
 
-        bang_truoc = bang.copy()
-        bang_sau = ham_loc(bang)
+        original_table = table.copy()
+        filtered_table = filter_func(table)
 
-        bang_bi_loai = ghi_phien_bi_loai(bang_truoc, bang_sau, ly_do_loai)
+        removed_rows = collect_removed_rows(original_table, filtered_table, removal_reason)
 
-        self.nhat_ky.record_step(ten_buoc, len(bang_sau))
-        return bang_sau, bang_bi_loai
+        self.log.record_step(step_name, len(filtered_table))
+        return filtered_table, removed_rows
 
-    def lay_thong_ke(self, sau: pd.DataFrame) -> dict[str, int]:
-        """Doc va kiem tra cac khoa thong ke lam sach.
+    def get_statistics(self, after: pd.DataFrame) -> dict[str, int]:
+        """Read and validate the cleaning statistics keys.
 
-        Tham so:
-            sau: Bang du lieu sau khi lam sach.
-        Tra ve:
-            Ban sao dictionary thong ke lam sach.
-        Ngoai le:
-            ProjectError: Khi khong co thong ke
-                hoac thieu khoa thong ke bat buoc.
+        Args:
+            after: DataFrame after cleaning.
+        Returns:
+            A copy of the cleaning statistics dictionary.
+        Raises:
+            ProjectError: If statistics or required statistics keys are missing.
         """
 
-        if "cleaning_stats" not in sau.attrs:
+        if "cleaning_stats" not in after.attrs:
             raise ProjectError("Khong tim thay thong ke lam sach.")
 
-        thong_ke = sau.attrs["cleaning_stats"]
+        stats = after.attrs["cleaning_stats"]
 
-        for ten in self.nhat_ky.stats:
-            if ten not in thong_ke:
-                raise ProjectError(f"Thieu thong ke : {ten}")
+        for key in self.log.stats:
+            if key not in stats:
+                raise ProjectError(f"Thieu thong ke : {key}")
 
-        return thong_ke.copy()
+        return stats.copy()
 
-    def xu_ly(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Lam sach va hop nhat du lieu co phieu tu ba nguon.
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Clean and merge stock data from three sources.
 
-        Tham so:
-            df: Bang du lieu tong hop tu bang gia, Mendeley va API.
-        Tra ve:
-            Bang du lieu sach gom 11 cot, kem nhat ky so dong
-            sau moi buoc trong attrs["cleaning_steps"].
-        Ngoai le:
-            ProjectError: Khi cau hinh loi hoac so dong ghep thay doi.
-            KeyError: Khi thieu cot hoac khoa cau hinh can thiet.
-            pd.errors.MergeError: Khi khoa danh muc khong duy nhat.
-            AttributeError: Khi cot chuoi khong ho tro thao tac str.
-            TypeError: Khi gia tri khong ho tro phep tinh hay so sanh.
+        Args:
+            df: Combined DataFrame containing prices, Mendeley, and API data.
+        Returns:
+            A cleaned DataFrame with 11 columns and the row count after
+            each step recorded in attrs["cleaning_steps"].
+        Raises:
+            ProjectError: If the configuration or data is invalid.
+            KeyError: If a required column or configuration key is missing.
+            pd.errors.MergeError: If a catalog key is not unique.
+            AttributeError: If a column does not support string operations.
+            TypeError: If values do not support arithmetic or comparison operations.
         """
         validate_columns(df, ["nguon", "ticker"], "Du lieu dau vao")
 
         # Khoi tao nhat ky
-        nhat_ky = self.nhat_ky
-        nhat_ky.record_step("du_lieu_ban_dau", len(df))
-        # Cac dong trung tu buoc nap se duoc dem khi xu_ly_trung loai chung.
-        nhat_ky.record_defect("gia_tri_thieu", df.attrs.get("thieu_ngoai_ky", 0))
-        nhat_ky.record_defect("kieu_sai", df.attrs.get("sai_kieu_ngoai_ky", 0))
+        log = self.log
+        log.record_step("du_lieu_ban_dau", len(df))
+        log.record_defect("gia_tri_thieu", df.attrs.get("thieu_ngoai_ky", 0))
+        log.record_defect("kieu_sai", df.attrs.get("sai_kieu_ngoai_ky", 0))
 
         # Buoc 1: Tach nguon
-        gia, danh_muc, api = tach_nguon(df)
-        cot_gia = ["ticker", "date", "open", "high", "low", "close", "volume"]
-        cot_mendeley = ["ticker", "company_history", "industry", "market_history"]
-        cot_api = ["ticker", "company_api", "sector", "market_api"]
+        prices, catalog, api = split_sources(df)
+        price_columns = ["ticker", "date", "open", "high", "low", "close", "volume"]
+        mendeley_columns = ["ticker", "company_history", "industry", "market_history"]
+        api_columns = ["ticker", "company_api", "sector", "market_api"]
 
-        validate_columns(gia, cot_gia, "Bang gia")  # Kiem tra coi du so sot ko , ham cua lop co so
-        validate_columns(danh_muc, cot_mendeley, "Mendeley")
-        validate_columns(api, cot_api, "API")
+        validate_columns(prices, price_columns, "Bang gia")  # Kiem tra coi du so sot ko , ham cua lop co so
+        validate_columns(catalog, mendeley_columns, "Mendeley")
+        validate_columns(api, api_columns, "API")
 
-        nhat_ky.record_step("bang_gia", len(gia))
-        nhat_ky.record_step("bang_mendeley", len(danh_muc))
-        nhat_ky.record_step("bang_api", len(api))
+        log.record_step("bang_gia", len(prices))
+        log.record_step("bang_mendeley", len(catalog))
+        log.record_step("bang_api", len(api))
 
-        gia = gia.replace(
+        prices = prices.replace(
             r"^\s*$", pd.NA, regex=True
         )  # chuyen cac ki tu chuoi rong , khoang trang thanh NA
-        danh_muc = danh_muc.replace(r"^\s*$", pd.NA, regex=True)
+        catalog = catalog.replace(r"^\s*$", pd.NA, regex=True)
         api = api.replace(r"^\s*$", pd.NA, regex=True)
 
-        so_thieu = dem_gia_tri_thieu(gia, cot_gia)
-        so_thieu += dem_gia_tri_thieu(danh_muc, cot_mendeley)
-        so_thieu += dem_gia_tri_thieu(api, cot_api)
+        missing_count = count_missing_values(prices, price_columns)
+        missing_count += count_missing_values(catalog, mendeley_columns)
+        missing_count += count_missing_values(api, api_columns)
 
-        nhat_ky.record_defect("gia_tri_thieu", so_thieu)
+        log.record_defect("gia_tri_thieu", missing_count)
 
         # Buoc 2: Chuan hoa cot de ghep bang
-        for bang in [gia, danh_muc, api]:
-            self.chuan_hoa_cot(bang, "ticker", True)
+        for table in [prices, catalog, api]:
+            self.normalize_column(table, "ticker", True)
 
         # Chuan hoa Mendeley
-        for cot in ["company_history", "industry"]:
-            self.chuan_hoa_cot(danh_muc, cot)
+        for column in ["company_history", "industry"]:
+            self.normalize_column(catalog, column)
 
         # Chuan hoa API
-        for cot in ["company_api", "sector"]:
-            self.chuan_hoa_cot(api, cot)
+        for column in ["company_api", "sector"]:
+            self.normalize_column(api, column)
 
         # Chuan hoa san giao dich
-        self.chuan_hoa_cot(danh_muc, "market_history", True)
+        self.normalize_column(catalog, "market_history", True)
 
-        self.chuan_hoa_cot(api, "market_api", True)
+        self.normalize_column(api, "market_api", True)
 
-        nhat_ky.record_step("gia_sau_chuan_hoa", len(gia))
-        nhat_ky.record_step("mendeley_sau_chuan_hoa", len(danh_muc))
-        nhat_ky.record_step("api_sau_chuan_hoa", len(api))
+        log.record_step("gia_sau_chuan_hoa", len(prices))
+        log.record_step("mendeley_sau_chuan_hoa", len(catalog))
+        log.record_step("api_sau_chuan_hoa", len(api))
 
         # Buoc 3: Chuyen kieu du lieu
-        gia = self.xu_ly_kieu_du_lieu(gia)
+        prices = self.process_data_types(prices)
 
         # Buoc 4: Xu ly du lieu thieu
-        gia = self.xu_ly_thieu(gia, cot_gia, "gia_sau_xu_ly_thieu")
-        danh_muc = self.xu_ly_thieu(danh_muc, ["ticker"], "mendeley_sau_xu_ly_thieu")
-        api = self.xu_ly_thieu(api, ["ticker"], "api_sau_xu_ly_thieu")
+        prices = self.process_missing_data(prices, price_columns, "gia_sau_xu_ly_thieu")
+        catalog = self.process_missing_data(catalog, ["ticker"], "mendeley_sau_xu_ly_thieu")
+        api = self.process_missing_data(api, ["ticker"], "api_sau_xu_ly_thieu")
 
         # Buoc 5: Xu ly trung lap
-        gia, xung_dot_gia = self.xu_ly_trung(gia, ["ticker", "date"], "gia_sau_xu_ly_trung")
+        prices = self.process_duplicates(prices, ["ticker", "date"], "gia_sau_xu_ly_trung")
 
-        danh_muc, xung_dot_mendeley = self.xu_ly_trung(
-            danh_muc, ["ticker"], "mendeley_sau_xu_ly_trung"
+        catalog = self.process_duplicates(
+            catalog, ["ticker"], "mendeley_sau_xu_ly_trung"
         )
 
-        api, xung_dot_api = self.xu_ly_trung(api, ["ticker"], "api_sau_xu_ly_trung")
+        api = self.process_duplicates(api, ["ticker"], "api_sau_xu_ly_trung")
 
         # Buoc 6: Ghep du lieu
-        ma_khong_khop = doi_soat_ma(gia, danh_muc, api)
+        unmatched_tickers = find_unmatched_tickers(prices, catalog, api)
 
-        bang = ghep_du_lieu(gia, danh_muc, api)
-        nhat_ky.record_step("sau_ghep", len(bang))
+        table = merge_data(prices, catalog, api)
+        log.record_step("sau_ghep", len(table))
 
         # Buoc 7 : Loc co phieu
-        bang, loai_co_phieu = self.loc_du_lieu(
-            bang, self.quy_tac.loc_co_phieu, "khong_dat_dieu_kien_loc", "sau_loc"
+        table, excluded_stocks = self.filter_data(
+            table, self.rules.filter_stocks, "khong_dat_dieu_kien_loc", "sau_loc"
         )
 
         # Buoc 8 : Phan Nhom
-        bang, loai_phan_nhom = self.loc_du_lieu(
-            bang, self.quy_tac.phan_nhom, "khong_thuoc_tai_chinh", "sau_phan_nhom"
+        table, excluded_groups = self.filter_data(
+            table, self.rules.classify_stocks, "khong_thuoc_tai_chinh", "sau_phan_nhom"
         )
 
         # Buoc 9 : Kiem tra gia
-        bang, loai_gia = self.loc_du_lieu(
-            bang, kiem_tra_gia, "gia_hoac_khoi_luong_khong_hop_le", "sau_kiem_tra_gia"
+        table, invalid_prices = self.filter_data(
+            table, validate_prices, "gia_hoac_so_luong_khong_hop_le", "sau_kiem_tra_gia"
         )
 
-        phien_bi_loai = pd.concat(
-            [loai_co_phieu, loai_phan_nhom, loai_gia], ignore_index=True
+        removed_rows = pd.concat(
+            [excluded_stocks, excluded_groups, invalid_prices], ignore_index=True
         )  # ket noi thanh 1 dataframe , danh index lai
 
-        phien_bi_loai = phien_bi_loai[["ticker", "date", "ly_do"]]
+        removed_rows = removed_rows[["ticker", "date", "ly_do"]]
         # Buoc 10: Tinh bien do
-        bang = tinh_bien_do(bang)
-        nhat_ky.record_step("sau_tinh_bien_do", len(bang))
+        table = calculate_price_range(table)
+        log.record_step("sau_tinh_bien_do", len(table))
 
         # Buoc 11: Chon cac cot dau ra
-        cot_dau_ra = [
+        output_columns = [
             "ticker",
             "date",
             "open",
@@ -706,59 +400,56 @@ class LamSachDuLieu:
             "subgroup",
             "range_pct",
         ]
-        bang = bang[cot_dau_ra].copy()
+        table = table[output_columns].copy()
 
         # Luu nhat ky lam sach
-        bang.attrs["cleaning_steps"] = nhat_ky.steps
-        bang.attrs["cleaning_stats"] = nhat_ky.stats
-        bang.attrs["ma_khong_khop"] = ma_khong_khop.to_dict(
+        table.attrs["cleaning_steps"] = log.steps
+        table.attrs["cleaning_stats"] = log.stats
+        table.attrs["ma_khong_khop"] = unmatched_tickers.to_dict(
             "records"
         )  # chuyen dataframe thanh cac dict luu trong attrs
-        bang.attrs["xung_dot_gia"] = xung_dot_gia.to_dict("records")
-        bang.attrs["xung_dot_mendeley"] = xung_dot_mendeley.to_dict("records")
-        bang.attrs["xung_dot_api"] = xung_dot_api.to_dict("records")
-        bang.attrs["phien_bi_loai"] = phien_bi_loai.to_dict("records")
-        return bang
+        table.attrs["phien_bi_loai"] = removed_rows.to_dict("records")
+        return table
 
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """Lam sach va hop nhat du lieu co phieu.
+    """Clean and merge stock data.
 
-    Tham so:
-        df: Bang du lieu tong hop tu ba nguon.
-    Tra ve:
-        Bang du lieu sach gom 11 cot va thong ke trong attrs.
-    Ngoai le:
-        ProjectError: Khi du lieu hoac cau hinh khong hop le.
-        KeyError: Khi thieu cot hoac khoa cau hinh.
-        pd.errors.MergeError: Khi khoa danh muc khong duy nhat.
+    Args:
+        df: Combined DataFrame from three sources.
+    Returns:
+        A cleaned DataFrame with 11 columns and statistics stored in attrs.
+    Raises:
+        ProjectError: If the data or configuration is invalid.
+        KeyError: If a required column or configuration key is missing.
+        pd.errors.MergeError: If a catalog key is not unique.
     """
 
     config = load_config()["phan_tich"]
-    nhat_ky = CleaningLog()
-    quy_tac = CatalogRules(config)
+    log = CleaningLog()
+    rules = CatalogRules(config)
 
-    bo_lam_sach = LamSachDuLieu(nhat_ky, quy_tac)
-    return bo_lam_sach.xu_ly(df)
+    cleaner = LamSachDuLieu(log, rules)
+    return cleaner.process(df)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
-    """Lay thong ke da ghi nhan trong qua trinh lam sach.
+    """Retrieve statistics recorded during data cleaning.
 
-    Tham so:
-        truoc: Bang truoc lam sach, giu de dung giao dien chung.
-        sau: Bang du lieu sau khi lam sach.
-    Tra ve:
-        Dictionary chua so luong bon loai loi du lieu.
-    Ngoai le:
-        ProjectError: Khi thieu thong ke hoac cau hinh loi.
-        KeyError: Khi thieu khoa cau hinh bat buoc.
+    Args:
+        truoc: DataFrame before cleaning, retained for the required public interface.
+        sau: DataFrame after cleaning.
+    Returns:
+        A dictionary containing counts for the four types of data defects.
+    Raises:
+        ProjectError: If statistics are missing or the configuration is invalid.
+        KeyError: If a required configuration key is missing.
     """
 
     config = load_config()["phan_tich"]
-    nhat_ky = CleaningLog()
-    quy_tac = CatalogRules(config)
+    log = CleaningLog()
+    rules = CatalogRules(config)
 
-    bo_lam_sach = LamSachDuLieu(nhat_ky, quy_tac)
+    cleaner = LamSachDuLieu(log, rules)
 
-    return bo_lam_sach.lay_thong_ke(sau)
+    return cleaner.get_statistics(sau)
