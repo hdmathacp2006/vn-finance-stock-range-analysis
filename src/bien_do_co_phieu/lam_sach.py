@@ -594,8 +594,8 @@ class LamSachDuLieu:
         # Khoi tao nhat ky
         nhat_ky = self.nhat_ky
         nhat_ky.record_step("du_lieu_ban_dau", len(df))
+        # Cac dong trung tu buoc nap se duoc dem khi xu_ly_trung loai chung.
         nhat_ky.record_defect("gia_tri_thieu", df.attrs.get("thieu_ngoai_ky", 0))
-        nhat_ky.record_defect("ban_ghi_trung", df.attrs.get("gia_tho_trung", 0))
         nhat_ky.record_defect("kieu_sai", df.attrs.get("sai_kieu_ngoai_ky", 0))
 
         # Buoc 1: Tach nguon

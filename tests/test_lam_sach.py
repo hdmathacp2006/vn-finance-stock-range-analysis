@@ -98,9 +98,11 @@ def tao_du_lieu_loi() -> pd.DataFrame:
         ignore_index=True
     )
 
-def test_thong_ke_lam_sach_binh_thuong() -> None:
-    """Doi chieu thong ke voi ket qua tinh tay."""
-    df = pd.read_csv("tests/du_lieu_mau/lam_sach_mau.csv", dtype = str)
+@pytest.mark.parametrize("so_trung_luc_nap", [0, 1])
+def test_thong_ke_lam_sach_binh_thuong(so_trung_luc_nap: int) -> None:
+    """Doi chieu thong ke va tranh dem lai dong trung tu buoc nap."""
+    df = pd.read_csv("tests/du_lieu_mau/lam_sach_mau.csv", dtype=str)
+    df.attrs["gia_tho_trung"] = so_trung_luc_nap
 
     sau = lam_sach(df)
 
