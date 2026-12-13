@@ -227,6 +227,15 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
     try:
         with Path(config_path).open(encoding="utf-8") as handle:
             config = yaml.safe_load(handle)
+        if isinstance(config, dict) and "co_so" in config:
+            base = Path(config["co_so"])
+            if base.anchor or ".." in base.parts or set(config) != {"co_so", "drive"}:
+                raise ValueError("Drive profile requires a relative base file and drive settings")
+            with (Path(config_path).parent / base).open(encoding="utf-8") as handle:
+                shared = yaml.safe_load(handle)
+            if not isinstance(shared, dict) or "co_so" in shared:
+                raise ValueError("Expected one complete base configuration")
+            config = dict(shared, drive=config["drive"])
         validate_sections(config)
         validate_paths(config)
         return config

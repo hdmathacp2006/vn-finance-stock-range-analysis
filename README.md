@@ -29,18 +29,30 @@ python -m pytest -q
 
 ```
 
-**Từ ZIP nộp bài** đã có dữ liệu, bỏ qua bước chuẩn bị bên dưới.
-
-**Từ bản clone có đủ lịch sử Git**, tải [ZIP giá v2 từ Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) hoặc dùng đường dẫn Drive đã đồng bộ. Chạy một lần trước pipeline khi chưa có thư mục data. Công cụ lấy 16 tệp danh mục từ lịch sử Git, kiểm tra [17 mã SHA-256][manifest] và từ chối ghi đè thư mục hiện có.
-
-```powershell
-python -m cong_cu.chuan_bi "$HOME/Downloads/vietnam-stock-market-ohlc-price-data.zip"
-```
-
-**Chạy đầy đủ khi chấm** với dữ liệu thô đã chuẩn bị, không cần mạng.
+**1. Chấm bài từ ZIP đã giải nén** (đề §4.1 và §5.3, trang 7 và 9). Khi đã có `data/raw/` và `data/external/`, chỉ chạy lệnh sau. Không cần mạng, đăng nhập Drive, bảng sạch có sẵn hay thư mục kết quả.
 
 ```powershell
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+```
+
+**2. Demo từ bản clone chưa có dữ liệu**. Chạy một lệnh từ gốc repo khi có mạng.
+
+```powershell
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh_drive.yaml
+```
+
+Chương trình đọc [bản sao dữ liệu gốc của nhóm](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) theo ID trong YAML. Có 17 tệp gồm ZIP giá, danh mục Mendeley, 14 trang JSON và CSV kiểm tra chéo. Mỗi tệp phải khớp kích thước và SHA-256 trong [danh sách nguồn][manifest]. Với ZIP lớn, công cụ chỉ chấp nhận biểu mẫu tải tệp từ Google khớp ID. Nếu Drive giới hạn tải, thiếu quyền hoặc tệp thay đổi, chương trình dừng và báo lỗi. Không tự chuyển sang dữ liệu khác.
+
+Cấu hình Drive dùng lại toàn bộ quy tắc của `cau_hinh.yaml`. Giá trị `thu_muc: null` chọn tải trực tiếp. Nếu dùng Google Drive cho máy tính, có thể thay null bằng đường dẫn tương đối trỏ tới thư mục `02_Full_Raw_Data_Backup` có hai thư mục con `raw` và `external`, rồi chạy cùng lệnh. Không đưa đường dẫn cá nhân vào Git.
+
+Chỉ bước nạp đọc Drive. Chương trình dùng vùng tạm riêng, xóa bản tạm khi nạp xong và giữ nguyên các nguồn. Mỗi lần nạp sẽ đọc lại từ Drive. Tốc độ tải phụ thuộc đường truyền. Giới hạn 5 phút trong đề áp dụng cho lần chạy offline. Khi giảng viên chấm, dùng lệnh ở mục 1 với dữ liệu kèm ZIP.
+
+**Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng, hình và đối soát lần lượt ở `ket_qua/bang`, `ket_qua/hinh` và `ket_qua/doi_chieu`. Khi cần chia sẻ dữ liệu sạch, xem lệnh xuất gói bên dưới.
+
+**Chuẩn bị dữ liệu ngoại tuyến từ bản clone đầy đủ**. Nếu cần giữ bản thô để chạy lại khi không có mạng, dùng [ZIP giá từ Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) trên một bản clone chưa có thư mục data. Công cụ riêng lấy 16 tệp còn lại từ lịch sử Git và kiểm tra mã băm trước khi bàn giao cho lệnh ở mục 1.
+
+```powershell
+python -m cong_cu.chuan_bi "$HOME/Downloads/vietnam-stock-market-ohlc-price-data.zip"
 ```
 
 `phan_tich.dinh_dang_ngay` mô tả ngày trong tệp giá nguồn. Bảng sạch xuất ngày
@@ -134,6 +146,8 @@ vn-finance-stock-range-analysis/
 | `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Chay sklearn Pipeline hoi quy OLS/Ridge kiem soat nhieu va phan loai LogisticRegression. |
 | `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Tao va xuat cac bieu do PNG do phan giai >= 150 dpi tu ket qua phan tich. |
 | `PipelineRunner` | `chay.py` | Dieu phoi 4 giai doan chay CLI, ghi log va xuat `tom_tat.json`. |
+| `DriveSnapshot` | `src/bien_do_co_phieu/nguon_drive.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
+| `_DownloadForm` | `src/bien_do_co_phieu/nguon_drive.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/doi_chieu theo cấu hình YAML. |
 | `CleanPackage` | `cong_cu/goi_sach.py` | Kiểm tra và bàn giao dữ liệu sạch cho người phân tích. |
 

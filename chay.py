@@ -23,6 +23,7 @@ from src.bien_do_co_phieu.dau_van_tay import file_hash, input_hashes, rules_hash
 from src.bien_do_co_phieu.doi_chieu import ReportChecks
 from src.bien_do_co_phieu.lop_co_so import read_json_mapping
 from src.bien_do_co_phieu.nap import DataLoader
+from src.bien_do_co_phieu.nguon_drive import DriveSnapshot
 from src.bien_do_co_phieu.phan_tich import RangeAnalyzer
 from src.bien_do_co_phieu.phan_tich_hoc_may import ExplanatoryModeler
 
@@ -126,11 +127,19 @@ class PipelineRunner:
             ProjectError: If raw data or output writing fails.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        raw_df = self.loader.read_all()
+        if "drive" not in self.config:
+            raw_df = self.loader.read_all()
+            hashes = input_hashes(self.config)
+        else:
+            self.logger.info("Drive: validating input snapshot before ingestion")
+            source = self.config["drive"].get("thu_muc")
+            drive = DriveSnapshot(self.config, Path(source) if source else None)
+            raw_df, hashes = drive.read(self.loader)
+            self.logger.info("Drive: verified %d files", len(hashes))
         self.write_interim(raw_df)
         raw_rows = int(raw_df.attrs.get("so_dong_tho", len(raw_df)))
         meta = {
-            "sha256_nguon": input_hashes(self.config),
+            "sha256_nguon": hashes,
             "sha256_quy_tac": rules_hash(self.config),
             "sha256_tiep_nhan": file_hash(Path(self.config["dau_ra"]["tiep_nhan"])),
             "so_dong_tho": raw_rows,

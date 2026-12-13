@@ -2,6 +2,10 @@
 
 Xem [README](README.md) để chạy từ đầu và [kịch bản](tai_lieu/KICH_BAN_BAO_VE.md) để luyện vấn đáp.
 
+## Demo trực tiếp từ Drive
+
+Từ thư mục gốc, sau khi cài phụ thuộc, chạy `python chay.py --giai-doan tat-ca --cau-hinh cau_hinh_drive.yaml`. Mở `ket_qua/nhat_ky.log` để chỉ ra dòng kiểm tra 17 tệp, sau đó đối chiếu `ket_qua/tom_tat.json` với bảng B2. Để bảo vệ khi không có mạng, mở bản giải nén có sẵn nguồn và chạy `python chay.py --giai-doan tat-ca`.
+
 ## Chọn dữ liệu cho đúng công việc
 
 - **Người chuẩn bị** dùng ZIP giá từ [Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) và bản clone có đủ lịch sử. Lệnh chuẩn bị chạy độc lập trước khi phân tích và dừng nếu thư mục đích đã tồn tại.

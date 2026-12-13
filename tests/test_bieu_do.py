@@ -440,3 +440,62 @@ def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     meta = Path(load_config()["dau_ra"]["thong_tin_nap"])
     meta.write_text("{}", encoding="utf8")
     assert cli_main(["--giai-doan", "lam-sach"]) == 1
+
+
+def test_drive_end_to_end_without_local_raw(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Read all fixture inputs from a separate Drive folder and keep them immutable."""
+    from src.bien_do_co_phieu.dau_van_tay import file_hash
+
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    config = load_config()
+    files = [p for p in Path("data").rglob("*") if p.is_file()]
+    manifest = Path("sources.md")
+    manifest.write_text(
+        "\n".join(
+            f"`{p.as_posix()}` | {p.stat().st_size} | `{file_hash(p)}`" for p in files
+        ),
+        encoding="utf8",
+    )
+    config["drive"] = {
+        "manifest": manifest.name,
+        "timeout": 5,
+        "files": {p.name: p.name for p in files},
+    }
+    config["drive"]["thu_muc"] = "drive"
+    profile = {"co_so": "cau_hinh.yaml", "drive": config["drive"]}
+    Path("profile.yaml").write_text(yaml.safe_dump(profile), encoding="utf8")
+    Path("data").rename("drive")
+    args = ["--giai-doan", "tat-ca", "--cau-hinh", "profile.yaml"]
+    assert cli_main(args) == 0
+    assert not Path("data/raw").exists()
+    assert not Path("data/external").exists()
+    result = json.loads(Path("ket_qua/tom_tat.json").read_text(encoding="utf8"))
+    assert result["so_dong_sach"] == 24 and len(result["hinh"]) == 5
+    before = file_hash(Path(config["dau_ra"]["sach"]))
+    reference = Path("drive/external/vietnam.csv")
+    reference.write_bytes(b"corrupt")
+    assert cli_main(args) == 1
+    assert file_hash(Path(config["dau_ra"]["sach"])) == before
+    with pytest.raises(SystemExit):
+        cli_main(["--giai-doan", "tat-ca", "--drive"])
+
+
+def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Do not accept login pages or an unrelated download as input."""
+    from email.message import Message
+    from io import BytesIO
+    from src.bien_do_co_phieu import nguon_drive
+
+    def unavailable(*args, **kwargs):
+        body = BytesIO(b"<html>unavailable</html>")
+        body.headers = Message()
+        body.headers["Content-Type"] = "text/html"
+        return body
+
+    monkeypatch.setattr(nguon_drive, "urlopen", unavailable)
+    snapshot = nguon_drive.DriveSnapshot(load_config("cau_hinh_drive.yaml"), None)
+    with pytest.raises(ProjectError, match="unavailable"):
+        snapshot._download("fixture")

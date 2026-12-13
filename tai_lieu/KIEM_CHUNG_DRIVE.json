@@ -1,0 +1,46 @@
+{
+  "pytest_without_data_offline": "64 passed in 22.36s",
+  "input_hashes_match": 17,
+  "output_hashes_match": 22,
+  "reference": "KIEM_CHUNG_V2.json",
+  "runs": {
+    "cau_hinh_drive.yaml": {
+      "command": "python chay.py --giai-doan tat-ca --cau-hinh cau_hinh_drive.yaml",
+      "seconds": 167.133,
+      "rows": 52075,
+      "stdout": [
+        "[xong] nap",
+        "[xong] lam-sach",
+        "[xong] phan-tich",
+        "[xong] bieu-do"
+      ],
+      "log": [
+        "2026-12-13 22:39:40 | INFO | Drive: validating input snapshot before ingestion",
+        "2026-12-13 22:41:54 | INFO | Drive: verified 17 files",
+        "2026-12-13 22:42:08 | INFO | giai_doan=nap | bat_dau=2026-12-13 22:39:40 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap",
+        "2026-12-13 22:42:21 | INFO | lam-sach | CleaningLog(25 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})",
+        "2026-12-13 22:42:23 | INFO | giai_doan=lam-sach | bat_dau=2026-12-13 22:42:08 | vao=597081 | ra=52075 | loai=545006 | ly_do=Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
+        "2026-12-13 22:42:25 | INFO | giai_doan=phan-tich | bat_dau=2026-12-13 22:42:23 | vao=52075 | ra=52075 | loai=0 | ly_do=Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML",
+        "2026-12-13 22:42:27 | INFO | giai_doan=bieu-do | bat_dau=2026-12-13 22:42:25 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi"
+      ]
+    },
+    "cau_hinh.yaml": {
+      "command": "python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml",
+      "seconds": 53.817,
+      "rows": 52075,
+      "stdout": [
+        "[xong] nap",
+        "[xong] lam-sach",
+        "[xong] phan-tich",
+        "[xong] bieu-do"
+      ],
+      "log": [
+        "2026-12-13 22:40:20 | INFO | giai_doan=nap | bat_dau=2026-12-13 22:39:40 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap",
+        "2026-12-13 22:40:28 | INFO | lam-sach | CleaningLog(25 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})",
+        "2026-12-13 22:40:29 | INFO | giai_doan=lam-sach | bat_dau=2026-12-13 22:40:20 | vao=597081 | ra=52075 | loai=545006 | ly_do=Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
+        "2026-12-13 22:40:32 | INFO | giai_doan=phan-tich | bat_dau=2026-12-13 22:40:29 | vao=52075 | ra=52075 | loai=0 | ly_do=Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML",
+        "2026-12-13 22:40:34 | INFO | giai_doan=bieu-do | bat_dau=2026-12-13 22:40:32 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi"
+      ]
+    }
+  }
+}
