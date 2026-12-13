@@ -29,7 +29,7 @@ Lớp 24TTH · Nhóm 21 · Diễn tập theo [slide 12 trang](SLIDE.pdf). Mốc 
 
 ## 4:00–7:00 · Tô Quang Nhật
 
-**4:00–4:55 · Slide 6.** “DataSource là lớp trừu tượng. Bộ đọc ZIP, CSV và JSON đều thực hiện read với một Path. DataLoader điều phối qua giao diện đó. Khi dữ liệu lỗi, ProjectError báo rõ ngữ cảnh. Ở bước làm sạch, property cho phép đọc bản sao bộ đếm; phương thức tĩnh kiểm tra giá trị đếm. Nhật ký dùng repr và len để thể hiện số mốc đã ghi. Bản này qua 64 ca kiểm thử, gồm ca rỗng, thiếu cột, cột toàn thiếu và đối chiếu số tính tay.”
+**4:00–4:55 · Slide 6.** “DataSource là lớp trừu tượng. Bộ đọc ZIP, CSV và JSON đều thực hiện read với một Path. DataLoader điều phối qua giao diện đó. Khi dữ liệu lỗi, ProjectError báo rõ ngữ cảnh. Ở bước làm sạch, property cho phép đọc bản sao bộ đếm; phương thức tĩnh kiểm tra giá trị đếm. Nhật ký dùng repr và len để thể hiện số mốc đã ghi. Bản này qua 70 ca kiểm thử, gồm ca rỗng, thiếu cột, cột toàn thiếu và đối chiếu số tính tay.”
 
 **4:55–5:55 · Slide 7.** “Một phiên có biên độ bằng giá cao nhất trừ giá thấp nhất, chia giá mở cửa, nhân 100. Nhóm lấy trung vị từng mã, rồi lấy trung vị giữa các mã trong từng nhóm và sàn. Như vậy mỗi mã có trọng số ngang nhau. Ở UPCoM, hai trung vị là 3,6342% và 6,7294%. Lấy nhóm cả hai trừ nhóm chỉ một được −3,0953 điểm phần trăm. Đây là độ chênh tuyệt đối lớn nhất trong ba sàn.”
 

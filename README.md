@@ -29,27 +29,27 @@ python -m pytest -q
 
 ```
 
-**1. Chấm bài từ ZIP đã giải nén** (đề §4.1 và §5.3, trang 7 và 9). Khi đã có `data/raw/` và `data/external/`, chỉ chạy lệnh sau. Không cần mạng, đăng nhập Drive, bảng sạch có sẵn hay thư mục kết quả.
+**Một lệnh cho cả ZIP nộp bài và bản clone GitHub**
 
 ```powershell
-python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+python chay.py --giai-doan tat-ca
 ```
 
-**2. Demo từ bản clone chưa có dữ liệu**. Chạy một lệnh từ gốc repo khi có mạng.
+Toàn bộ cấu hình nằm trong [cau_hinh.yaml](cau_hinh.yaml). Lệnh trên tương đương với việc thêm `--cau-hinh cau_hinh.yaml`. Chỉ bước nạp chọn nguồn theo `nguon_du_lieu.che_do`.
 
-```powershell
-python chay.py --giai-doan tat-ca --cau-hinh cau_hinh_drive.yaml
-```
+| Chế độ | Hành vi |
+|---|---|
+| `auto` (mặc định) | Kiểm tra những tệp có sẵn trước. Đủ 17 tệp thì chạy offline. Nếu thiếu, chỉ tải các tệp thiếu. |
+| `local` | Chỉ đọc tệp có sẵn, báo lỗi nếu thiếu. |
+| `drive` | Đọc toàn bộ 17 tệp từ Drive, bỏ qua bản cục bộ. |
 
-Chương trình đọc [bản sao dữ liệu gốc của nhóm](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) theo ID trong YAML. Có 17 tệp gồm ZIP giá, danh mục Mendeley, 14 trang JSON và CSV kiểm tra chéo. Mỗi tệp phải khớp kích thước và SHA-256 trong [danh sách nguồn][manifest]. Với ZIP lớn, công cụ chỉ chấp nhận biểu mẫu tải tệp từ Google khớp ID. Nếu Drive giới hạn tải, thiếu quyền hoặc tệp thay đổi, chương trình dừng và báo lỗi. Không tự chuyển sang dữ liệu khác.
+Danh sách gồm ZIP giá, danh mục Mendeley, 14 trang JSON và CSV kiểm tra chéo. Mỗi tệp phải khớp kích thước và SHA-256 trong [danh sách nguồn][manifest]. Nếu tệp cục bộ sai mã băm ở chế độ auto hoặc local, chương trình dừng, không sửa hoặc tải đè. Xem số tệp theo nguồn trong `ket_qua/nhat_ky.log`.
 
-Cấu hình Drive dùng lại toàn bộ quy tắc của `cau_hinh.yaml`. Giá trị `thu_muc: null` chọn tải trực tiếp. Nếu dùng Google Drive cho máy tính, có thể thay null bằng đường dẫn tương đối trỏ tới thư mục `02_Full_Raw_Data_Backup` có hai thư mục con `raw` và `external`, rồi chạy cùng lệnh. Không đưa đường dẫn cá nhân vào Git.
-
-Chỉ bước nạp đọc Drive. Chương trình dùng vùng tạm riêng, xóa bản tạm khi nạp xong và giữ nguyên các nguồn. Mỗi lần nạp sẽ đọc lại từ Drive. Tốc độ tải phụ thuộc đường truyền. Giới hạn 5 phút trong đề áp dụng cho lần chạy offline. Khi giảng viên chấm, dùng lệnh ở mục 1 với dữ liệu kèm ZIP.
+Khi cần Drive, `drive.thu_muc: null` dùng ID tệp của [bản sao dữ liệu gốc](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) trong YAML. Có thể đặt đường dẫn tương đối đến thư mục đồng bộ chứa `raw` và `external`. Chương trình kiểm tra dữ liệu trong vùng tạm rồi dọn vùng này sau khi nạp. Tệp thiếu sẽ được tải lại trong lần chạy sau. Việc tải cần mạng và thời gian phụ thuộc đường truyền. Khi chấm, giải nén ZIP đủ nguồn để chạy offline theo đề §4.1 và §5.3.
 
 **Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng, hình và đối soát lần lượt ở `ket_qua/bang`, `ket_qua/hinh` và `ket_qua/doi_chieu`. Khi cần chia sẻ dữ liệu sạch, xem lệnh xuất gói bên dưới.
 
-**Chuẩn bị dữ liệu ngoại tuyến từ bản clone đầy đủ**. Nếu cần giữ bản thô để chạy lại khi không có mạng, dùng [ZIP giá từ Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) trên một bản clone chưa có thư mục data. Công cụ riêng lấy 16 tệp còn lại từ lịch sử Git và kiểm tra mã băm trước khi bàn giao cho lệnh ở mục 1.
+**Chuẩn bị dữ liệu ngoại tuyến từ bản clone đầy đủ**. Nếu cần giữ bản thô để chạy lại khi không có mạng, dùng [ZIP giá từ Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) trên một bản clone chưa có thư mục data. Công cụ riêng lấy 16 tệp còn lại từ lịch sử Git và kiểm tra mã băm trước khi bàn giao cho lệnh trên.
 
 ```powershell
 python -m cong_cu.chuan_bi "$HOME/Downloads/vietnam-stock-market-ohlc-price-data.zip"

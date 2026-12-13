@@ -2,9 +2,9 @@
 
 Xem [README](README.md) để chạy từ đầu và [kịch bản](tai_lieu/KICH_BAN_BAO_VE.md) để luyện vấn đáp.
 
-## Demo trực tiếp từ Drive
+## Một lệnh chạy toàn bộ
 
-Từ thư mục gốc, sau khi cài phụ thuộc, chạy `python chay.py --giai-doan tat-ca --cau-hinh cau_hinh_drive.yaml`. Mở `ket_qua/nhat_ky.log` để chỉ ra dòng kiểm tra 17 tệp, sau đó đối chiếu `ket_qua/tom_tat.json` với bảng B2. Để bảo vệ khi không có mạng, mở bản giải nén có sẵn nguồn và chạy `python chay.py --giai-doan tat-ca`.
+Chạy `python chay.py --giai-doan tat-ca` từ gốc dự án sau khi cài phụ thuộc. Chế độ mặc định `auto` trong `cau_hinh.yaml` dùng tệp cục bộ hợp lệ và tải phần thiếu từ Drive. Khi demo, mở `ket_qua/nhat_ky.log` để chỉ số tệp theo nguồn. Bản ZIP đầy đủ sẽ ghi `local=17 | drive=0`. Bản clone trống sẽ ghi `local=0 | drive=17`. Sau đó đối chiếu `ket_qua/tom_tat.json` với B2.
 
 ## Chọn dữ liệu cho đúng công việc
 

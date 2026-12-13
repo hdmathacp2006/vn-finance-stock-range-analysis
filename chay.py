@@ -127,15 +127,18 @@ class PipelineRunner:
             ProjectError: If raw data or output writing fails.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        if "drive" not in self.config:
+        mode = self.config.get("nguon_du_lieu", {}).get("che_do", "local")
+        if "drive" in self.config:
+            source = self.config["drive"].get("thu_muc")
+            snapshot = DriveSnapshot(self.config, Path(source) if source else None)
+            raw_df, hashes = snapshot.read(self.loader)
+            self.logger.info(
+                "che_do=%s | local=%d | drive=%d | SHA-256 OK",
+                mode, len(hashes) - snapshot.drive_count, snapshot.drive_count,
+            )
+        else:
             raw_df = self.loader.read_all()
             hashes = input_hashes(self.config)
-        else:
-            self.logger.info("Drive: validating input snapshot before ingestion")
-            source = self.config["drive"].get("thu_muc")
-            drive = DriveSnapshot(self.config, Path(source) if source else None)
-            raw_df, hashes = drive.read(self.loader)
-            self.logger.info("Drive: verified %d files", len(hashes))
         self.write_interim(raw_df)
         raw_rows = int(raw_df.attrs.get("so_dong_tho", len(raw_df)))
         meta = {

@@ -3,6 +3,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import shutil
 from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -48,6 +49,8 @@ class DriveSnapshot:
     def __init__(self, config: dict, folder: Path | None) -> None:
         self.config = config
         self.folder = folder
+        self.mode = config.get("nguon_du_lieu", {}).get("che_do", "local")
+        self.drive_count = 0
         settings = config["drive"]
         self.ids = settings["files"]
         self.timeout = settings["timeout"]
@@ -77,12 +80,12 @@ class DriveSnapshot:
         return urlopen(DOWNLOAD + "?" + urlencode(params), timeout=self.timeout)
 
     def _copy(self, path: Path, target: Path, size: int) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
         source = (
             (self.folder / path.relative_to("data")).open("rb")
             if self.folder
             else (self._download(self.ids[path.name]))
         )
-        target.parent.mkdir(parents=True, exist_ok=True)
         with source, target.open("xb") as output:
             remaining = size
             while block := source.read(min(1024 * 1024, remaining + 1)):
@@ -91,27 +94,40 @@ class DriveSnapshot:
                     raise ProjectError(f"Drive: oversized file {path}")
                 output.write(block)
 
-    def stage(self, root: Path) -> dict[str, str]:
-        """Copy and verify all files in an isolated staging directory.
+    @staticmethod
+    def _verify(path: Path, size: int, digest: str) -> None:
+        if path.stat().st_size != size or file_hash(path) != digest:
+            raise ProjectError(f"Size or SHA-256 mismatch: {path.name}")
 
-        Tham so:
-            root: Temporary directory outside the original data.
-        Tra ve:
-            Logical input paths and verified hashes.
-        Ngoai le:
-            ProjectError: Missing, modified or unavailable file.
-        """
-        for path, (size, digest) in sorted(
-            self.files.items(), key=lambda item: -item[1][0]
-        ):
+    def _required_downloads(self, pages: Path) -> set[Path]:
+        if self.mode == "drive":
+            return set(self.files)
+        extras = set(pages.glob("page-*.json")) - self.files.keys()
+        if extras:
+            raise ProjectError(f"Unexpected local page: {min(extras)}")
+        missing = set()
+        # Check every existing input before allowing any network request.
+        for path, (size, digest) in self.files.items():
+            if not path.exists():
+                missing.add(path)
+            else:
+                self._verify(path, size, digest)
+        if missing and self.mode == "local":
+            raise ProjectError(f"Missing local input: {min(missing)}")
+        return missing
+
+    def _stage(self, root: Path, missing: set[Path]) -> None:
+        for path, (size, digest) in self.files.items():
             target = root / path.relative_to("data")
             try:
-                self._copy(path, target, size)
-                if target.stat().st_size != size or file_hash(target) != digest:
-                    raise ProjectError(f"Drive: size or SHA-256 mismatch for {path}")
+                if path in missing:
+                    self._copy(path, target, size)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(path, target)
+                self._verify(target, size, digest)
             except (OSError, HTTPException) as exc:
-                raise ProjectError(f"Drive: {path} ({exc})") from exc
-        return {p.as_posix(): digest for p, (_, digest) in self.files.items()}
+                raise ProjectError(f"Input {path} ({exc})") from exc
 
     def read(self, loader: DataLoader) -> tuple[pd.DataFrame, dict[str, str]]:
         """Use the same readers and API reconciliation as the offline flow.
@@ -134,7 +150,12 @@ class DriveSnapshot:
         pages = Path(self.config["api"]["duong_dan"])
         if not any(p.parent == pages for p in self.files):
             raise ProjectError("Drive: unexpected API folder")
+        missing = self._required_downloads(pages)
+        self.drive_count = len(missing)
+        hashes = {p.as_posix(): digest for p, (_, digest) in self.files.items()}
+        if not missing:
+            return loader.read_all(), hashes
         with TemporaryDirectory(prefix="finance-drive-") as folder:
             root = Path(folder)
-            hashes = self.stage(root)
+            self._stage(root, missing)
             return loader.read_all(root / "raw"), hashes

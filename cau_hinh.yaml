@@ -1,3 +1,5 @@
+nguon_du_lieu:
+  che_do: auto  # auto | local | drive
 nhom: "21"
 thanh_vien: ["24110164", "24110165", "24110095", "24110242"]
 seed: 20262
@@ -47,3 +49,25 @@ doi_chieu:
   quy: "2022Q4"
   bo_dong_thoi: [PVR, CMI, PVX, VES, PIV, PXA]
   thu_muc: ket_qua/doi_chieu
+drive:
+  thu_muc: null
+  manifest: tai_lieu/NGUON_VA_SHA256.md
+  timeout: 90
+  files:
+    vietnam.csv: "1PFV7i_NASxEJODXrAEoEXk-lbvyiTS6L"
+    page-1300.json: "1AdbzuZ7WS49ryHlAgAL4YiLUxVEja5-C"
+    page-1200.json: "12oYmoFzG2v4JbzhPGhtq95NtG3vWE1WI"
+    page-1100.json: "1h8mbwedBR4XSEVoGDg5FPIFJNFpwZYfO"
+    page-1000.json: "1wWmBgIOv_Nk36Vmn8RcrjSKOHM0Tr3dP"
+    page-0900.json: "1gaF_iqEMMAAI7Iw1CAQtK62YVXf-bpAI"
+    page-0800.json: "1mb3LeFI9uYV8xuaoXRpsFTtKFPpkV3TM"
+    page-0700.json: "1Z7CpIwUi0sNK-Af0uE6LeHaRAGogwxJW"
+    page-0600.json: "1Br5UZ2ylvG9di3O4PcD0Tf9c5U_7JCRi"
+    page-0500.json: "1G1qU8puqBGJ86ofdhL0HD3JQMDt6ySia"
+    page-0400.json: "1TMkHZ4P2gqyA8QyTpxpTMU53uaOZtEiS"
+    page-0300.json: "1sl606KdSBe02CjUFWMg-zi8A3bxsnbO1"
+    page-0200.json: "1moSqUvazqfVKWySrqByxTbtITlcgcoKK"
+    page-0100.json: "1ikgHjJKBvHj4G0EdhJnhlgnDPnIT2qK6"
+    page-0000.json: "1awL_JlVAEGDRu0L-rTE6MkEFjqGGsHMH"
+    vietnam-stock-market-ohlc-price-data.zip: "1kd28HnXn-fsUzoAQ_G1trTlvynrK5ICe"
+    Company_list.csv: "18AVmQ9AQ_Lftj1oDC_kOeGzJS3oP4311"

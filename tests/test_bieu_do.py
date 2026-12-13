@@ -303,6 +303,23 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
     (root / cfg["api"]["duong_dan"] / "page-0000.json").write_text(
         json.dumps(page), encoding="utf-8"
     )
+    from src.bien_do_co_phieu.dau_van_tay import file_hash
+
+    files = [p for p in (root / "data").rglob("*") if p.is_file()]
+    (root / "sources.md").write_text(
+        "\n".join(
+            f"`{p.relative_to(root).as_posix()}` | {p.stat().st_size} | `{file_hash(p)}`"
+            for p in files
+        ),
+        encoding="utf8",
+    )
+    cfg["drive"] = {
+        "manifest": "sources.md",
+        "timeout": 5,
+        "files": {p.name: p.name for p in files},
+        "thu_muc": "drive",
+    }
+    (root / "cau_hinh.yaml").write_text(yaml.safe_dump(cfg), encoding="utf8")
     return zip_path
 
 
@@ -451,24 +468,10 @@ def test_drive_end_to_end_without_local_raw(
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     config = load_config()
-    files = [p for p in Path("data").rglob("*") if p.is_file()]
-    manifest = Path("sources.md")
-    manifest.write_text(
-        "\n".join(
-            f"`{p.as_posix()}` | {p.stat().st_size} | `{file_hash(p)}`" for p in files
-        ),
-        encoding="utf8",
-    )
-    config["drive"] = {
-        "manifest": manifest.name,
-        "timeout": 5,
-        "files": {p.name: p.name for p in files},
-    }
-    config["drive"]["thu_muc"] = "drive"
-    profile = {"co_so": "cau_hinh.yaml", "drive": config["drive"]}
-    Path("profile.yaml").write_text(yaml.safe_dump(profile), encoding="utf8")
+    config["nguon_du_lieu"]["che_do"] = "drive"
+    Path("cau_hinh.yaml").write_text(yaml.safe_dump(config), encoding="utf8")
     Path("data").rename("drive")
-    args = ["--giai-doan", "tat-ca", "--cau-hinh", "profile.yaml"]
+    args = ["--giai-doan", "tat-ca"]
     assert cli_main(args) == 0
     assert not Path("data/raw").exists()
     assert not Path("data/external").exists()
@@ -496,6 +499,54 @@ def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) 
         return body
 
     monkeypatch.setattr(nguon_drive, "urlopen", unavailable)
-    snapshot = nguon_drive.DriveSnapshot(load_config("cau_hinh_drive.yaml"), None)
+    snapshot = nguon_drive.DriveSnapshot(load_config(), None)
     with pytest.raises(ProjectError, match="unavailable"):
         snapshot._download("fixture")
+
+
+def test_auto_downloads_only_missing_input(tmp_path, monkeypatch):
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    ref = Path("data/external/vietnam.csv")
+    stored = Path("drive/external/vietnam.csv")
+    stored.parent.mkdir(parents=True)
+    ref.rename(stored)
+    assert cli_main(["--giai-doan", "nap"]) == 0
+    assert not ref.exists()
+    assert "local=3 | drive=1" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+
+
+def test_auto_stops_before_download_if_corrupt(tmp_path, monkeypatch):
+    from src.bien_do_co_phieu.nguon_drive import DriveSnapshot
+
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    Path("data/external/vietnam.csv").unlink()
+    path = Path("data/raw/Company_list.csv")
+    path.write_bytes(b"x" * path.stat().st_size)
+    monkeypatch.setattr(DriveSnapshot, "_copy", lambda *a: pytest.fail("Drive was used"))
+    assert cli_main(["--giai-doan", "nap"]) == 1
+    assert "SHA-256" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+
+
+@pytest.mark.parametrize("mode,expected", [("local", 1), ("auto", 0), ("drive", 0)])
+def test_source_selection(tmp_path, monkeypatch, mode, expected):
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    config = load_config()
+    config["nguon_du_lieu"]["che_do"] = mode
+    Path("cau_hinh.yaml").write_text(yaml.safe_dump(config), encoding="utf8")
+    Path("data").rename("drive")
+    if mode == "drive":
+        Path("data/raw").mkdir(parents=True)
+        Path("data/raw/Company_list.csv").write_bytes(b"ignored")
+    assert cli_main(["--giai-doan", "nap"]) == expected
+
+
+def test_config_rejects_unknown_mode(tmp_path):
+    config = load_config()
+    config["nguon_du_lieu"]["che_do"] = "autoo"
+    path = tmp_path / "bad.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="utf8")
+    with pytest.raises(ProjectError, match="che_do"):
+        load_config(path)
