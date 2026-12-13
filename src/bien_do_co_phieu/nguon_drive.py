@@ -18,14 +18,34 @@ DOWNLOAD = "https://drive.usercontent.google.com/download"
 
 
 class _DownloadForm(HTMLParser):
-    """Read the large-file confirmation form for the specified public ZIP."""
+    """Read the large-file confirmation form for the specified public ZIP.
 
-    def __init__(self):
+    Tham so:
+        None.
+    Tra ve:
+        _DownloadForm instance.
+    Ngoai le:
+        None.
+    """
+
+    def __init__(self) -> None:
         super().__init__()
         self.fields = {}
         self.active = False
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        """Collect the fields of the Google download form.
+
+        Tham so:
+            tag: Opening element name supplied by HTMLParser.
+            attrs: Attributes of this element.
+        Tra ve:
+            None.
+        Ngoai le:
+            None.
+        """
         fields = dict(attrs)
         if tag == "form":
             self.active = (
@@ -38,13 +58,32 @@ class _DownloadForm(HTMLParser):
         ):
             self.fields[fields["name"]] = fields.get("value")
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
+        """Stop collecting fields after the form closes.
+
+        Tham so:
+            tag: Closing element name supplied by HTMLParser.
+        Tra ve:
+            None.
+        Ngoai le:
+            None.
+        """
         if tag == "form":
             self.active = False
 
 
 class DriveSnapshot:
-    """Resolve and validate the complete set before DataLoader sees any rows."""
+    """Resolve and validate the complete set before DataLoader sees any rows.
+
+    Tham so:
+        config: File manifest and source selection.
+        folder: Optional synced folder.
+    Tra ve:
+        DriveSnapshot instance.
+    Ngoai le:
+        OSError: Cannot read manifest.
+        ProjectError: Invalid file list or path.
+    """
 
     def __init__(self, config: dict, folder: Path | None) -> None:
         self.config = config

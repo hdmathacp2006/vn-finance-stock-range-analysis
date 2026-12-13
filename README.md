@@ -97,6 +97,7 @@ vn-finance-stock-range-analysis/
 |   |-- external/             # Bang doi chieu API vietnam.csv
 |   |-- interim/              # Du lieu trung gian sinh ra tu ma
 |   `-- processed/            # Du lieu sach phien_sach.csv
+|-- cong_cu/                  # Chuẩn bị dữ liệu và chuyển gói sạch
 |-- notebooks/
 |   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- src/
@@ -105,7 +106,10 @@ vn-finance-stock-range-analysis/
 |       |-- cau_hinh.py       # Doc va kiem tra cau_hinh.yaml
 |       |-- lop_co_so.py      # Lop truu tuong, ngoai le, kiem toan, helper chung
 |       |-- nap.py            # Cac lop doc ZIP, CSV, REST API
-|       |-- bo_tro_lam_sach.py# Quy tac loc danh muc va ham bo tro lam sach
+|       |-- nguon_drive.py    # Chọn nguồn local hoặc Drive theo cấu hình
+|       |-- dau_van_tay.py    # SHA-256 của tệp và cấu hình
+|       |-- doi_chieu.py      # Đối chiếu số liệu báo cáo
+|       |-- bo_tro_lam_sach.py # Hàm hỗ trợ làm sạch
 |       |-- lam_sach.py       # Lam sach va hop nhat 3 nguon
 |       |-- phan_tich.py      # Thong ke mo ta hai cap, do nhay, theo quy, LOO
 |       |-- phan_tich_hoc_may.py # Hoi quy OLS/Ridge kiem soat nhieu va phan loai ML
@@ -153,12 +157,14 @@ vn-finance-stock-range-analysis/
 
 ## Quyet dinh lam sach du lieu
 
-| Khuyet tat gap phai | Cach xu ly | Ly do chon cach do |
+| Khuyết tật trong mẫu | Cách xử lý | Lý do và hệ quả |
 |---|---|---|
-| Gia tri thieu o ngay, gia, khoi luong hoac `ticker` | Chuyen chuoi rong thanh `NA` va loai bo dong thieu o cac cot bat buoc; giu nguyen `sector` thieu de loc minh bach. | Khong suy dien hay dien gia tri gia cho phien giao dich; giu dung mau co du phan nganh o ca 2 nguon. |
-| Ban ghi trung lap trong bang gia va danh muc | Goi `drop_duplicates(keep="first")` va kiem tra `validate="many_to_one"` khi ghep theo `ticker`. | Tranh nhan ban so dong khi `merge`, dam bao moi ma chi co 1 ho so o moi danh muc. |
-| Kieu du lieu sai (ngay/gia/khoi luong khong hop le, `volume <= 0`, OHLC nghich ly) | Ep kieu bang `pd.to_datetime`/`pd.to_numeric` voi `errors="coerce"`, loai `volume <= 0` va phien vi pham `low <= open,close <= high`. | Loai bo phien loi ghi nhan hoac khong co thanh khoan truoc khi tinh `range_pct`. |
-| Danh muc va ten san chua chuan hoa (khoang trang, chu hoa/thuong, NFC) | Chuan hoa Unicode NFC, gom khoang trang thua, viet hoa `ticker` va nhan san truoc khi ghep va loc cung san. | Giup khop chinh xac ma co phieu va loai cac ma khac nhan san giua 2 danh muc. |
+| 350 ô thiếu nhãn ngành | Giữ dấu thiếu trong danh mục, chỉ xét phiên có đủ hai nhãn ngành sau ghép. | Điền nhãn suy đoán có thể chuyển mã sang nhóm khác. Không coi 350 ô là 350 phiên. |
+| 149 dòng giá trùng hoàn toàn, 0 dòng xung đột | Giữ một bản nếu mọi cột giống nhau. Loại cả nhóm nếu cùng khóa nhưng khác giá trị. Khóa bảng giá là ticker và date, khóa mỗi danh mục là ticker. | Bảng giá giảm từ 592.598 xuống 592.449 dòng. Chọn tùy ý một bản xung đột có thể làm thay đổi biên độ. |
+| 0 ô sai kiểu | Đếm ô mới bị thiếu sau ép ngày và số. Tách riêng 3.555 phiên có giá hoặc khối lượng không hợp lệ sau lọc ngành. | Giá trị đọc được thành số vẫn có thể sai quan hệ OHLC hoặc có khối lượng không dương. |
+| 2.273 ô cần chuẩn hóa | Chuẩn hóa NFC và khoảng trắng, viết hoa mã và sàn. | Tránh mất khóa vì cách viết khác nhau. |
+
+Hai phép ghép trái theo `ticker` dùng `validate="many_to_one"`, giữ nguyên 592.449 phiên. B5 đếm 365 mã thiếu ít nhất một danh mục. B6 ghi lý do loại 540.374 phiên sau ghép, còn 52.075 phiên của 147 mã. Thiếu bảng giá thì không tính được biên độ. Thiếu Mendeley hoặc Hugging Face thì không thể phân biệt nhóm được cả hai danh mục xếp vào tài chính với nhóm chỉ có một nguồn xếp như vậy.
 
 ## Ket qua chinh
 

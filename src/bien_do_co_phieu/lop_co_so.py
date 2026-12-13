@@ -9,11 +9,27 @@ import pandas as pd
 
 
 class ProjectError(Exception):
-    """Domain error for invalid data, config, or analysis state."""
+    """Domain error for invalid data, config, or analysis state.
+
+    Tham so:
+        args: Error message and context.
+    Tra ve:
+        ProjectError instance.
+    Ngoai le:
+        None.
+    """
 
 
 class DataSource(ABC):
-    """Abstract interface for raw data source readers."""
+    """Abstract interface for raw data source readers.
+
+    Tham so:
+        None.
+    Tra ve:
+        DataSource instance.
+    Ngoai le:
+        TypeError: Cannot instantiate the abstract reader.
+    """
 
     @abstractmethod
     def read(self, file_path: Path) -> pd.DataFrame:
@@ -29,7 +45,15 @@ class DataSource(ABC):
 
 
 class CleaningLog:
-    """Track ordered milestones and the four defect counters."""
+    """Track ordered milestones and the four defect counters.
+
+    Tham so:
+        None.
+    Tra ve:
+        CleaningLog instance.
+    Ngoai le:
+        None.
+    """
 
     def __init__(self) -> None:
         """Initialize empty step counts and four defect counters.

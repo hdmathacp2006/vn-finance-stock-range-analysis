@@ -16,7 +16,15 @@ from src.bien_do_co_phieu.lop_co_so import ProjectError
 
 
 class CleanPackage:
-    """Validate fixed archive members before publishing or installing a sample."""
+    """Validate fixed archive members before publishing or installing a sample.
+
+    Tham so:
+        config: Validated paths and cleaning rules.
+    Tra ve:
+        CleanPackage instance.
+    Ngoai le:
+        KeyError: Missing output setting.
+    """
 
     def __init__(self, config: dict):
         self.rules = rules_hash(config)

@@ -165,22 +165,6 @@ def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     return table
 
 
-def find_conflicts(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
-    """Find records sharing keys but differing in other columns.
-
-    Tham so:
-        table: DataFrame to inspect.
-        columns: List of columns defining the key.
-    Tra ve:
-        DataFrame containing conflicting records.
-    Ngoai le:
-        KeyError: If a key column is missing.
-    """
-    table = table.drop_duplicates(keep="first")
-    condition = table.duplicated(subset=columns, keep=False)
-    return table[condition].copy()
-
-
 def find_unmatched_tickers(
     prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
 ) -> pd.DataFrame:

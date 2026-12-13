@@ -233,7 +233,9 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
             "auto", "local", "drive"
         ):
             raise ValueError("nguon_du_lieu.che_do must be auto, local or drive")
-        if settings.get("che_do") in ("auto", "drive") and not isinstance(config.get("drive"), dict):
+        if settings.get("che_do") in ("auto", "drive") and not isinstance(
+            config.get("drive"), dict
+        ):
             raise ValueError("Missing drive settings")
         validate_paths(config)
         return config

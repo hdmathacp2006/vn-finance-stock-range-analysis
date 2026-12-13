@@ -8,7 +8,15 @@ from .lop_co_so import ProjectError
 
 
 class ReportChecks:
-    """Recompute the report's post-hoc comparisons from the same clean rows."""
+    """Recompute the report's post-hoc comparisons from the same clean rows.
+
+    Tham so:
+        settings: Market, quarter, excluded tickers and output directory.
+    Tra ve:
+        ReportChecks instance.
+    Ngoai le:
+        ProjectError: Invalid labels or output path.
+    """
 
     def __init__(self, settings: dict) -> None:
         self.market = settings["san"]

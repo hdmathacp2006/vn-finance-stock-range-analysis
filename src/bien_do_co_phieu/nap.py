@@ -10,7 +10,15 @@ from .lop_co_so import DataSource, ProjectError, validate_columns
 
 
 class ZipPriceSource(DataSource):
-    """Read daily OHLCV CSV members directly from a ZIP archive."""
+    """Read daily OHLCV CSV members directly from a ZIP archive.
+
+    Tham so:
+        config: ZIP member, date and column settings.
+    Tra ve:
+        ZipPriceSource instance.
+    Ngoai le:
+        KeyError: Missing source setting.
+    """
 
     def __init__(self, config: dict) -> None:
         self.price_cfg = config["gia"]
@@ -134,7 +142,15 @@ class ZipPriceSource(DataSource):
 
 
 class CatalogCsvSource(DataSource):
-    """Read historical stock catalog CSV and map column names."""
+    """Read historical stock catalog CSV and map column names.
+
+    Tham so:
+        col_map: Mapping from source fields to canonical names.
+    Tra ve:
+        CatalogCsvSource instance.
+    Ngoai le:
+        None.
+    """
 
     def __init__(self, col_map: dict) -> None:
         self.col_map = col_map
@@ -163,7 +179,15 @@ class CatalogCsvSource(DataSource):
 
 
 class PaginatedApiSource(DataSource):
-    """Validate paginated REST JSON files and rebuild rows by index."""
+    """Validate paginated REST JSON files and rebuild rows by index.
+
+    Tham so:
+        api_cfg: Expected page size and field mapping.
+    Tra ve:
+        PaginatedApiSource instance.
+    Ngoai le:
+        KeyError: Missing API settings.
+    """
 
     def __init__(self, api_cfg: dict) -> None:
         self.api_cfg = api_cfg
@@ -271,7 +295,16 @@ class PaginatedApiSource(DataSource):
 
 
 class DataLoader:
-    """Dispatch source readers and cross-check API against pinned CSV."""
+    """Dispatch source readers and cross-check API against pinned CSV.
+
+    Tham so:
+        config: Validated input settings.
+        sources: Optional source readers.
+    Tra ve:
+        DataLoader instance.
+    Ngoai le:
+        KeyError: Missing source settings.
+    """
 
     def __init__(
         self, config: dict, sources: dict[str, DataSource] | None = None

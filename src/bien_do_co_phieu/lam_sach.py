@@ -24,7 +24,15 @@ from .bo_tro_lam_sach import (
 
 
 class CatalogRules:
-    """Manage filtering and classification rules for financial stocks."""
+    """Manage filtering and classification rules for financial stocks.
+
+    Tham so:
+        config: Market and industry rules from phan_tich.
+    Tra ve:
+        CatalogRules instance.
+    Ngoai le:
+        KeyError: Missing classification rule.
+    """
 
     def __init__(self, config: dict) -> None:
         """Initialize the rules from the configuration.
@@ -111,7 +119,16 @@ class CatalogRules:
 
 
 class LamSachDuLieu:
-    """Coordinate the stock data cleaning pipeline."""
+    """Coordinate the stock data cleaning pipeline.
+
+    Tham so:
+        log: Per-run audit counters.
+        rules: Classification and date rules.
+    Tra ve:
+        LamSachDuLieu instance.
+    Ngoai le:
+        None.
+    """
 
     def __init__(self, log: CleaningLog, rules: CatalogRules) -> None:
         """Initialize the data cleaning object.
@@ -275,11 +292,12 @@ class LamSachDuLieu:
 
         stats = after.attrs["cleaning_stats"]
 
-        for key in self.log.stats:
-            if key not in stats:
-                raise ProjectError(f"Thieu thong ke : {key}")
-
-        return stats.copy()
+        if not isinstance(stats, dict) or stats.keys() != self.log.stats.keys():
+            raise ProjectError("Thong ke lam sach phai co dung bon khoa.")
+        return {
+            key: self.log.parse_non_negative(stats[key], key)
+            for key in self.log.stats
+        }
 
     def _prepare_sources(
         self, df: pd.DataFrame

@@ -125,7 +125,12 @@ def test_thong_ke_lam_sach_thieu_thong_ke() -> None:
     df = build_sample_data()
     cleaned = lam_sach(df)
 
-    # xoa attrs["cleaning_stats"] khoi doi tuong sau
+    stats = cleaned.attrs["cleaning_stats"]
+    for invalid in (dict(stats, extra=1), dict(stats, kieu_sai=-1), dict(stats, kieu_sai=True)):
+        cleaned.attrs["cleaning_stats"] = invalid
+        with pytest.raises(ProjectError):
+            thong_ke_lam_sach(df, cleaned)
+
     del cleaned.attrs["cleaning_stats"]
 
     with pytest.raises(ProjectError):

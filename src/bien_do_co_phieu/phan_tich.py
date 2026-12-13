@@ -23,7 +23,15 @@ RESERVED_COLS = frozenset(
 
 
 class RangeAnalyzer:
-    """Compute descriptive range stats, gaps, and sensitivity tables."""
+    """Compute descriptive range stats, gaps, and sensitivity tables.
+
+    Tham so:
+        config: Analysis rules, market order and thresholds.
+    Tra ve:
+        RangeAnalyzer instance.
+    Ngoai le:
+        KeyError: Missing analysis setting.
+    """
 
     def __init__(self, config: dict) -> None:
         """Store validated analysis settings and random seed.

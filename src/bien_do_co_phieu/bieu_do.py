@@ -19,7 +19,16 @@ REG_COLORS = ("#0F766E", "#C2592B", "#2563EB")
 
 
 class ChartRenderer:
-    """Create PNG charts from RangeAnalyzer and ExplanatoryModeler."""
+    """Create PNG charts from RangeAnalyzer and ExplanatoryModeler.
+
+    Tham so:
+        analyzer: Shared range analyzer.
+        dpi: PNG resolution, at least 150.
+    Tra ve:
+        ChartRenderer instance.
+    Ngoai le:
+        ProjectError: Invalid analyzer or resolution.
+    """
 
     CHART_FILES = (
         "h1_muc.png",

@@ -7,7 +7,7 @@ Lớp 24TTH · Nhóm 21 · Diễn tập theo [slide 12 trang](SLIDE.pdf). Mốc 
 | 0:00–2:00 | Đặng Phước Hùng | 1–3 |
 | 2:00–4:00 | Nguyễn Phi Hùng | 4–5 |
 | 4:00–7:00 | Tô Quang Nhật | 6–8 |
-| 7:00–10:00 | Trần Phương Thảo | 9–12 |
+| 7:00–10:00 | Trần Phương Thảo | 9–11, phụ lục 12 nếu được hỏi |
 
 ## 0:00–2:00 · Đặng Phước Hùng
 
@@ -21,7 +21,7 @@ Lớp 24TTH · Nhóm 21 · Diễn tập theo [slide 12 trang](SLIDE.pdf). Mốc 
 
 ## 2:00–4:00 · Nguyễn Phi Hùng
 
-**2:00–3:05 · Slide 4.** “Nhóm ghi nhận 350 ô thiếu, 149 dòng trùng hoặc xung đột khóa bị loại, và 2.273 ô cần chuẩn hóa. Khoảng trắng, tên sàn và mã được chuẩn hóa trước khi ghép. Hai phép ghép trái đều kiểm tra nhiều-một, vì một mã có nhiều phiên nhưng mỗi danh mục dùng tối đa một bản ghi cho mã đó. Bảng b5 giữ 365 mã thiếu ở ít nhất một danh mục. Nhóm lọc tiếp theo cùng sàn, đủ ngành và điều kiện OHLC, khối lượng. Bảng sạch còn 52.075 phiên của 147 mã.”
+**2:00–3:05 · Slide 4.** “Nhóm ghi nhận 350 ô thiếu, 149 dòng giá trùng hoàn toàn, không có xung đột khóa, và 2.273 ô cần chuẩn hóa. Khoảng trắng, tên sàn và mã được chuẩn hóa trước khi ghép. Hai phép ghép trái đều kiểm tra nhiều-một, vì một mã có nhiều phiên nhưng mỗi danh mục dùng tối đa một bản ghi cho mã đó. Bảng b5 giữ 365 mã thiếu ở ít nhất một danh mục. Nhóm lọc tiếp theo cùng sàn, đủ ngành và điều kiện OHLC, khối lượng. Bảng sạch còn 52.075 phiên của 147 mã.”
 
 **3:05–4:00 · Slide 5.** “Sơ đồ đi từ ba bộ đọc qua DataLoader, sau đó tới làm sạch, phân tích và biểu đồ. LamSachDuLieu nhận CatalogRules để tách quy tắc phân ngành và nhận CleaningLog để tách việc thống kê. Cấu hình và luật phân nhóm có thể đổi mà vẫn giữ vai trò từng lớp. Trong lần chạy vừa rồi, nhật ký cũng ghi số dòng vào, ra và bị loại.”
 
@@ -37,21 +37,23 @@ Lớp 24TTH · Nhóm 21 · Diễn tập theo [slide 12 trang](SLIDE.pdf). Mốc 
 
 **5:55–7:00 · Slide 8.** “Nếu gộp trực tiếp các phiên, những mã có nhiều phiên đóng góp nhiều quan sát hơn. Khi đó chênh lệch UPCoM còn khoảng −0,70 điểm phần trăm. Nếu chỉ giữ mã có ít nhất 60 phiên, chênh lệch khoảng −2,77 điểm phần trăm. Cả hai so sánh cho thấy độ lớn thay đổi theo cách lập mẫu và cách tính. Nhóm dùng kết quả trọng số đều theo mã để trả lời câu hỏi về mã điển hình.”
 
-*Chuyển:* “Thảo sẽ kiểm tra tiếp ảnh hưởng của từng mã và của từng quý.”
+*Chuyển:* “Thảo sẽ kiểm tra ảnh hưởng của từng mã và trả lời câu hỏi ban đầu.”
 
 ## 7:00–10:00 · Trần Phương Thảo
 
 **7:00–7:45 · Slide 9.** “UPCoM có 9 mã nhóm cả hai và 16 mã nhóm chỉ một. Khi bỏ lần lượt mỗi mã rồi tính lại, cả 25 lần chênh lệch vẫn âm. Kết quả đó giúp kiểm tra xem việc bỏ một mã riêng lẻ có làm đổi kết luận cả kỳ không.”
 
-**7:45–8:35 · Slide 10.** “Khi đổi từ cả kỳ sang từng quý, câu chuyện thay đổi. Tại UPCoM, chênh lệch âm trong năm quý đầu và dương +2,21 điểm phần trăm ở quý IV/2022. Hai kiểm tra trả lời hai câu hỏi khác nhau. Bỏ từng mã đổi thành phần nhóm; chia theo quý đổi cửa sổ thời gian.”
+**7:45–8:35 · Slide 10.** “Lấy trung vị nhóm cả hai trừ trung vị nhóm chỉ một, nhóm thu được −3,0953 điểm phần trăm ở UPCoM, −0,8672 ở HOSE và −0,1222 ở HNX. Như vậy UPCoM chênh nhiều nhất về trị tuyệt đối. Gộp phiên làm mức chênh UPCoM thu hẹp còn khoảng −0,70 điểm phần trăm vì các mã nhiều phiên có trọng số lớn hơn.”
 
-**8:35–9:20 · Slide 11 và demo.** “Kết luận trong mẫu là UPCoM có chênh lệch lớn nhất, sau đó là HOSE và HNX. Phân tích bổ sung xem mức chênh thay đổi khi đưa các biến quan sát vào hồi quy.”
+**8:35–9:20 · Đối chiếu trực tiếp trên slide 10.**
 
 *Thao tác:* Kiểm tra CLI đã in đủ `[xong] nap`, `[xong] lam-sach`, `[xong] phan-tich`, `[xong] bieu-do`. Mở JSON vừa sinh, chỉ `so_dong_sach = 52075` và `chenh_dpt_upcom ≈ −3,0953`. Nếu demo phát sinh lỗi, đọc thông báo và nói rõ lỗi trước khi mở bản kết quả đối chiếu đã lưu.
 
-**9:20–10:00 · Slide 12.** “Hai bản danh mục được chốt ở thời điểm khác nhau, còn dữ liệu giá thuộc 2021–2022. Mẫu giới hạn ở các mã khớp hai nguồn, cùng sàn và đủ ngành. Chỉ số ở đây đo biên độ trong phiên. Vì vậy nhóm kết luận về mức chênh của mẫu đã lọc và cách tính đã nêu.”
+**9:20–10:00 · Slide 11.** “Hai bản danh mục được chốt ở thời điểm khác nhau, còn dữ liệu giá thuộc 2021–2022. Mẫu giới hạn ở các mã khớp hai nguồn, cùng sàn và đủ ngành. Chỉ số ở đây đo biên độ trong phiên. Vì vậy nhóm kết luận về mức chênh của mẫu đã lọc và cách tính đã nêu.”
 
 *Dừng đúng 10:00 để chuyển sang vấn đáp.*
+
+**Slide 12 dự phòng khi vấn đáp.** Nếu được hỏi về thay đổi theo quý, chỉ năm quý đầu có hiệu âm và quý IV/2022 có hiệu +2,21 điểm phần trăm. Việc bỏ từng mã thay đổi thành phần mẫu. Việc chia theo quý thay đổi khoảng quan sát.
 
 ## Bài tập vấn đáp
 

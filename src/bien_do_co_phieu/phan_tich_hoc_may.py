@@ -22,7 +22,15 @@ CLASSIFIER_NUMERIC = (
 
 
 class ExplanatoryModeler:
-    """Fit sklearn Pipelines for gap regression and group classification."""
+    """Fit sklearn Pipelines for gap regression and group classification.
+
+    Tham so:
+        analyzer: Analyzer providing per-ticker summaries.
+    Tra ve:
+        ExplanatoryModeler instance.
+    Ngoai le:
+        ProjectError: Invalid analyzer.
+    """
 
     def __init__(self, analyzer: RangeAnalyzer) -> None:
         """Initialize ML modeler via composition with RangeAnalyzer.

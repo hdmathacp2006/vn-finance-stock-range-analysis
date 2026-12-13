@@ -31,7 +31,16 @@ STAGES = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
 
 class PipelineRunner:
-    """Coordinate ingestion, cleaning, analysis, charts, and logging."""
+    """Coordinate ingestion, cleaning, analysis, charts, and logging.
+
+    Tham so:
+        config_path: Relative YAML path.
+    Tra ve:
+        PipelineRunner instance.
+    Ngoai le:
+        ProjectError: Invalid configuration.
+        OSError: Cannot open log.
+    """
 
     def __init__(self, config_path: str | Path = "cau_hinh.yaml") -> None:
         """Initialize pipeline components from a YAML config file.
