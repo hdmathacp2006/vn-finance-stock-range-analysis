@@ -2,6 +2,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 import json
+from operator import index
 from pathlib import Path
 
 import pandas as pd
@@ -63,8 +64,8 @@ class CleaningLog:
         if isinstance(count, bool):
             raise ProjectError(f"CleaningLog: boolean count at {label!r}")
         try:
-            value = int(count)
-        except (TypeError, ValueError) as exc:
+            value = index(count)
+        except TypeError as exc:
             raise ProjectError(
                 f"CleaningLog: invalid count at {label!r}"
             ) from exc

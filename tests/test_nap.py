@@ -113,6 +113,12 @@ def test_nap_du_lieu_config_blocks_raw_overwrite(tmp_path):
         load_config(cfg_path)
 
 
+@pytest.mark.parametrize("count", [-1, 0.5, "2", float("inf")])
+def test_cleaning_log_rejects_invalid_counts(count):
+    with pytest.raises(ProjectError):
+        CleaningLog.parse_non_negative(count, "test")
+
+
 def test_cleaning_log_defensive_copies_and_errors():
     log = CleaningLog()
     log.record_step("raw", 10)

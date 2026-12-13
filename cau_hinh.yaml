@@ -1,5 +1,5 @@
-nhom: "CHUA_DIEN"
-thanh_vien: []
+nhom: "21"
+thanh_vien: ["24110164", "24110165", "24110095", "24110242"]
 seed: 20262
 cau_hoi: >-
   Từ tháng 7/2021 đến hết tháng 12/2022, trong mẫu cổ phiếu Việt Nam có mặt ở
@@ -42,3 +42,8 @@ dau_ra:
   hinh: ket_qua/hinh
   tom_tat: ket_qua/tom_tat.json
   log: ket_qua/nhat_ky.log
+doi_chieu:
+  san: UPCOM
+  quy: "2022Q4"
+  bo_dong_thoi: [PVR, CMI, PVX, VES, PIV, PXA]
+  thu_muc: ket_qua/doi_chieu

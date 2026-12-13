@@ -344,8 +344,7 @@ class RangeAnalyzer:
         self.validate_ranges(sessions, ["date", "market", "group", "ticker"])
         if not sessions["group"].isin(FINANCE_GROUPS).all():
             raise ProjectError("Analysis input: invalid group label")
-        fmt = str(self.settings.get("dinh_dang_ngay", "%Y-%m-%d"))
-        dates = pd.to_datetime(sessions["date"], format=fmt, errors="coerce")
+        dates = pd.to_datetime(sessions["date"], format="ISO8601", errors="coerce")
         if bool(dates.isna().any()):
             raise ProjectError("quarterly_summary: invalid date values")
         with_q = sessions.assign(

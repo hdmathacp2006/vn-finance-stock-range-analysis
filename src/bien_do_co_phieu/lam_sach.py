@@ -29,14 +29,15 @@ class CatalogRules:
     def __init__(self, config: dict) -> None:
         """Initialize the rules from the configuration.
 
-        Args:
+        Tham so:
             config: Dictionary containing the analysis rules.
-        Returns:
+        Tra ve:
             None.
-        Raises:
+        Ngoai le:
             KeyError: If a required configuration key is missing.
         """
 
+        self.date_format = config["dinh_dang_ngay"]
         self.markets = config["thi_truong"]
         self.finance_industries = config["nganh_tai_chinh"]
         self.finance_sector = config["sector_tai_chinh"]
@@ -44,11 +45,11 @@ class CatalogRules:
     def filter_stocks(self, table: pd.DataFrame) -> pd.DataFrame:
         """Filter stocks by matching exchanges, valid exchanges, and complete industry information.
 
-        Args:
+        Tham so:
             table: DataFrame obtained by merging the three sources.
-        Returns:
+        Tra ve:
             A DataFrame containing only rows that satisfy all three filtering conditions.
-        Raises:
+        Ngoai le:
             KeyError: If a required column or configuration key is missing.
         """
 
@@ -68,12 +69,12 @@ class CatalogRules:
     def classify_stocks(self, table: pd.DataFrame) -> pd.DataFrame:
         """Retain and classify tickers identified as financial stocks by one or both sources.
 
-        Args:
+        Tham so:
             table: Stock DataFrame filtered by exchange and industry information.
-        Returns:
+        Tra ve:
             A DataFrame with group, subgroup, and market columns added,
             excluding rows classified as non-financial by both sources.
-        Raises:
+        Ngoai le:
             KeyError: If a required column or configuration key is missing.
         """
 
@@ -82,7 +83,7 @@ class CatalogRules:
         # kiem tra co phieu co thuoc tai chinh ko
         finance_mendeley = table["industry"].isin(self.finance_industries)
         finance_api = table["sector"] == self.finance_sector
-        #tai chinh co 4 gia tri dc chap nhan nen sai isin , api thi chi co 1 la finance
+        # tai chinh co 4 gia tri dc chap nhan nen sai isin , api thi chi co 1 la finance
 
         table["group"] = pd.NA
         table["subgroup"] = pd.NA
@@ -104,7 +105,7 @@ class CatalogRules:
         table.loc[mendeley_only, "subgroup"] = "chi_mendeley"
         table.loc[api_only, "subgroup"] = "chi_hugging_face"
 
-        table["market"] = table["market_history"]# lay = bang["market_api"] cung dc
+        table["market"] = table["market_history"]  # lay = bang["market_api"] cung dc
 
         return table.dropna(subset=["group"])  # loai nhung dong ko co trong bang
 
@@ -115,28 +116,30 @@ class LamSachDuLieu:
     def __init__(self, log: CleaningLog, rules: CatalogRules) -> None:
         """Initialize the data cleaning object.
 
-        Args:
+        Tham so:
             log: Object responsible for managing the cleaning log.
             rules: Object responsible for stock filtering rules.
-        Returns:
+        Tra ve:
             None.
-        Raises:
+        Ngoai le:
             No custom exceptions.
         """
 
         self.log = log
         self.rules = rules
 
-    def normalize_column(self, table: pd.DataFrame, column: str, uppercase: bool = False) -> None:
+    def normalize_column(
+        self, table: pd.DataFrame, column: str, uppercase: bool = False
+    ) -> None:
         """Normalize a data column and log the changes.
 
-        Args:
+        Tham so:
             table: DataFrame to normalize.
             column: Name of the column to normalize.
             uppercase: Whether to convert text to uppercase.
-        Returns:
+        Tra ve:
             None. The input DataFrame is modified in place.
-        Raises:
+        Ngoai le:
             KeyError: If the column is missing.
         """
 
@@ -154,11 +157,11 @@ class LamSachDuLieu:
     def process_data_types(self, prices: pd.DataFrame) -> pd.DataFrame:
         """Convert data types and record the number of invalid values.
 
-        Args:
+        Tham so:
             prices: DataFrame containing trading prices.
-        Returns:
+        Tra ve:
             A price DataFrame with converted data types.
-        Raises:
+        Ngoai le:
             KeyError: If a required column is missing.
             ProjectError: If the configuration is invalid.
         """
@@ -166,7 +169,7 @@ class LamSachDuLieu:
         columns = ["date", "open", "high", "low", "close", "volume"]
 
         before = count_missing_values(prices, columns)
-        prices = convert_data_types(prices)
+        prices = convert_data_types(prices, self.rules.date_format)
         after = count_missing_values(prices, columns)
 
         self.log.record_defect("kieu_sai", after - before)
@@ -174,16 +177,18 @@ class LamSachDuLieu:
 
         return prices
 
-    def process_missing_data(self, table: pd.DataFrame, columns: list[str], step_name: str) -> pd.DataFrame:
+    def process_missing_data(
+        self, table: pd.DataFrame, columns: list[str], step_name: str
+    ) -> pd.DataFrame:
         """Remove rows with missing required values and log the results.
 
-        Args:
+        Tham so:
             table: DataFrame to process.
             columns: List of columns that must not contain missing values.
             step_name: Name of the step to record in the log.
-        Returns:
+        Tra ve:
             A DataFrame with rows missing required values removed.
-        Raises:
+        Ngoai le:
             KeyError: If a required column is missing.
             ProjectError: If a required column contains only missing values.
         """
@@ -194,29 +199,34 @@ class LamSachDuLieu:
 
         return table
 
-    def process_duplicates(self, table: pd.DataFrame, columns: list[str], step_name: str) ->  pd.DataFrame:
+    def process_duplicates(
+        self, table: pd.DataFrame, columns: list[str], step_name: str
+    ) -> pd.DataFrame:
         """Remove duplicate and conflicting records and log the results.
 
-        Args:
+        Tham so:
             table: DataFrame to process.
             columns: List of columns defining the key.
             step_name: Name of the step to record in the log.
-        Returns:
+        Tra ve:
             A DataFrame with duplicate and conflicting records removed.
-        Raises:
+        Ngoai le:
             KeyError: If a key column is missing.
         """
 
         before = len(table)
 
+        exact = int(table.duplicated().sum())
         table = remove_duplicates(table, columns)
+        self.log.record_step(step_name + "_trung_het", exact)
+        self.log.record_step(step_name + "_xung_dot", before - len(table) - exact)
 
         after = len(table)
 
         self.log.record_defect("ban_ghi_trung", before - after)
         self.log.record_step(step_name, after)
 
-        return table 
+        return table
 
     def filter_data(
         self,
@@ -227,14 +237,14 @@ class LamSachDuLieu:
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Filter the data and record the removed rows.
 
-        Args:
+        Tham so:
             table: DataFrame to filter.
             filter_func: Filtering function that preserves the original index.
             removal_reason: Reason for removing trading rows.
             step_name: Name of the step to record in the log.
-        Returns:
+        Tra ve:
             A tuple containing the filtered DataFrame and the removed rows.
-        Raises:
+        Ngoai le:
             KeyError: If a column required by the filtering function is missing.
             TypeError: If filter_func cannot be called correctly.
         """
@@ -242,7 +252,9 @@ class LamSachDuLieu:
         original_table = table.copy()
         filtered_table = filter_func(table)
 
-        removed_rows = collect_removed_rows(original_table, filtered_table, removal_reason)
+        removed_rows = collect_removed_rows(
+            original_table, filtered_table, removal_reason
+        )
 
         self.log.record_step(step_name, len(filtered_table))
         return filtered_table, removed_rows
@@ -250,11 +262,11 @@ class LamSachDuLieu:
     def get_statistics(self, after: pd.DataFrame) -> dict[str, int]:
         """Read and validate the cleaning statistics keys.
 
-        Args:
+        Tham so:
             after: DataFrame after cleaning.
-        Returns:
+        Tra ve:
             A copy of the cleaning statistics dictionary.
-        Raises:
+        Ngoai le:
             ProjectError: If statistics or required statistics keys are missing.
         """
 
@@ -269,36 +281,18 @@ class LamSachDuLieu:
 
         return stats.copy()
 
-    def process(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Clean and merge stock data from three sources.
-
-        Args:
-            df: Combined DataFrame containing prices, Mendeley, and API data.
-        Returns:
-            A cleaned DataFrame with 11 columns and the row count after
-            each step recorded in attrs["cleaning_steps"].
-        Raises:
-            ProjectError: If the configuration or data is invalid.
-            KeyError: If a required column or configuration key is missing.
-            pd.errors.MergeError: If a catalog key is not unique.
-            AttributeError: If a column does not support string operations.
-            TypeError: If values do not support arithmetic or comparison operations.
-        """
-        validate_columns(df, ["nguon", "ticker"], "Du lieu dau vao")
-
-        # Khoi tao nhat ky
+    def _prepare_sources(
+        self, df: pd.DataFrame
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        """Normalize each source before enforcing its own unique key."""
         log = self.log
-        log.record_step("du_lieu_ban_dau", len(df))
-        log.record_defect("gia_tri_thieu", df.attrs.get("thieu_ngoai_ky", 0))
-        log.record_defect("kieu_sai", df.attrs.get("sai_kieu_ngoai_ky", 0))
-
         # Buoc 1: Tach nguon
         prices, catalog, api = split_sources(df)
         price_columns = ["ticker", "date", "open", "high", "low", "close", "volume"]
         mendeley_columns = ["ticker", "company_history", "industry", "market_history"]
         api_columns = ["ticker", "company_api", "sector", "market_api"]
 
-        validate_columns(prices, price_columns, "Bang gia")  # Kiem tra coi du so sot ko , ham cua lop co so
+        validate_columns(prices, price_columns, "Bang gia")
         validate_columns(catalog, mendeley_columns, "Mendeley")
         validate_columns(api, api_columns, "API")
 
@@ -306,11 +300,11 @@ class LamSachDuLieu:
         log.record_step("bang_mendeley", len(catalog))
         log.record_step("bang_api", len(api))
 
-        prices = prices.replace(
+        prices = prices[price_columns].replace(
             r"^\s*$", pd.NA, regex=True
         )  # chuyen cac ki tu chuoi rong , khoang trang thanh NA
-        catalog = catalog.replace(r"^\s*$", pd.NA, regex=True)
-        api = api.replace(r"^\s*$", pd.NA, regex=True)
+        catalog = catalog[mendeley_columns].replace(r"^\s*$", pd.NA, regex=True)
+        api = api[api_columns].replace(r"^\s*$", pd.NA, regex=True)
 
         missing_count = count_missing_values(prices, price_columns)
         missing_count += count_missing_values(catalog, mendeley_columns)
@@ -344,11 +338,15 @@ class LamSachDuLieu:
 
         # Buoc 4: Xu ly du lieu thieu
         prices = self.process_missing_data(prices, price_columns, "gia_sau_xu_ly_thieu")
-        catalog = self.process_missing_data(catalog, ["ticker"], "mendeley_sau_xu_ly_thieu")
+        catalog = self.process_missing_data(
+            catalog, ["ticker"], "mendeley_sau_xu_ly_thieu"
+        )
         api = self.process_missing_data(api, ["ticker"], "api_sau_xu_ly_thieu")
 
         # Buoc 5: Xu ly trung lap
-        prices = self.process_duplicates(prices, ["ticker", "date"], "gia_sau_xu_ly_trung")
+        prices = self.process_duplicates(
+            prices, ["ticker", "date"], "gia_sau_xu_ly_trung"
+        )
 
         catalog = self.process_duplicates(
             catalog, ["ticker"], "mendeley_sau_xu_ly_trung"
@@ -356,6 +354,31 @@ class LamSachDuLieu:
 
         api = self.process_duplicates(api, ["ticker"], "api_sau_xu_ly_trung")
 
+        return prices, catalog, api
+
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Clean and merge stock data from three sources.
+
+        Tham so:
+            df: Combined DataFrame containing prices, Mendeley, and API data.
+        Tra ve:
+            A cleaned DataFrame with 11 columns and the row count after
+            each step recorded in attrs["cleaning_steps"].
+        Ngoai le:
+            ProjectError: If the configuration or data is invalid.
+            KeyError: If a required column or configuration key is missing.
+            pd.errors.MergeError: If a catalog key is not unique.
+            AttributeError: If a column does not support string operations.
+            TypeError: If values do not support arithmetic or comparison operations.
+        """
+        validate_columns(df, ["nguon", "ticker"], "Du lieu dau vao")
+
+        # Khoi tao nhat ky
+        log = self.log
+        log.record_step("du_lieu_ban_dau", len(df))
+        # Out-of-window diagnostics belong to ingestion only.
+
+        prices, catalog, api = self._prepare_sources(df)
         # Buoc 6: Ghep du lieu
         unmatched_tickers = find_unmatched_tickers(prices, catalog, api)
 
@@ -374,7 +397,10 @@ class LamSachDuLieu:
 
         # Buoc 9 : Kiem tra gia
         table, invalid_prices = self.filter_data(
-            table, validate_prices, "gia_hoac_so_luong_khong_hop_le", "sau_kiem_tra_gia"
+            table,
+            validate_prices,
+            "gia_hoac_khoi_luong_khong_hop_le",
+            "sau_kiem_tra_gia",
         )
 
         removed_rows = pd.concat(
@@ -400,7 +426,11 @@ class LamSachDuLieu:
             "subgroup",
             "range_pct",
         ]
+        industries = (
+            table.drop_duplicates("ticker").set_index("ticker")["industry"].to_dict()
+        )
         table = table[output_columns].copy()
+        table.attrs["industries"] = industries
 
         # Luu nhat ky lam sach
         table.attrs["cleaning_steps"] = log.steps
@@ -415,11 +445,11 @@ class LamSachDuLieu:
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     """Clean and merge stock data.
 
-    Args:
+    Tham so:
         df: Combined DataFrame from three sources.
-    Returns:
+    Tra ve:
         A cleaned DataFrame with 11 columns and statistics stored in attrs.
-    Raises:
+    Ngoai le:
         ProjectError: If the data or configuration is invalid.
         KeyError: If a required column or configuration key is missing.
         pd.errors.MergeError: If a catalog key is not unique.
@@ -436,12 +466,12 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
     """Retrieve statistics recorded during data cleaning.
 
-    Args:
+    Tham so:
         truoc: DataFrame before cleaning, retained for the required public interface.
         sau: DataFrame after cleaning.
-    Returns:
+    Tra ve:
         A dictionary containing counts for the four types of data defects.
-    Raises:
+    Ngoai le:
         ProjectError: If statistics are missing or the configuration is invalid.
         KeyError: If a required configuration key is missing.
     """

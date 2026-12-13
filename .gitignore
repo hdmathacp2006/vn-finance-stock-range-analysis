@@ -1,16 +1,12 @@
-# Virtual environments and caches
-.venv/
+# Local environments and caches
+/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 
-# Large raw archive (download manually, see data/raw/CACH_LAY_DU_LIEU.md)
-data/raw/*.zip
-
-# Regenerated pipeline outputs
-data/interim/
-data/processed/
-ket_qua/
+# Local data snapshots and pipeline outputs
+/data/
+/ket_qua/
 
 # Editor and OS files
 .vscode/

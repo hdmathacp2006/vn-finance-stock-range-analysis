@@ -346,10 +346,11 @@ class DataLoader:
             cfg_path = Path(self.config[key]["duong_dan"])
             target = cfg_path if raw_dir is None else raw_dir / cfg_path.name
             tables.append(self.sources[key].read(target))
-        price_df, _, api_df = tables
+        price_df, catalog_df, api_df = tables
         self.verify_api_reference(api_df, raw_dir)
         combined = pd.concat(tables, ignore_index=True)
         combined.attrs.update(price_df.attrs | api_df.attrs)
+        combined.attrs["so_dong_tho"] += len(catalog_df) + len(api_df)
         return combined
 
 

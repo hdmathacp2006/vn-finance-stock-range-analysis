@@ -1,4 +1,5 @@
 """Unit and boundary tests for data cleaning and defect statistics."""
+
 import pandas as pd
 import pytest
 
@@ -96,9 +97,7 @@ def build_dirty_sample_data() -> pd.DataFrame:
     bad_type_row["date"] = "2022-01-06"
     bad_type_row["open"] = "abc"
 
-    return pd.concat(
-        [df, dup_row, missing_row, bad_type_row], ignore_index=True
-    )
+    return pd.concat([df, dup_row, missing_row, bad_type_row], ignore_index=True)
 
 
 @pytest.mark.parametrize("raw_dup_count", [0, 1])
@@ -152,3 +151,42 @@ def test_lam_sach_tinh_nhat_quan() -> None:
 
     pd.testing.assert_frame_equal(cleaned_1, cleaned_2, check_exact=True)
     assert cleaned_1.attrs == cleaned_2.attrs
+
+
+def test_thong_ke_lam_sach_khong_cong_chan_doan_khi_nap() -> None:
+    """Dem moi dong trung duoc xu ly mot lan."""
+    df = pd.read_csv("tests/du_lieu_mau/lam_sach_mau.csv", dtype=str)
+    df.attrs.update(gia_tho_trung=1, thieu_ngoai_ky=2, sai_kieu_ngoai_ky=3)
+
+    assert thong_ke_lam_sach(df, lam_sach(df)) == {
+        "gia_tri_thieu": 1,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 1,
+        "danh_muc_chuan_hoa": 4,
+    }
+
+
+@pytest.mark.parametrize("cot", ["high", "volume"])
+def test_lam_sach_loai_gia_tri_vo_han(cot: str) -> None:
+    df = build_sample_data()
+    dong_loi = df.iloc[[0]].assign(date="2022-01-06", **{cot: "inf"})
+    truoc = pd.concat([df, dong_loi], ignore_index=True)
+
+    sau = lam_sach(truoc)
+
+    assert sau["date"].max() < pd.Timestamp("2022-01-06")
+    assert thong_ke_lam_sach(truoc, sau)["kieu_sai"] == 1
+
+
+def test_xung_dot_khoa_va_trung_hoan_toan() -> None:
+    """One identical repeat and two conflicting values are removed separately."""
+    base = build_sample_data()
+    first = base.iloc[[0]]
+    later = first.assign(date="2022-01-05")
+    raw = pd.concat([base, first, first.assign(close="106"), later], ignore_index=True)
+    result = lam_sach(raw)
+    assert result["date"].tolist() == [pd.Timestamp("2022-01-05")]
+    steps = result.attrs["cleaning_steps"]
+    assert steps["gia_sau_xu_ly_trung_trung_het"] == 1
+    assert steps["gia_sau_xu_ly_trung_xung_dot"] == 2
+    assert thong_ke_lam_sach(raw, result)["ban_ghi_trung"] == 3

@@ -1,7 +1,8 @@
 """Helper functions for cleaning and validating stock market data."""
+
 import pandas as pd
 
-from .cau_hinh import load_config
+import numpy as np
 from .lop_co_so import ProjectError
 
 
@@ -77,23 +78,22 @@ def count_normalized_values(before: pd.Series, after: pd.Series) -> int:
     return int(changed.sum())
 
 
-def convert_data_types(table: pd.DataFrame) -> pd.DataFrame:
+def convert_data_types(table: pd.DataFrame, date_format: str) -> pd.DataFrame:
     """Convert date, price, and volume columns to required types.
 
     Tham so:
         table: Price DataFrame with date, OHLC, and volume columns.
+        date_format: Source date format from the selected configuration.
     Tra ve:
         New DataFrame with converted types; bad values become NA.
     Ngoai le:
         KeyError: If a required column or config key is missing.
-        ProjectError: If load_config reports an invalid config.
     """
     table = table.copy()  # Tránh thay đổi bảng gốc
-    config = load_config()  # Đọc cấu hình YAML
 
     table["date"] = pd.to_datetime(
         table["date"],
-        format=config["phan_tich"]["dinh_dang_ngay"],
+        format=date_format,
         errors="coerce",  # Ngày không hợp lệ thành NaT
     )
 
@@ -101,13 +101,12 @@ def convert_data_types(table: pd.DataFrame) -> pd.DataFrame:
 
     for column in numeric_columns:
         # Giá trị sai thành NaN
-        table[column] = pd.to_numeric(table[column], errors="coerce")
+        values = pd.to_numeric(table[column], errors="coerce")
+        table[column] = values.where(np.isfinite(values))
     return table
 
 
-def handle_missing_data(
-    table: pd.DataFrame, columns: list[str]
-) -> pd.DataFrame:
+def handle_missing_data(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     """Remove rows with missing values in required columns.
 
     Tham so:
@@ -144,9 +143,7 @@ def count_missing_values(table: pd.DataFrame, columns: list[str]) -> int:
     return int(table[columns].isna().sum().sum())
 
 
-def remove_duplicates(
-    table: pd.DataFrame, columns: list[str]
-) -> pd.DataFrame:
+def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     """Remove exact duplicates and conflicting records on keys.
 
     Tham so:
@@ -229,12 +226,8 @@ def merge_data(
         ProjectError: If row count changes after merging.
     """
     # Lay nhieu cot nen dung [[]]
-    prices = prices[
-        ["ticker", "date", "open", "high", "low", "close", "volume"]
-    ]
-    catalog = catalog[
-        ["ticker", "company_history", "industry", "market_history"]
-    ]
+    prices = prices[["ticker", "date", "open", "high", "low", "close", "volume"]]
+    catalog = catalog[["ticker", "company_history", "industry", "market_history"]]
     api = api[["ticker", "company_api", "sector", "market_api"]]
 
     # Ghep bang gia voi bang danh muc

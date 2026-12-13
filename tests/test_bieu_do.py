@@ -229,7 +229,7 @@ def test_explanatory_modeler_hoi_quy_va_phan_loai() -> None:
         modeler.classify_group_behavior(too_few)
 
 
-def build_mini_repo(root: Path) -> Path:
+def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
     """Create an isolated mini workspace for offline CLI testing."""
     cfg = load_config()
     cfg["nhom"] = "07"
@@ -247,6 +247,7 @@ def build_mini_repo(root: Path) -> Path:
         for ticker, sub in sample.groupby("ticker"):
             cols = ["date", "ticker", "open", "high", "low", "close", "volume"]
             out = sub[cols].rename(columns={"date": "time"})
+            out["time"] = pd.to_datetime(out["time"]).dt.strftime(date_format)
             zf.writestr(
                 f"{cfg['gia']['tien_to']}{ticker}.csv",
                 out.to_csv(index=False),
@@ -305,6 +306,44 @@ def build_mini_repo(root: Path) -> Path:
     return zip_path
 
 
+def test_chay_cli_tat_ca_voi_dinh_dang_ngay_khac(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    expected = load_sample()[["ticker", "date"]].sort_values(["ticker", "date"])
+    date_format = "%d/%m/%Y"
+    build_mini_repo(tmp_path, date_format)
+    monkeypatch.chdir(tmp_path)
+    config = load_config()
+    config["phan_tich"]["dinh_dang_ngay"] = date_format
+    alternate = Path("alternate.yaml")
+    alternate.write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+
+    assert cli_main(["--giai-doan", "tat-ca", "--cau-hinh", str(alternate)]) == 0
+
+    actual = pd.read_csv(config["dau_ra"]["sach"])
+    actual = actual[["ticker", "date"]].sort_values(["ticker", "date"])
+    pd.testing.assert_frame_equal(actual.reset_index(drop=True), expected.reset_index(drop=True))
+
+
+def test_chay_cli_lam_sach_dung_cau_hinh_duoc_chon(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Apply the requested industry mapping consistently across CLI stages."""
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    alternate = Path("alternate.yaml")
+    config = load_config()
+    config["phan_tich"]["nganh_tai_chinh"] = ["Other industry"]
+    alternate.write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+
+    for stage in ("nap", "lam-sach"):
+        assert cli_main(["--giai-doan", stage, "--cau-hinh", str(alternate)]) == 0
+
+    clean = pd.read_csv(config["dau_ra"]["sach"])
+    assert set(clean["group"]) == {"chi_mot"}
+
+
 def test_chay_cli_tat_ca_va_loi(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -346,6 +385,8 @@ def test_chay_cli_tat_ca_va_loi(
     assert "ml_logistic_roc_auc" in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
+    chart_line = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()[-1]
+    assert "giai_doan=bieu-do" in chart_line and "loai=0 " in chart_line
 
     with pytest.raises(SystemExit) as exc_info:
         cli_main(["--giai-doan", "sai-ten"])
@@ -355,3 +396,47 @@ def test_chay_cli_tat_ca_va_loi(
         ["--giai-doan", "nap", "--cau-hinh", "khong_ton_tai.yaml"]
     )
     assert err_code != 0
+
+def test_goi_sach_tach_biet_va_doi_chieu(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject incorrect packages before creating any output."""
+    from cong_cu.goi_sach import CleanPackage
+    from src.bien_do_co_phieu.dau_van_tay import file_hash
+
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    for stage in ("nap", "lam-sach"):
+        assert cli_main(["--giai-doan", stage]) == 0
+    cfg = load_config()
+    package = CleanPackage(cfg)
+    archive = Path("v2.zip")
+    digest = package.publish(archive, "fixture")
+    target = Path("nhan")
+    config = Path("cau_hinh.yaml")
+    with pytest.raises(ValueError, match="SHA-256"):
+        package.receive(archive, "0" * 64, target, config)
+    cfg["phan_tich"]["sector_tai_chinh"] = "Other"
+    with pytest.raises(ValueError, match="cau hinh"):
+        CleanPackage(cfg).receive(archive, digest, target, config)
+    assert not target.exists()
+    assert package.receive(archive, digest, target, config) == "fixture"
+    for path in package.paths:
+        assert file_hash(target / path) == file_hash(path)
+    with pytest.raises(FileExistsError):
+        package.receive(archive, digest, target, config)
+    with ZipFile(archive, "a") as zf:
+        zf.writestr("../bad", "bad")
+    with pytest.raises(ValueError, match="danh sach"):
+        package.receive(archive, file_hash(archive), Path("bad-output"), config)
+    assert not Path("bad").exists()
+    package.paths[2].unlink()
+    with pytest.raises(FileNotFoundError):
+        package.publish(Path("other.zip"), "fixture")
+
+
+def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert cli_main(["--giai-doan", "nap"]) == 0
+    meta = Path(load_config()["dau_ra"]["thong_tin_nap"])
+    meta.write_text("{}", encoding="utf8")
+    assert cli_main(["--giai-doan", "lam-sach"]) == 1

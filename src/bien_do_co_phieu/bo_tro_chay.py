@@ -2,10 +2,10 @@
 import logging
 from pathlib import Path
 import platform
-from types import ModuleType
 
 import pandas as pd
 
+from .dau_van_tay import file_hash, rules_hash
 from .lop_co_so import ProjectError, read_json_mapping, write_json_mapping
 from .phan_tich import RangeAnalyzer
 from .phan_tich_hoc_may import ExplanatoryModeler
@@ -70,6 +70,9 @@ def read_interim_table(config: dict) -> tuple[pd.DataFrame, dict]:
             f"{in_csv}: failed to read interim CSV ({exc})"
         ) from exc
     nap_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_nap"]))
+    if (nap_meta.get("sha256_quy_tac") != rules_hash(config)
+            or nap_meta.get("sha256_tiep_nhan") != file_hash(in_csv)):
+        raise ProjectError("Interim data or rules changed; run 'nap' again.")
     raw_df.attrs.update(nap_meta.get("attrs", {}))
     return raw_df, nap_meta
 
@@ -99,19 +102,15 @@ def build_audit_tables(
 
 def write_clean_outputs(
     config: dict,
-    raw_df: pd.DataFrame,
     clean_df: pd.DataFrame,
     nap_meta: dict,
-    lam_sach_mod: ModuleType,
 ) -> None:
     """Persist cleaned dataset, b5/b6 audits, and cleaning metadata.
 
     Tham so:
         config: Validated project configuration dictionary.
-        raw_df: Combined raw DataFrame prior to cleaning.
-        clean_df: Cleaned DataFrame returned by `lam_sach`.
-        nap_meta: Metadata mapping loaded from `thong_tin_nap`.
-        lam_sach_mod: Imported `lam_sach` module.
+        clean_df: Cleaned DataFrame with validated cleaning counters.
+        nap_meta: Ingestion metadata including the input row count.
     Tra ve:
         None.
     Ngoai le:
@@ -119,8 +118,9 @@ def write_clean_outputs(
     """
     out_clean = Path(config["dau_ra"]["sach"])
     out_clean.parent.mkdir(parents=True, exist_ok=True)
+    table = pd.DataFrame(clean_df)
     try:
-        clean_df.to_csv(out_clean, index=False)
+        table.to_csv(out_clean, index=False)
         bang_dir = Path(config["dau_ra"]["bang"])
         bang_dir.mkdir(parents=True, exist_ok=True)
         b5, b6 = build_audit_tables(clean_df)
@@ -130,12 +130,19 @@ def write_clean_outputs(
         raise ProjectError(
             f"{out_clean}: failed to write clean outputs ({exc})"
         ) from exc
-    stats = lam_sach_mod.thong_ke_lam_sach(raw_df, clean_df)
+    stats = clean_df.attrs["cleaning_stats"]
+    ingested_rows = nap_meta["so_dong_nap"]
     info = {
-        "so_dong_tho": int(nap_meta.get("so_dong_tho", len(raw_df))),
-        "so_dong_nap": int(len(raw_df)),
+        "sha256_quy_tac": nap_meta["sha256_quy_tac"],
+        "sha256_tiep_nhan": nap_meta["sha256_tiep_nhan"],
+        "sha256_sach": file_hash(out_clean),
+        "industries": clean_df.attrs["industries"],
+        "sha256_b5": file_hash(bang_dir / "b5_khoa_khong_khop.csv"),
+        "sha256_b6": file_hash(bang_dir / "b6_phien_bi_loai.csv"),
+        "so_dong_tho": int(nap_meta.get("so_dong_tho", ingested_rows)),
+        "so_dong_nap": ingested_rows,
         "so_dong_sach": int(len(clean_df)),
-        "so_ma_co_phieu": int(clean_df["ticker"].nunique()),
+        "so_ma_co_phieu": int(table["ticker"].nunique()),
         "thong_ke_lam_sach": {k: int(v) for k, v in stats.items()},
         "cleaning_steps": clean_df.attrs.get("cleaning_steps", {}),
     }
