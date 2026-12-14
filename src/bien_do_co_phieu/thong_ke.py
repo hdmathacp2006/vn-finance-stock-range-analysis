@@ -412,6 +412,8 @@ class RangeAnalyzer:
             ProjectError: If target market lacks both comparison groups.
         """
         sessions = pd.DataFrame(df, copy=False)
+        if market is not None:
+            validate_columns(sessions, ["market"], "leave_one_out")
         target = market if market is not None else self.largest_gap_market(df)
         sub_df = sessions[sessions["market"] == target]
         if sub_df.empty:

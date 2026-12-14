@@ -65,6 +65,7 @@ def style_axes(
             clip_on=False,
         )
 
+
 def style_legend(ax: Axes, loc: str = "best", ncol: int = 1) -> None:
     """Render a clean bordered legend on the axes.
 
@@ -87,6 +88,7 @@ def style_legend(ax: Axes, loc: str = "best", ncol: int = 1) -> None:
         fontsize=8.5,
     )
     leg.get_frame().set_linewidth(0.8)
+
 
 def range_subtitle(
     medians: pd.DataFrame, market_labels: dict[str, str]
@@ -161,6 +163,7 @@ def annotate_range_gaps(
                 "linewidth": 0.8,
             },
         )
+
 
 def annotate_focal_series(
     ax: Axes, xs: list[int], ys: np.ndarray

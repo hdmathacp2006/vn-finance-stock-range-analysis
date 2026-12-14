@@ -46,9 +46,17 @@ class ExplanatoryModeler:
         if not isinstance(analyzer, RangeAnalyzer):
             raise ProjectError("ExplanatoryModeler: invalid analyzer")
         self.analyzer = analyzer
-        self._ridge_alpha = float(
-            analyzer.settings.get("ridge_alpha", 1.0)
-        )
+        raw_alpha = analyzer.settings.get("ridge_alpha", 1.0)
+        if (
+            isinstance(raw_alpha, bool)
+            or not isinstance(raw_alpha, (int, float))
+            or not np.isfinite(raw_alpha)
+            or float(raw_alpha) <= 0.0
+        ):
+            raise ProjectError(
+                "ExplanatoryModeler: ridge_alpha must be > 0"
+            )
+        self._ridge_alpha = float(raw_alpha)
 
     @property
     def ridge_alpha(self) -> float:
@@ -178,7 +186,11 @@ class ExplanatoryModeler:
         if "log_close" not in feats.columns:
             return np.nan
         sub = feats[["log_close", "median_pct"]].dropna()
-        if len(sub) < 2 or float(sub["log_close"].std()) == 0.0:
+        if (
+            len(sub) < 2
+            or float(sub["log_close"].std()) == 0.0
+            or float(sub["median_pct"].std()) == 0.0
+        ):
             return np.nan
         return float(sub["log_close"].corr(sub["median_pct"]))
 
@@ -198,7 +210,7 @@ class ExplanatoryModeler:
         """
         if len(design) < 4:
             return np.nan
-        n_splits = min(5, len(design))
+        n_splits = min(5, len(design) // 2)
         cv = KFold(
             n_splits=n_splits, shuffle=True, random_state=self.analyzer.seed
         )

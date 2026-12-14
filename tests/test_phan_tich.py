@@ -240,6 +240,8 @@ def test_leave_one_out_nhom_mot_ma() -> None:
     assert len(loo) == 2
     assert loo["chenh_moi_dpt"].isna().all()
     assert not loo["giu_nguyen_dau"].any()
+    with pytest.raises(ProjectError, match="market"):
+        analyzer.leave_one_out(df.drop(columns="market"), market="UPCOM")
 
 
 def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
@@ -322,3 +324,20 @@ def test_explanatory_modeler_hoi_quy_va_phan_loai() -> None:
     too_few = df[df["ticker"].isin(["ABB", "BVB", "AAS"])]
     with pytest.raises(ProjectError, match="at least 2 tickers"):
         modeler.classify_group_behavior(too_few)
+
+    import warnings
+
+    small4 = df[df["market"] == "UPCOM"].copy()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        reg4 = modeler.controlled_gap_regression(small4)
+        feats_const = modeler.build_ticker_features(df.assign(range_pct=2.0))
+        corr_const = modeler.compute_price_correlation(feats_const)
+    assert reg4["r2_cv_ridge"].notna().all()
+    assert pd.isna(corr_const)
+    assert not caught
+
+    bad_cfg = load_config()
+    bad_cfg["phan_tich"]["ridge_alpha"] = -1.0
+    with pytest.raises(ProjectError, match="ridge_alpha"):
+        ExplanatoryModeler(RangeAnalyzer(bad_cfg))
