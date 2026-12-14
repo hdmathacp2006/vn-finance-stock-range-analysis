@@ -414,40 +414,18 @@ def test_chay_cli_tat_ca_va_loi(
     )
     assert err_code != 0
 
-def test_goi_sach_tach_biet_va_doi_chieu(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reject incorrect packages before creating any output."""
-    from cong_cu.goi_sach import CleanPackage
-    from src.bien_do_co_phieu.dau_van_tay import file_hash
-
+def test_phan_tich_tu_choi_csv_sach_bi_sua(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A modified clean table must not be used for analysis or charts."""
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     for stage in ("nap", "lam-sach"):
         assert cli_main(["--giai-doan", stage]) == 0
-    cfg = load_config()
-    package = CleanPackage(cfg)
-    archive = Path("v2.zip")
-    digest = package.publish(archive, "fixture")
-    target = Path("nhan")
-    config = Path("cau_hinh.yaml")
-    with pytest.raises(ValueError, match="SHA-256"):
-        package.receive(archive, "0" * 64, target, config)
-    cfg["phan_tich"]["sector_tai_chinh"] = "Other"
-    with pytest.raises(ValueError, match="cau hinh"):
-        CleanPackage(cfg).receive(archive, digest, target, config)
-    assert not target.exists()
-    assert package.receive(archive, digest, target, config) == "fixture"
-    for path in package.paths:
-        assert file_hash(target / path) == file_hash(path)
-    with pytest.raises(FileExistsError):
-        package.receive(archive, digest, target, config)
-    with ZipFile(archive, "a") as zf:
-        zf.writestr("../bad", "bad")
-    with pytest.raises(ValueError, match="danh sach"):
-        package.receive(archive, file_hash(archive), Path("bad-output"), config)
-    assert not Path("bad").exists()
-    package.paths[2].unlink()
-    with pytest.raises(FileNotFoundError):
-        package.publish(Path("other.zip"), "fixture")
+    clean = Path(load_config()["dau_ra"]["sach"])
+    clean.write_bytes(clean.read_bytes() + b"\n")
+    for stage in ("phan-tich", "bieu-do"):
+        assert cli_main(["--giai-doan", stage]) == 1
 
 
 def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

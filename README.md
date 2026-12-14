@@ -47,39 +47,14 @@ Danh sách gồm ZIP giá, danh mục Mendeley, 14 trang JSON và CSV kiểm tra
 
 Khi cần Drive, `drive.thu_muc: null` dùng ID tệp của [bản sao dữ liệu gốc](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) trong YAML. Có thể đặt đường dẫn tương đối đến thư mục đồng bộ chứa `raw` và `external`. Chương trình kiểm tra dữ liệu trong vùng tạm rồi dọn vùng này sau khi nạp. Tệp thiếu sẽ được tải lại trong lần chạy sau. Việc tải cần mạng và thời gian phụ thuộc đường truyền. Khi chấm, giải nén ZIP đủ nguồn để chạy offline theo đề §4.1 và §5.3.
 
-**Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng, hình và đối soát lần lượt ở `ket_qua/bang`, `ket_qua/hinh` và `ket_qua/doi_chieu`. Khi cần chia sẻ dữ liệu sạch, xem lệnh xuất gói bên dưới.
+**Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng, hình và đối soát lần lượt ở `ket_qua/bang`, `ket_qua/hinh` và `ket_qua/doi_chieu`.
 
-**Chuẩn bị dữ liệu ngoại tuyến từ bản clone đầy đủ**. Nếu cần giữ bản thô để chạy lại khi không có mạng, dùng [ZIP giá từ Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) trên một bản clone chưa có thư mục data. Công cụ riêng lấy 16 tệp còn lại từ lịch sử Git và kiểm tra mã băm trước khi bàn giao cho lệnh trên.
-
-```powershell
-python -m cong_cu.chuan_bi "$HOME/Downloads/vietnam-stock-market-ohlc-price-data.zip"
-```
+**Chuẩn bị để chạy offline.** Giải nén ZIP nộp bài hoặc sao chép hai thư mục `raw` và `external` từ [bản sao trên Drive](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) vào `data/`. Giữ nguyên tên tệp và cấu trúc [danh sách nguồn][manifest].
 
 `phan_tich.dinh_dang_ngay` mô tả ngày trong tệp giá nguồn. Bảng sạch xuất ngày
 dưới dạng ISO để các bước phân tích và vẽ cùng đọc được khi đổi định dạng nguồn.
 
 Co the chay tung giai doan rieng le qua `--giai-doan` voi cac gia tri `nap`, `lam-sach`, `phan-tich`, `bieu-do`, hoac `tat-ca`.
-
-**Chia sẻ nội bộ qua Drive** sau khi chạy đầy đủ. Chọn tên gói mới mỗi lần phát hành. Có thể thay đường dẫn ZIP bằng đường dẫn thư mục Drive đã đồng bộ. Nếu dùng trình duyệt, tải gói lên Drive và gửi riêng SHA-256 cho người nhận.
-
-```powershell
-python -m cong_cu.goi_sach xuat ../phien-v2.zip
-```
-
-Người nhận đặt ZIP cạnh thư mục repo, chạy từ gốc repo sau khi kích hoạt venv. Nhập mã do người tạo gửi. Thư mục đích phải mới. Gói chỉ gồm dữ liệu sạch, hai tệp thông tin, B5, B6 và manifest. Chạy lệnh từ thư mục riêng để không trộn kết quả.
-
-```powershell
-$sha = Read-Host "SHA-256"
-python -m cong_cu.goi_sach nhan ../phien-v2.zip $sha ../phan-tich-v2
-if ($LASTEXITCODE -ne 0) { throw "Goi khong hop le" }
-$cli = (Resolve-Path chay.py).Path
-Push-Location ../phan-tich-v2
-try {
-    python $cli --giai-doan phan-tich
-    if ($LASTEXITCODE -ne 0) { throw "Phan tich that bai" }
-    python $cli --giai-doan bieu-do
-} finally { Pop-Location }
-```
 
 ## Cau truc thu muc
 
@@ -97,7 +72,6 @@ vn-finance-stock-range-analysis/
 |   |-- external/             # Bang doi chieu API vietnam.csv
 |   |-- interim/              # Du lieu trung gian sinh ra tu ma
 |   `-- processed/            # Du lieu sach phien_sach.csv
-|-- cong_cu/                  # Chuẩn bị dữ liệu và chuyển gói sạch
 |-- notebooks/
 |   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- src/
@@ -153,7 +127,6 @@ vn-finance-stock-range-analysis/
 | `DriveSnapshot` | `src/bien_do_co_phieu/nguon_drive.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
 | `_DownloadForm` | `src/bien_do_co_phieu/nguon_drive.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/doi_chieu theo cấu hình YAML. |
-| `CleanPackage` | `cong_cu/goi_sach.py` | Kiểm tra và bàn giao dữ liệu sạch cho người phân tích. |
 
 ## Quyet dinh lam sach du lieu
 

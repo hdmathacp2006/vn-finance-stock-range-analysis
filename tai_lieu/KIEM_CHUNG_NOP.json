@@ -1,34 +1,34 @@
 {
-  "test": "70 passed in 32.52s",
+  "test": "70 passed in 38.55s",
   "runs": [
     {
-      "seconds": 41.674,
+      "seconds": 100.224,
       "input_sha256_matches": 17,
       "output_sha256_matches": 22,
       "log": [
-        "2026-12-13 22:52:20 | INFO | che_do=auto | local=17 | drive=0 | SHA-256 OK",
-        "2026-12-13 22:52:26 | INFO | giai_doan=nap | bat_dau=2026-12-13 22:51:57 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap",
-        "2026-12-13 22:52:33 | INFO | lam-sach | CleaningLog(25 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})",
-        "2026-12-13 22:52:34 | INFO | giai_doan=lam-sach | bat_dau=2026-12-13 22:52:26 | vao=597081 | ra=52075 | loai=545006 | ly_do=Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
-        "2026-12-13 22:52:37 | INFO | giai_doan=phan-tich | bat_dau=2026-12-13 22:52:34 | vao=52075 | ra=52075 | loai=0 | ly_do=Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML",
-        "2026-12-13 22:52:39 | INFO | giai_doan=bieu-do | bat_dau=2026-12-13 22:52:37 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi"
+        "2026-12-13 23:07:56 | INFO | che_do=auto | local=17 | drive=0 | SHA-256 OK",
+        "2026-12-13 23:08:07 | INFO | giai_doan=nap | bat_dau=2026-12-13 23:06:41 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap",
+        "2026-12-13 23:08:16 | INFO | lam-sach | CleaningLog(25 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})",
+        "2026-12-13 23:08:17 | INFO | giai_doan=lam-sach | bat_dau=2026-12-13 23:08:08 | vao=597081 | ra=52075 | loai=545006 | ly_do=Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
+        "2026-12-13 23:08:19 | INFO | giai_doan=phan-tich | bat_dau=2026-12-13 23:08:17 | vao=52075 | ra=52075 | loai=0 | ly_do=Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML",
+        "2026-12-13 23:08:22 | INFO | giai_doan=bieu-do | bat_dau=2026-12-13 23:08:19 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi"
       ],
-      "wall_seconds": 45.671,
+      "wall_seconds": 140.281,
       "exit_code": 0
     },
     {
-      "seconds": 54.33,
+      "seconds": 212.159,
       "input_sha256_matches": 17,
       "output_sha256_matches": 22,
       "log": [
-        "2026-12-13 22:53:18 | INFO | che_do=auto | local=17 | drive=0 | SHA-256 OK",
-        "2026-12-13 22:53:27 | INFO | giai_doan=nap | bat_dau=2026-12-13 22:52:49 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap",
-        "2026-12-13 22:53:35 | INFO | lam-sach | CleaningLog(25 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})",
-        "2026-12-13 22:53:37 | INFO | giai_doan=lam-sach | bat_dau=2026-12-13 22:53:27 | vao=597081 | ra=52075 | loai=545006 | ly_do=Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
-        "2026-12-13 22:53:41 | INFO | giai_doan=phan-tich | bat_dau=2026-12-13 22:53:37 | vao=52075 | ra=52075 | loai=0 | ly_do=Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML",
-        "2026-12-13 22:53:44 | INFO | giai_doan=bieu-do | bat_dau=2026-12-13 22:53:41 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi"
+        "2026-12-13 23:10:58 | INFO | che_do=auto | local=17 | drive=0 | SHA-256 OK",
+        "2026-12-13 23:11:18 | INFO | giai_doan=nap | bat_dau=2026-12-13 23:08:29 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap",
+        "2026-12-13 23:11:43 | INFO | lam-sach | CleaningLog(25 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})",
+        "2026-12-13 23:11:45 | INFO | giai_doan=lam-sach | bat_dau=2026-12-13 23:11:18 | vao=597081 | ra=52075 | loai=545006 | ly_do=Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi",
+        "2026-12-13 23:11:57 | INFO | giai_doan=phan-tich | bat_dau=2026-12-13 23:11:45 | vao=52075 | ra=52075 | loai=0 | ly_do=Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML",
+        "2026-12-13 23:12:01 | INFO | giai_doan=bieu-do | bat_dau=2026-12-13 23:11:57 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi"
       ],
-      "wall_seconds": 64.312,
+      "wall_seconds": 218.797,
       "exit_code": 0
     }
   ],
@@ -70,8 +70,7 @@
     "_DownloadForm",
     "DriveSnapshot",
     "RangeAnalyzer",
-    "ExplanatoryModeler",
-    "CleanPackage"
+    "ExplanatoryModeler"
   ],
   "test_functions": 57
 }

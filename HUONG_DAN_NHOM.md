@@ -8,10 +8,9 @@ Chạy `python chay.py --giai-doan tat-ca` từ gốc dự án sau khi cài ph�
 
 ## Chọn dữ liệu cho đúng công việc
 
-- **Người chuẩn bị** dùng ZIP giá từ [Drive](https://drive.google.com/drive/folders/1DU0OGzdOiKPL4XDhHEfCOs65lF8yl2wr) và bản clone có đủ lịch sử. Lệnh chuẩn bị chạy độc lập trước khi phân tích và dừng nếu thư mục đích đã tồn tại.
 - **Phi Hùng** kiểm tra 592.598 dòng giá trong kỳ, 149 dòng trùng hoàn toàn, 0 dòng xung đột và 592.449 dòng sau ghép. Đối chiếu số dòng sau ghép trừ 52.075 với số dòng B6. B5 đếm mã chưa khớp, B6 đếm phiên bị loại sau ghép.
-- **Nhật và Thảo** có thể nhận cùng một ZIP sạch qua Drive. Đối chiếu mã SHA-256 của gói với người phát hành trước khi dùng. Sau khi thay quy tắc làm sạch, mã nạp hoặc nguồn, phát hành gói mới, không thay tệp cũ. Giữ mỗi lần nhận trong một thư mục riêng.
-- **Khi nộp** chạy tat-ca từ dữ liệu thô trong gói nộp. Gói chia sẻ nội bộ không thay thế gói nộp. Chương trình không đăng nhập Drive. Đường dẫn đến thư mục đã đồng bộ hoặc thao tác chuyển tệp bằng trình duyệt đều dùng được.
+- **Nhật và Thảo** chạy cùng cấu hình. Sau bước làm sạch, có thể chạy riêng `phan-tich` và `bieu-do` với bảng sạch và thông tin kiểm tra do pipeline tạo.
+- **Khi nộp** chạy `tat-ca` từ dữ liệu thô trong ZIP và đối chiếu kết quả.
 
 ## Tái hiện các phép kiểm trong báo cáo
 
