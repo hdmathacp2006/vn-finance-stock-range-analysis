@@ -147,7 +147,9 @@ Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị
 - **Thành phần mẫu (B9, báo cáo §8–9).** Bỏ lần lượt từng mã, 25/25 lần chênh lệch vẫn âm. Bỏ cùng lúc sáu mã ít phiên đã chọn sau khi xem dữ liệu, chênh lệch theo mã chỉ còn −0,0161 điểm phần trăm. Đây là phép thử độ nhạy, không phải quy tắc loại dữ liệu.
 - **Thời gian (B8).** Chênh lệch âm trong năm quý đầu rồi chuyển sang +2,2139 điểm phần trăm trong quý IV/2022. Mẫu cố định gồm 24 mã có mặt đủ sáu quý vẫn cho cùng diễn biến về dấu. Xem `ket_qua/bang/du_cac_quy.csv`.
 
-Xem đường chênh lệch đổi dấu trong [slide, trang 9](tai_lieu/SLIDE.pdf). Sau khi chạy pipeline, hình PNG tương ứng có tại `ket_qua/hinh/h4_theo_quy.png`.
+![Chênh lệch biên độ giữa hai nhóm theo quý trên HOSE, HNX và UPCoM](tai_lieu/h4_theo_quy.png)
+
+*Trên UPCoM, chênh lệch từ âm chuyển sang +2,21 điểm phần trăm trong quý IV/2022. Hình H4 được tạo lại trong `ket_qua/hinh/` khi chạy pipeline.*
 
 **Giới hạn.** Hai danh mục khác thời điểm được dùng để phân nhóm hồi cứu. Mẫu gồm các mã khớp sàn và đủ nhãn. Kết quả mô tả dao động giá trong phiên, chưa giải thích nguyên nhân đảo chiều hoặc cho biết mức sinh lời. Hồi quy và phân loại nằm ở phụ lục A, bảng B10–B11 và hình H5.
 
