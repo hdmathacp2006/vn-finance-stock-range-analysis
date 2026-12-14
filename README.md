@@ -96,19 +96,19 @@ ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. L�
 | `ProjectError` | `src/bien_do_co_phieu/lop_co_so.py` | Báo lỗi cấu hình, dữ liệu hoặc phân tích. |
 | `DataSource` | `src/bien_do_co_phieu/lop_co_so.py` | Quy định giao diện đọc dữ liệu cho các lớp con. |
 | `CleaningLog` | `src/bien_do_co_phieu/lop_co_so.py` | Ghi số dòng qua từng bước và bốn bộ đếm chất lượng. |
-| `ZipPriceSource` | `src/bien_do_co_phieu/nap.py` | Đọc các CSV trong ZIP giá và lọc theo thời gian. |
-| `CatalogCsvSource` | `src/bien_do_co_phieu/nap.py` | Đọc danh mục Mendeley và chuẩn hóa tên cột. |
-| `PaginatedApiSource` | `src/bien_do_co_phieu/nap.py` | Kiểm tra phân trang và ghép các trang JSON thành một bảng. |
+| `ZipPriceSource` | `src/bien_do_co_phieu/doc_nguon.py` | Đọc các CSV trong ZIP giá và lọc theo thời gian. |
+| `CatalogCsvSource` | `src/bien_do_co_phieu/doc_nguon.py` | Đọc danh mục Mendeley và chuẩn hóa tên cột. |
+| `PaginatedApiSource` | `src/bien_do_co_phieu/doc_nguon.py` | Kiểm tra phân trang và ghép các trang JSON thành một bảng. |
 | `DataLoader` | `src/bien_do_co_phieu/nap.py` | Điều phối ba bộ đọc và đối chiếu API với CSV. |
-| `CatalogRules` | `src/bien_do_co_phieu/lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
+| `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
-| `RangeAnalyzer` | `src/bien_do_co_phieu/phan_tich.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich.py` | Thực hiện hồi quy và phân loại bổ sung. |
+| `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
+| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy và phân loại bổ sung. |
 | `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ năm biểu đồ từ kết quả phân tích. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `DriveSnapshot` | `src/bien_do_co_phieu/nap.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
 | `DownloadForm` | `src/bien_do_co_phieu/nap.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
-| `ReportChecks` | `src/bien_do_co_phieu/phan_tich.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/bang theo cấu hình YAML. |
+| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/bang theo cấu hình YAML. |
 
 ## Quyet dinh lam sach du lieu
 
@@ -146,6 +146,8 @@ Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị
 - **Cách tính (B4).** Gộp các phiên cho chênh lệch −0,7044 điểm phần trăm vì mã có nhiều phiên đóng góp nhiều quan sát hơn. Nếu tính theo mã và yêu cầu ít nhất 60 phiên, kết quả là −2,7658.
 - **Thành phần mẫu (B9, báo cáo §8–9).** Bỏ lần lượt từng mã, 25/25 lần chênh lệch vẫn âm. Bỏ cùng lúc sáu mã ít phiên đã chọn sau khi xem dữ liệu, chênh lệch theo mã chỉ còn −0,0161 điểm phần trăm. Đây là phép thử độ nhạy, không phải quy tắc loại dữ liệu.
 - **Thời gian (B8).** Chênh lệch âm trong năm quý đầu rồi chuyển sang +2,2139 điểm phần trăm trong quý IV/2022. Mẫu cố định gồm 24 mã có mặt đủ sáu quý vẫn cho cùng diễn biến về dấu. Xem `ket_qua/bang/du_cac_quy.csv`.
+
+Xem đường chênh lệch đổi dấu trong [slide, trang 9](tai_lieu/SLIDE.pdf). Sau khi chạy pipeline, hình PNG tương ứng có tại `ket_qua/hinh/h4_theo_quy.png`.
 
 **Giới hạn.** Hai danh mục khác thời điểm được dùng để phân nhóm hồi cứu. Mẫu gồm các mã khớp sàn và đủ nhãn. Kết quả mô tả dao động giá trong phiên, chưa giải thích nguyên nhân đảo chiều hoặc cho biết mức sinh lời. Hồi quy và phân loại nằm ở phụ lục A, bảng B10–B11 và hình H5.
 

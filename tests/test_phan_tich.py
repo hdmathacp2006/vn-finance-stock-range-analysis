@@ -11,8 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.bien_do_co_phieu.bieu_do import ve_bieu_do
 from src.bien_do_co_phieu.cau_hinh import load_config
-from src.bien_do_co_phieu.lop_co_so import ProjectError
+from src.bien_do_co_phieu.lop_co_so import (
+    ProjectError,
+    order_markets,
+    read_json_mapping,
+    write_json_mapping,
+)
 from src.bien_do_co_phieu.phan_tich import (
+    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
     tong_hop,
@@ -187,3 +193,132 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
         ReportChecks.compare_catalogs(data.drop(columns="subgroup"))
     with pytest.raises(ProjectError):
         ReportChecks.compare_catalogs(data.assign(subgroup="unknown"))
+
+
+def load_sample() -> pd.DataFrame:
+    """Read the clean fixture for descriptive and model checks."""
+    return pd.read_csv(Path("tests/du_lieu_mau/phien_sach_mau.csv"))
+
+
+def test_quarterly_summary_va_leave_one_out() -> None:
+    df = load_sample()
+    analyzer = RangeAnalyzer.from_config_path()
+    assert analyzer == RangeAnalyzer(load_config())
+    assert "markets=" in repr(analyzer)
+
+    qtr = analyzer.quarterly_summary(df)
+    u_q3 = qtr[
+        (qtr["market"] == "UPCOM") & (qtr["quarter"] == "2021Q3")
+    ].iloc[0]
+    assert u_q3["chenh_dpt"] == pytest.approx(-4.0)
+    u_q4 = qtr[
+        (qtr["market"] == "UPCOM") & (qtr["quarter"] == "2021Q4")
+    ].iloc[0]
+    assert u_q4["chenh_dpt"] == pytest.approx(-5.0)
+
+    loo = analyzer.leave_one_out(df)
+    assert (loo["market"] == "UPCOM").all()
+    assert loo["giu_nguyen_dau"].all()
+    aas_row = loo[loo["ticker"] == "AAS"].iloc[0]
+    assert aas_row["chenh_moi_dpt"] == pytest.approx(-2.5)
+    assert aas_row["thay_doi_dpt"] == pytest.approx(1.0)
+
+
+def test_quarterly_summary_ngay_sai_dinh_dang() -> None:
+    df = load_sample()
+    df.loc[0, "date"] = "not-a-date"
+    analyzer = RangeAnalyzer.from_config_path()
+    with pytest.raises(ProjectError, match="date"):
+        analyzer.quarterly_summary(df)
+
+
+def test_leave_one_out_nhom_mot_ma() -> None:
+    df = load_sample()
+    one_each = df[df["ticker"].isin(["ABB", "AAS"])].copy()
+    analyzer = RangeAnalyzer.from_config_path()
+    loo = analyzer.leave_one_out(one_each, market="UPCOM")
+    assert len(loo) == 2
+    assert loo["chenh_moi_dpt"].isna().all()
+    assert not loo["giu_nguyen_dau"].any()
+
+
+def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
+    cfg = load_config()
+    cfg["phan_tich"]["nhan_thi_truong"].pop("UPCOM")
+    bad_cfg = tmp_path / "bad_labels.yaml"
+    bad_cfg.write_text(
+        yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8"
+    )
+    with pytest.raises(ProjectError, match="nhan_thi_truong"):
+        load_config(bad_cfg)
+
+    cfg_dup = load_config()
+    cfg_dup["phan_tich"]["nguong_phien"] = [20, 20]
+    dup_path = tmp_path / "dup_cutoffs.yaml"
+    dup_path.write_text(
+        yaml.safe_dump(cfg_dup, allow_unicode=True), encoding="utf-8"
+    )
+    with pytest.raises(ProjectError, match="nguong_phien"):
+        load_config(dup_path)
+
+    cfg_alpha = load_config()
+    cfg_alpha["phan_tich"]["ridge_alpha"] = 0
+    alpha_path = tmp_path / "bad_alpha.yaml"
+    alpha_path.write_text(
+        yaml.safe_dump(cfg_alpha, allow_unicode=True), encoding="utf-8"
+    )
+    with pytest.raises(ProjectError, match="ridge_alpha"):
+        load_config(alpha_path)
+
+    assert order_markets(["UPCOM", "HOSE", "EXTRA"], ["HOSE", "HNX"]) == [
+        "HOSE",
+        "EXTRA",
+        "UPCOM",
+    ]
+    json_path = tmp_path / "sub" / "meta.json"
+    assert read_json_mapping(json_path) == {}
+    write_json_mapping(json_path, {"ok": 1})
+    assert read_json_mapping(json_path) == {"ok": 1}
+
+
+def test_explanatory_modeler_hoi_quy_va_phan_loai() -> None:
+    df = load_sample()
+    analyzer = RangeAnalyzer.from_config_path()
+    modeler = ExplanatoryModeler(analyzer)
+    assert modeler.ridge_alpha > 0.0
+    assert "ridge_alpha=" in repr(modeler)
+
+    reg1 = modeler.controlled_gap_regression(df)
+    reg2 = modeler.controlled_gap_regression(df)
+    pd.testing.assert_frame_equal(reg1, reg2)
+    assert set(reg1["market"]) == {"HOSE", "HNX", "UPCOM"}
+    for col in (
+        "chenh_ols_khong_kiem_soat_dpt",
+        "chenh_ols_co_kiem_soat_dpt",
+        "chenh_ridge_co_kiem_soat_dpt",
+        "tuong_quan_gia_bien_do",
+    ):
+        assert reg1[col].notna().all()
+
+    cls1 = modeler.classify_group_behavior(df)
+    cls2 = modeler.classify_group_behavior(df)
+    pd.testing.assert_frame_equal(cls1, cls2)
+    assert list(cls1["mo_hinh"]) == ["LogisticRegression"]
+    assert 0.0 <= float(cls1.iloc[0]["roc_auc_tb"]) <= 1.0
+
+    summary = modeler.summary_metrics(df, "UPCOM")
+    assert set(summary) == {
+        "ols_khong_kiem_soat_san_lon_nhat_dpt",
+        "ols_co_kiem_soat_san_lon_nhat_dpt",
+        "ridge_co_kiem_soat_san_lon_nhat_dpt",
+        "ml_logistic_roc_auc",
+    }
+
+    minimal = df.drop(columns=["volume", "close", "open"])
+    reg_min = modeler.controlled_gap_regression(minimal)
+    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
+    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
+
+    too_few = df[df["ticker"].isin(["ABB", "BVB", "AAS"])]
+    with pytest.raises(ProjectError, match="at least 2 tickers"):
+        modeler.classify_group_behavior(too_few)
