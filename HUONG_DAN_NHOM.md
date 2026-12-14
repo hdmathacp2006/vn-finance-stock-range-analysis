@@ -1,4 +1,4 @@
-# Bàn giao nhóm 21 · finance-v2
+# Bàn giao nhóm 21
 
 Xem [README](README.md) để chạy từ đầu và [kịch bản](tai_lieu/KICH_BAN_BAO_VE.md) để luyện vấn đáp.
 
@@ -23,4 +23,20 @@ Chạy `python chay.py --giai-doan tat-ca` từ gốc dự án sau khi cài ph�
 
 ## Trước khi bảo vệ
 
-Đối chiếu [bằng chứng chạy V2](tai_lieu/KIEM_CHUNG_V2.json), bảng phân công và lịch sử Git thật. Kiểm tra lại thuyết trình 10 phút với đủ bốn người, mỗi người tự làm bài sửa mã trong kịch bản và kiểm thử. Phần này phải thực hiện trực tiếp. Lịch sử hiện tại chưa chứng minh được đóng góp đều bốn tuần của từng thành viên.
+Đối chiếu [hai lượt chạy ngoại tuyến đã lưu](tai_lieu/KIEM_CHUNG_NOP.json), bảng phân công và lịch sử Git thật. Kiểm tra lại thuyết trình 10 phút với đủ bốn người, mỗi người tự làm bài sửa mã trong kịch bản và kiểm thử. Phần này phải thực hiện trực tiếp. Lịch sử hiện tại chưa chứng minh được đóng góp đều bốn tuần của từng thành viên.
+
+## Đối chiếu trước khi trình bày
+
+| Slide | Báo cáo | Bằng chứng trong lần chạy |
+|---|---|---|
+| 2–3 | §1–2, §6 | B1, B3 và B7. AAV thuộc Chỉ một, ABB thuộc Cả hai. |
+| 4–6 | §3–4, §11 | Nhật ký, B5, B6 và ví dụ tính tay. |
+| 7–8 | §5, §7 | B2 và B4. Phân biệt −3,0953 theo mã với −0,7044 khi gộp phiên. |
+| 9–11 | §9–10 | B8 và `du_cac_quy.csv`. Quý cuối tăng lên +2,2139 điểm phần trăm ngay cả khi giữ cố định 24 mã. |
+| 12 | §8–9 | B9 bỏ từng mã. `bo_dong_thoi.csv` bỏ đồng thời sáu mã, còn −0,0161 điểm phần trăm theo mã. |
+
+Các tệp JSON kiểm chứng ghi lại từng lần chạy. [Bản V2](tai_lieu/KIEM_CHUNG_V2.json) ghi 62 ca tại commit `11a2cad`. [Bản kiểm tra nộp](tai_lieu/KIEM_CHUNG_NOP.json) ghi 70 ca. [Kiểm tra Drive](tai_lieu/KIEM_CHUNG_DRIVE.json) ghi riêng luồng nhận dữ liệu. Khi demo, đối chiếu tệp vừa sinh với bảng, không dùng thời gian cũ làm thời gian hiện tại.
+
+## Cách đọc bảng phân công
+
+Số commit theo `git shortlog -sn --no-merges HEAD`. Số liệu bao gồm các commit tích hợp mã, tài liệu V2, luồng Drive và kiểm tra theo đề có AI hỗ trợ trên tài khoản hdmathacp2006. MSSV, họ tên và vai trò theo trang bìa slide của nhóm.

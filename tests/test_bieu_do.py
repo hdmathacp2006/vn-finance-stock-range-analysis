@@ -479,7 +479,7 @@ def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(nguon_drive, "urlopen", unavailable)
     snapshot = nguon_drive.DriveSnapshot(load_config(), None)
     with pytest.raises(ProjectError, match="unavailable"):
-        snapshot._download("fixture")
+        snapshot.open_download("fixture")
 
 
 def test_auto_downloads_only_missing_input(tmp_path, monkeypatch):
@@ -502,7 +502,7 @@ def test_auto_stops_before_download_if_corrupt(tmp_path, monkeypatch):
     Path("data/external/vietnam.csv").unlink()
     path = Path("data/raw/Company_list.csv")
     path.write_bytes(b"x" * path.stat().st_size)
-    monkeypatch.setattr(DriveSnapshot, "_copy", lambda *a: pytest.fail("Drive was used"))
+    monkeypatch.setattr(DriveSnapshot, "copy_input", lambda *a: pytest.fail("Drive was used"))
     assert cli_main(["--giai-doan", "nap"]) == 1
     assert "SHA-256" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
 

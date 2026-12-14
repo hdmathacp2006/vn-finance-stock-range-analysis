@@ -1,30 +1,36 @@
-# So sanh bien do gia trong phien cua co phieu nganh tai chinh Viet Nam theo hai danh muc phan nganh (07/2021-12/2022)
+# Biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành
+
+**Chỉ 59 trong 147 mã** được cả hai danh mục xếp vào tài chính. Trên UPCoM, biên độ điển hình của nhóm này thấp hơn nhóm còn lại **3,10 điểm phần trăm** trong cả kỳ, nhưng cao hơn **2,21 điểm phần trăm** riêng quý IV/2022.
+
+[Báo cáo](tai_lieu/BAO_CAO.pdf) · [Slide](tai_lieu/SLIDE.pdf) · [Kịch bản bảo vệ](tai_lieu/KICH_BAN_BAO_VE.md) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Hướng dẫn nhóm](HUONG_DAN_NHOM.md)
 
 ## Cau hoi phan tich
 
-Tu thang 7/2021 den het thang 12/2022, trong mau co phieu Viet Nam co mat o ca hai danh muc va co cung nhan thi truong sau chuan hoa, bien do gia trong phien dien hinh cua nhom duoc ca hai danh muc xep vao tai chinh chenh bao nhieu diem phan tram so voi nhom chi duoc mot danh muc xep vao tai chinh, va chenh lech tuyet doi lon nhat o HOSE, HNX hay UPCoM?
+Từ tháng 7/2021 đến hết tháng 12/2022, trong mẫu cổ phiếu Việt Nam có mặt ở cả hai danh mục và có cùng nhãn thị trường sau chuẩn hóa, biên độ giá trong phiên điển hình của nhóm được cả hai danh mục xếp vào tài chính chênh bao nhiêu điểm phần trăm so với nhóm chỉ được một danh mục xếp vào tài chính, và chênh lệch tuyệt đối lớn nhất ở HOSE, HNX hay UPCoM?
+
+Cả 147 mã đều xuất hiện trong hai danh mục. Ví dụ, Hugging Face xếp AAV vào Finance, còn Mendeley ghi “Bán buôn hàng tiêu dùng”. AAV thuộc nhóm **Chỉ một** (88 mã). Với ABB, nhãn “Trung gian tín dụng và các hoạt động liên quan” của Mendeley và Finance của Hugging Face cùng thỏa quy tắc tài chính. ABB thuộc nhóm **Cả hai** (59 mã).
 
 ## Nguon du lieu
 
-Chuong trinh ket hop ba nguon du lieu doc lap va doi chieu cheo theo khoa `ticker`:
+| Nguồn | Quy mô gốc | Vai trò | Giấy phép theo nguồn |
+|---|---|---|---|
+| Kaggle v2 | 3.821.415 dòng, 7 cột trong 1.612 CSV | Giá và khối lượng từng mã theo ngày | Apache 2.0 |
+| Mendeley v1 | 3.161 dòng, 5 cột | Mã, sàn và nhãn ngành tháng 4/2021 | CC BY 4.0 |
+| Hugging Face | 1.322 dòng, 4 cột trong 14 trang JSON | Nhãn ngành và sàn tháng 9/2025 | CC0 1.0 |
 
-1. **Du lieu gia OHLCV theo ngay (Kaggle):** `data/raw/vietnam-stock-market-ohlc-price-data.zip` (chua cac tep CSV theo tung ma trong `OHLC_data_all_time/`).
-2. **Danh muc co phieu lich su (Mendeley):** `data/raw/Company_list.csv` (ma co phieu, ten cong ty, nganh theo chuan lich su, san giao dich).
-3. **Danh muc phan nganh REST API (Hugging Face):** `data/raw/hf_pages/page-0000.json` den `page-1300.json` (du lieu phan trang gom 100 dong/trang, doi chieu khop tung o voi `data/external/vietnam.csv`).
-
-Giay phep theo cong bo cua tung nguon: Kaggle v2 Apache 2.0, Mendeley CC BY 4.0 va Hugging Face CC0 1.0. Xem chi tiet duong dan tai va ma bam SHA-256 trong [hướng dẫn lấy dữ liệu][manifest].
+Hai danh mục ghép với giá theo mã (`ticker` và `Code`). Nhóm đối chiếu các trang API với `data/external/vietnam.csv`. Bản CSV này kiểm tra nội dung cùng nguồn. Xem [đường dẫn và SHA-256][manifest].
 
 ## Cach chay
 
 ```powershell
-# 1. Tao va kich hoat moi truong ao
+# 1. Tạo và kích hoạt môi trường ảo
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 2. Cai dat phu thuoc da ghim phien ban
+# 2. Cài các phiên bản đã ghim
 python -m pip install -r requirements.txt
 
-# 3. Chay toan bo kiem thu don vi va ca bien (offline, khong can data/)
+# 3. Chạy kiểm thử ngoại tuyến, không cần data/
 python -m pytest -q
 
 ```
@@ -54,76 +60,49 @@ Khi cần Drive, `drive.thu_muc: null` dùng ID tệp của [bản sao dữ li�
 `phan_tich.dinh_dang_ngay` mô tả ngày trong tệp giá nguồn. Bảng sạch xuất ngày
 dưới dạng ISO để các bước phân tích và vẽ cùng đọc được khi đổi định dạng nguồn.
 
-Co the chay tung giai doan rieng le qua `--giai-doan` voi cac gia tri `nap`, `lam-sach`, `phan-tich`, `bieu-do`, hoac `tat-ca`.
+Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`. Các bước sau cần đầu ra hợp lệ của bước trước.
 
 ## Cau truc thu muc
 
 ```text
 vn-finance-stock-range-analysis/
-|-- README.md
-|-- PHAN_CONG.md
-|-- DUONG_DAN_KHO.txt
-|-- requirements.txt
-|-- cau_hinh.yaml
-|-- chay.py
-|-- .gitignore
+|-- chay.py, cau_hinh.yaml, requirements.txt
+|-- README.md, PHAN_CONG.md, HUONG_DAN_NHOM.md, DUONG_DAN_KHO.txt
 |-- data/
-|   |-- raw/                  # Du lieu goc, chi doc
-|   |-- external/             # Bang doi chieu API vietnam.csv
-|   |-- interim/              # Du lieu trung gian sinh ra tu ma
-|   `-- processed/            # Du lieu sach phien_sach.csv
-|-- notebooks/
-|   `-- 1.0-khao-sat-ban-dau.ipynb
-|-- src/
-|   `-- bien_do_co_phieu/
-|       |-- __init__.py       # Xuat du 6 ham giao dien cong khai
-|       |-- cau_hinh.py       # Doc va kiem tra cau_hinh.yaml
-|       |-- lop_co_so.py      # Lop truu tuong, ngoai le, kiem toan, helper chung
-|       |-- nap.py            # Cac lop doc ZIP, CSV, REST API
-|       |-- nguon_drive.py    # Chọn nguồn local hoặc Drive theo cấu hình
-|       |-- dau_van_tay.py    # SHA-256 của tệp và cấu hình
-|       |-- doi_chieu.py      # Đối chiếu số liệu báo cáo
-|       |-- bo_tro_lam_sach.py # Hàm hỗ trợ làm sạch
-|       |-- lam_sach.py       # Lam sach va hop nhat 3 nguon
-|       |-- phan_tich.py      # Thong ke mo ta hai cap, do nhay, theo quy, LOO
-|       |-- phan_tich_hoc_may.py # Hoi quy OLS/Ridge kiem soat nhieu va phan loai ML
-|       |-- bieu_do.py        # Ve 5 bieu do PNG do phan giai >= 150 dpi
-|       `-- bo_tro_chay.py    # Ham bo tro CLI, xuat CSV va tom_tat.json
-|-- tests/
-|   |-- conftest.py
-|   |-- du_lieu_mau/
-|   |-- test_nap.py
-|   |-- test_lam_sach.py
-|   |-- test_phan_tich.py
-|   `-- test_bieu_do.py
+|   |-- raw/             # ZIP giá, Company_list.csv và hf_pages/
+|   |-- external/        # vietnam.csv dùng để đối chiếu
+|   |-- interim/         # Dữ liệu trung gian và thông tin kiểm tra
+|   `-- processed/       # phien_sach.csv
+|-- notebooks/           # 1.0-khao-sat-ban-dau.ipynb
+|-- src/bien_do_co_phieu/
+|-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- hinh/                 # Cac bieu do PNG (h1..h5)
-|   |-- bang/                 # Cac bang thong ke CSV (b1..b11)
-|   |-- tom_tat.json          # Tep tong hop ket qua chay
-|   `-- nhat_ky.log           # Nhat ky chay tung giai doan
-`-- tai_lieu/
-    |-- BAO_CAO.pdf
-    |-- SLIDE.pdf
-    `-- tu_dien_du_lieu.md
+|   |-- bang/            # 11 bảng B1 đến B11
+|   |-- hinh/            # 5 biểu đồ H1 đến H5
+|   |-- doi_chieu/       # 5 bảng kiểm tra bổ sung
+|   `-- tom_tat.json, nhat_ky.log
+`-- tai_lieu/            # Báo cáo, slide, kịch bản, từ điển và bằng chứng
 ```
+
+ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Bản clone GitHub không kèm dữ liệu gốc.
 
 ## Danh sach lop
 
-| Ten lop | Tep chua | Trach nhiem |
+| Tên lớp | Tệp | Trách nhiệm |
 |---|---|---|
-| `ProjectError` | `src/bien_do_co_phieu/lop_co_so.py` | Ngoai le rieng cua du an cho loi cau hinh, du lieu va phan tich. |
-| `DataSource` | `src/bien_do_co_phieu/lop_co_so.py` | Lop truu tuong dinh nghia giao dien doc du lieu tho `read`. |
-| `CleaningLog` | `src/bien_do_co_phieu/lop_co_so.py` | Ghi nhan so dong qua tung moc va 4 bo dem khuyet tat. |
-| `ZipPriceSource` | `src/bien_do_co_phieu/nap.py` | Doc cac tep CSV gia OHLCV trong kho ZIP va loc khung ngay. |
-| `CatalogCsvSource` | `src/bien_do_co_phieu/nap.py` | Doc va chuan hoa ten cot cho danh muc lich su Mendeley CSV. |
-| `PaginatedApiSource` | `src/bien_do_co_phieu/nap.py` | Kiem tra va tai tao bang danh muc tu cac trang JSON REST API. |
-| `DataLoader` | `src/bien_do_co_phieu/nap.py` | Dieu phoi 3 nguon doc du lieu va doi chieu API voi `vietnam.csv`. |
-| `CatalogRules` | `src/bien_do_co_phieu/lam_sach.py` | Kiem tra dieu kien cung san, du phan nganh va gan nhan `ca_hai`/`chi_mot`. |
-| `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Dieu phoi quy trinh lam sach, chuan hoa, ghep bang va tinh `range_pct`. |
-| `RangeAnalyzer` | `src/bien_do_co_phieu/phan_tich.py` | Tinh thong ke mo ta hai cap, do nhay, theo quy va bo tung ma (LOO). |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Chay sklearn Pipeline hoi quy OLS/Ridge kiem soat nhieu va phan loai LogisticRegression. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Tao va xuat cac bieu do PNG do phan giai >= 150 dpi tu ket qua phan tich. |
-| `PipelineRunner` | `chay.py` | Dieu phoi 4 giai doan chay CLI, ghi log va xuat `tom_tat.json`. |
+| `ProjectError` | `src/bien_do_co_phieu/lop_co_so.py` | Báo lỗi cấu hình, dữ liệu hoặc phân tích. |
+| `DataSource` | `src/bien_do_co_phieu/lop_co_so.py` | Quy định giao diện đọc dữ liệu cho các lớp con. |
+| `CleaningLog` | `src/bien_do_co_phieu/lop_co_so.py` | Ghi số dòng qua từng bước và bốn bộ đếm chất lượng. |
+| `ZipPriceSource` | `src/bien_do_co_phieu/nap.py` | Đọc các CSV trong ZIP giá và lọc theo thời gian. |
+| `CatalogCsvSource` | `src/bien_do_co_phieu/nap.py` | Đọc danh mục Mendeley và chuẩn hóa tên cột. |
+| `PaginatedApiSource` | `src/bien_do_co_phieu/nap.py` | Kiểm tra phân trang và ghép các trang JSON thành một bảng. |
+| `DataLoader` | `src/bien_do_co_phieu/nap.py` | Điều phối ba bộ đọc và đối chiếu API với CSV. |
+| `CatalogRules` | `src/bien_do_co_phieu/lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
+| `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
+| `RangeAnalyzer` | `src/bien_do_co_phieu/phan_tich.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
+| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy và phân loại bổ sung. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ năm biểu đồ từ kết quả phân tích. |
+| `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `DriveSnapshot` | `src/bien_do_co_phieu/nguon_drive.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
 | `_DownloadForm` | `src/bien_do_co_phieu/nguon_drive.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/doi_chieu theo cấu hình YAML. |
@@ -141,25 +120,24 @@ Hai phép ghép trái theo `ticker` dùng `validate="many_to_one"`, giữ nguyê
 
 ## Ket qua chinh
 
-Sau khi dat du lieu gia tho tu Kaggle vao `data/raw/` va chay `python chay.py --giai-doan tat-ca`, toan bo ket qua dinh luong duoc xuat tu dong vao `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b11.csv` va 5 bieu do trong `ket_qua/hinh/`:
+Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị của từng mã rồi lấy trung vị giữa các mã cùng nhóm và sàn. Mỗi mã đóng góp một giá trị. Bảng B1 và B2 dùng 52.075 cặp mã và ngày. Chênh lệch bằng **Cả hai trừ Chỉ một**, tính trước khi làm tròn.
 
-- **Mo ta hai cap (`52.075` phien sach, `147` ma):** Chenh lech trung vi theo san (`ca_hai - chi_mot`): **UPCoM `-3,0953` dpt** (`3,6342%` so voi `6,7294%`, chenh tuyet doi lon nhat `3,0953` dpt), **HOSE `-0,8672` dpt** (`3,3868%` so voi `4,2540%`), **HNX `-0,1222` dpt** (`4,9288%` so voi `5,0510%`).
-- **Do nhay theo quy & bo tung ma (`b8`, `b9`):** Tai UPCoM, chenh lech am keo dai tu `2021Q3` den `2022Q3` (`-1,6496`; `-3,5253`; `-2,3866`; `-0,1363`; `-1,3014` dpt) va doi dau sang `+2,2139` dpt o `2022Q4`. Khi bo lan luot tung ma trong `25` ma UPCoM, ca `25/25` lan deu giu dau am (`-3,4247` den `-2,7658` dpt).
-- **Hoi quy kiem soat nhieu & Phan loai ML (`b10`, `b11`, `h5`):** Tai UPCoM, uoc luong chenh lech giam tu `-2,3909` dpt (OLS chua kiem soat) xuong `-1,0755` dpt (OLS co kiem soat `log_so_phien`, `log_volume`, `log_close`) va `-0,8177` dpt voi Ridge (`alpha = 1,0`; `R2 CV = 0,3651` so voi OLS `0,3436`), trong do `log_close` tuong quan am voi bien do (`r = -0,6492`). Mo hinh `LogisticRegression` (Stratified 5-Fold tren `147` ma) dat `ROC-AUC = 0,6399` (`balanced_accuracy = 0,5698`).
+| Sàn | Cả hai | Chỉ một | Chênh lệch (điểm phần trăm) |
+|---|---:|---:|---:|
+| HNX | 4,9288% | 5,0510% | −0,1222 |
+| HOSE | 3,3868% | 4,2540% | −0,8672 |
+| **UPCoM** | **3,6342%** | **6,7294%** | **−3,0953** |
 
-### Diễn giải và giới hạn
+**Điều gì làm kết quả UPCoM thay đổi?**
 
-- Kết quả toàn kỳ ở UPCoM nhạy với đơn vị tính. Khi gộp trực tiếp theo phiên, chênh lệch chỉ còn −0,7044 điểm phần trăm. Cách tính theo mã cho mỗi mã trọng số ngang nhau.
-- So sánh theo quý cho thấy dấu chênh lệch có thể đổi theo thời gian. Bỏ từng mã giúp đánh giá ảnh hưởng của từng mã trong mẫu, còn khác biệt thành phần của cả nhóm vẫn có thể ảnh hưởng kết quả.
-- Danh mục Mendeley công bố tháng 4/2021 và bản Hugging Face được chốt tháng 9/2025. Đây là so sánh theo hai bản danh mục trên mẫu phiên 2021–2022. Kết quả giới hạn ở các mã khớp hai danh mục, cùng nhãn sàn và đủ thông tin ngành.
-- Biên độ trong phiên đo (cao nhất − thấp nhất) / mở cửa. Số liệu mô tả và hồi quy bổ sung cho thấy mối liên hệ trong mẫu. Nhóm chưa kiểm chứng quan hệ nhân quả hay hiệu quả của một chiến lược giao dịch.
+- **Cách tính (B4).** Gộp các phiên cho chênh lệch −0,7044 điểm phần trăm vì mã có nhiều phiên đóng góp nhiều quan sát hơn. Nếu tính theo mã và yêu cầu ít nhất 60 phiên, kết quả là −2,7658.
+- **Thành phần mẫu (B9, báo cáo §8–9).** Bỏ lần lượt từng mã, 25/25 lần chênh lệch vẫn âm. Bỏ cùng lúc sáu mã ít phiên đã chọn sau khi xem dữ liệu, chênh lệch theo mã chỉ còn −0,0161 điểm phần trăm. Đây là phép thử độ nhạy, không phải quy tắc loại dữ liệu.
+- **Thời gian (B8).** Chênh lệch âm trong năm quý đầu rồi chuyển sang +2,2139 điểm phần trăm trong quý IV/2022. Mẫu cố định gồm 24 mã có mặt đủ sáu quý vẫn cho cùng diễn biến về dấu. Xem `ket_qua/doi_chieu/du_cac_quy.csv`.
 
-*(Con so chi tiet cua lan chay chinh thuc duoc ghi day du trong `ket_qua/tom_tat.json`.)*
+**Giới hạn.** Hai danh mục khác thời điểm được dùng để phân nhóm hồi cứu. Mẫu gồm các mã khớp sàn và đủ nhãn. Kết quả mô tả dao động giá trong phiên, chưa giải thích nguyên nhân đảo chiều hoặc cho biết mức sinh lời. Hồi quy và phân loại nằm ở phụ lục A, bảng B10–B11 và hình H5.
 
 ## Moi truong
 
-- **He dieu hanh:** Windows 11
-- **Phien ban Python:** Python 3.12.5
-- **Thu vien chinh:** `numpy`, `pandas`, `matplotlib`, `scikit-learn`, `PyYAML`, `pytest` (ghim phien ban trong `requirements.txt`)
+Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
 
 [manifest]: tai_lieu/NGUON_VA_SHA256.md

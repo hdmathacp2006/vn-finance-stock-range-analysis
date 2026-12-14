@@ -29,7 +29,16 @@ class ReportChecks:
             raise ProjectError("Invalid report output folder")
 
     @staticmethod
-    def _gap(groups: pd.Series) -> float:
+    def group_gap(groups: pd.Series) -> float:
+        """Subtract the single-source value from the dual-source value.
+
+        Tham so:
+            groups: Values indexed by source group.
+        Tra ve:
+            Difference, or NaN if a group is missing.
+        Ngoai le:
+            None.
+        """
         return groups.get("ca_hai", float("nan")) - groups.get("chi_mot", float("nan"))
 
     def write(self, clean: pd.DataFrame, industries: dict) -> None:
@@ -89,8 +98,8 @@ class ReportChecks:
             [
                 {
                     "bo_ma": int(per_stock["excluded"].sum()),
-                    "chenh_theo_ma": self._gap(by_stock),
-                    "chenh_gop_phien": self._gap(by_session),
+                    "chenh_theo_ma": self.group_gap(by_stock),
+                    "chenh_gop_phien": self.group_gap(by_session),
                 }
             ]
         ).to_csv(self.folder / "bo_dong_thoi.csv", index=False)

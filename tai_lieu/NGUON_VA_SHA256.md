@@ -1,9 +1,11 @@
 # Tệp đầu vào và SHA-256
 
-Tải ZIP giá v2 từ URL sau (hoặc link Google Drive dự phòng của nhóm), giữ nguyên ZIP và đặt vào `data/raw/vietnam-stock-market-ohlc-price-data.zip`:
+Để chạy ngoại tuyến, tải [bộ 17 tệp của nhóm](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) và đặt hai thư mục `raw` và `external` trong `data/`. Đối chiếu đường dẫn, dung lượng và mã băm ở bảng dưới. Nếu dùng chế độ tự động, chương trình đọc ID của từng tệp trong [cấu hình](../cau_hinh.yaml).
+
+Nếu chỉ cần tệp giá, tải ZIP giá v2 từ URL sau (hoặc link Google Drive dự phòng của nhóm), giữ nguyên ZIP và đặt vào `data/raw/vietnam-stock-market-ohlc-price-data.zip`:
 
 - Kaggle v2: https://www.kaggle.com/api/v1/datasets/download/vuthinh/vietnam-stock-market-ohlc-price-data?datasetVersionNumber=2
-- Google Drive dự phòng: https://drive.google.com/drive/folders/1cQKXevgomRkSP_GCGt_QhMYojMR4dnr0
+- Google Drive dự phòng cho ZIP giá: https://drive.google.com/drive/folders/1cQKXevgomRkSP_GCGt_QhMYojMR4dnr0
 
 Danh mục Mendeley: https://data.mendeley.com/datasets/44dcrr4xj9/1
 REST: https://huggingface.co/docs/dataset-viewer/en/rows

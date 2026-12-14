@@ -47,7 +47,7 @@ Chỉ giữ cổ phiếu có mặt ở cả hai danh mục, có cùng sàn hợp
 range_pct = (high - low) / open * 100
 ```
 
-Ví dụ minh họa: nếu `open = 10000`, `high = 11000` và `low = 9000` thì `range_pct = 20` (%). Đây là biên độ dao động trong phiên, không phải tỷ suất sinh lời. Chênh lệch giữa hai biên độ được biểu diễn bằng điểm phần trăm. Công thức không phụ thuộc thang giá khi các giá có cùng đơn vị.
+Ví dụ minh họa: mã AAV ngày 01/07/2021 có `open = 13297`, `high = 13381` và `low = 13044` nên `range_pct ≈ 2,5344` (%). Đây là biên độ dao động trong phiên, không phải tỷ suất sinh lời. Chênh lệch giữa hai biên độ được biểu diễn bằng điểm phần trăm. Công thức không phụ thuộc thang giá khi các giá có cùng đơn vị.
 
 ## 5. Lược đồ dữ liệu đầu vào
 
@@ -111,3 +111,32 @@ khác để trống ở mỗi dòng và được tách theo `nguon` trước khi
 | | `thieu_mendeley`, `thieu_api` | Boolean. Ít nhất một giá trị là đúng. |
 | `b6_phien_bi_loai.csv` | `ticker`, `date` | Khóa phiên đang được xét sau ghép. |
 | | `ly_do` | Nhãn bước loại phiên. Dùng để phân biệt lỗi giá hoặc khối lượng, không thuộc tài chính và không đạt điều kiện lọc cổ phiếu. |
+
+## 7. Bảng kết quả trong `ket_qua/bang/`
+
+Các cột `market`, `group`, `subgroup` và `ticker` dùng quy ước ở mục 2–3. `nhan_san` là tên sàn hiển thị (HNX, HOSE, UPCoM). Số đếm là số nguyên không âm. Các mức biên độ là số thực không âm, đơn vị %. Chênh lệch tính bằng điểm phần trăm, có thể âm, bằng 0 hoặc dương. Khi thiếu nhóm so sánh, ô chênh lệch trống không đồng nghĩa với 0.
+
+| Bảng | Cột | Cách đọc |
+|---|---|---|
+| B1, B3, B7 | `so_ma` (B1, B3), `so_phien` | Số mã phân biệt và số cặp mã, ngày trong phạm vi của dòng. B7 có một dòng mỗi mã. |
+| B1, B3, B7 | `median_pct` | Trung vị qua các phiên của mã ở B7. B1 và B3 lấy trung vị giữa các mã theo nhóm và nhóm con. |
+| B1, B3 | `q1_pct`, `q3_pct` | Phân vị 25% và 75% của các trung vị theo mã. |
+| B2, B4, B8 | `ca_hai`, `chi_mot`, `chenh_dpt` | Hai mức biên độ và hiệu Cả hai trừ Chỉ một. Hiệu tính trước khi làm tròn. |
+| B4 | `kich_ban`, `nguong_phien` | `theo_ma` dùng hai cấp, `gop_phien` gộp trực tiếp, `nguong_phien` lọc số phiên tối thiểu mỗi mã trước khi tính hai cấp. Ngưỡng 0 nghĩa là không thêm điều kiện. |
+| B8 | `quarter`, `so_ma_ca_hai`, `so_ma_chi_mot` | Quý dạng YYYYQ1 đến YYYYQ4 và số mã có phiên hợp lệ của từng nhóm trong quý. |
+| B9 | `ticker`, `group`, `median_ma_pct`, `so_phien` | Mã bị bỏ trong lần thử, nhóm, trung vị biên độ và số phiên ban đầu của mã. |
+| B9 | `chenh_goc_dpt`, `chenh_moi_dpt`, `thay_doi_dpt`, `giu_nguyen_dau` | Chênh lệch gốc, chênh lệch sau khi bỏ mã, hiệu mới trừ gốc và cờ đúng/sai cho biết dấu có giữ nguyên. |
+| B10 | `chenh_trung_vi_dpt`, `chenh_ols_khong_kiem_soat_dpt`, `chenh_ols_co_kiem_soat_dpt`, `chenh_ridge_co_kiem_soat_dpt` | Hiệu trung vị và ba ước lượng hồi quy theo sàn. Các hệ số mô hình không phải hiệu trung vị. |
+| B10 | `r2_cv_ols`, `r2_cv_ridge`, `tuong_quan_gia_bien_do` | R² trung bình kiểm tra chéo (tối đa 1, có thể âm) và tương quan Pearson giữa log(1 + trung vị giá đóng cửa) và trung vị biên độ (từ −1 đến 1). Các chỉ số tính trên mẫu gộp. |
+| B10, B11 | `so_ma`, `bien_kiem_soat` (B10), `dac_trung_su_dung` (B11) | Số mã trong phạm vi của dòng và chuỗi tên biến được chọn. |
+| B11 | `mo_hinh`, `so_fold`, `roc_auc_tb`, `balanced_accuracy_tb` | Tên mô hình, số phần chia kiểm tra chéo (ít nhất 2), diện tích dưới đường ROC và độ chính xác cân bằng trung bình, mỗi chỉ số từ 0 đến 1. |
+
+## 8. Năm bảng trong `ket_qua/doi_chieu/`
+
+| Tệp | Ý nghĩa các trường |
+|---|---|
+| `phan_nhom_theo_nhan_mendeley.csv` | `so_ma` đếm mã theo nhóm con `subgroup` và nhãn ngành gốc đã chuẩn hóa `industry`. |
+| `doi_chieu_theo_ma.csv` | Mỗi `ticker` có nhóm `group`, số phiên `sessions`, trung vị giá đóng cửa `median_close` theo thang nguồn, trung vị biên độ `median_pct` và cờ đúng/sai `excluded` đánh dấu mã bỏ trong phép thử sáu mã. |
+| `bo_dong_thoi.csv` | `bo_ma` là số mã bỏ cùng lúc. `chenh_theo_ma` và `chenh_gop_phien` là hiệu sau khi bỏ theo hai cách tính, đơn vị điểm phần trăm. |
+| `du_cac_quy.csv` | Mỗi quý `quarter` và nhóm `group` có số mã `tickers` và trung vị hai cấp `median_pct` trên tập mã có phiên hợp lệ ở tất cả các quý. |
+| `upcom_2022q4_theo_ma.csv` | Với mỗi `quarter`, `group`, `ticker`, bảng ghi trung vị biên độ `median_pct` và số phiên có biên độ bằng 0 `zero_sessions` trong tổng số `sessions`. Trung vị bằng 0 chưa đủ để kết luận mọi phiên đều bằng 0. |

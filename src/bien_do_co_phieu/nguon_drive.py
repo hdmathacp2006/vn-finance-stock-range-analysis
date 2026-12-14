@@ -7,7 +7,7 @@ import shutil
 from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
 from urllib.request import urlopen
-from http.client import HTTPException
+from http.client import HTTPException, HTTPResponse
 
 import pandas as pd
 from .nap import DataLoader
@@ -103,7 +103,16 @@ class DriveSnapshot:
             if ".." in path.parts or path.parts[1] not in ("raw", "external"):
                 raise ProjectError(f"Drive: invalid path {path}")
 
-    def _download(self, file_id: str):
+    def open_download(self, file_id: str) -> HTTPResponse:
+        """Open a Drive file for streaming.
+
+        Tham so:
+            file_id: Google Drive file identifier.
+        Tra ve:
+            HTTP response to be closed by the caller.
+        Ngoai le:
+            ProjectError: Drive confirmation failed.
+        """
         params = {"id": file_id, "export": "download"}
         response = urlopen(DOWNLOAD + "?" + urlencode(params), timeout=self.timeout)
         if response.headers.get_content_type() != "text/html":
@@ -118,12 +127,23 @@ class DriveSnapshot:
         params.update(form.fields)
         return urlopen(DOWNLOAD + "?" + urlencode(params), timeout=self.timeout)
 
-    def _copy(self, path: Path, target: Path, size: int) -> None:
+    def copy_input(self, path: Path, target: Path, size: int) -> None:
+        """Copy a synced or remote input into temporary storage.
+
+        Tham so:
+            path: Input path in the manifest.
+            target: Destination file.
+            size: Maximum number of bytes.
+        Tra ve:
+            None.
+        Ngoai le:
+            ProjectError: Download failed confirmation or exceeded the size limit.
+        """
         target.parent.mkdir(parents=True, exist_ok=True)
         source = (
             (self.folder / path.relative_to("data")).open("rb")
             if self.folder
-            else (self._download(self.ids[path.name]))
+            else (self.open_download(self.ids[path.name]))
         )
         with source, target.open("xb") as output:
             remaining = size
@@ -134,11 +154,31 @@ class DriveSnapshot:
                 output.write(block)
 
     @staticmethod
-    def _verify(path: Path, size: int, digest: str) -> None:
+    def verify_file(path: Path, size: int, digest: str) -> None:
+        """Check file size and SHA-256 against the manifest.
+
+        Tham so:
+            path: File to check.
+            size: Expected byte count.
+            digest: Expected SHA-256 hex digest.
+        Tra ve:
+            None.
+        Ngoai le:
+            ProjectError: Size or digest mismatch.
+        """
         if path.stat().st_size != size or file_hash(path) != digest:
             raise ProjectError(f"Size or SHA-256 mismatch: {path.name}")
 
-    def _required_downloads(self, pages: Path) -> set[Path]:
+    def required_downloads(self, pages: Path) -> set[Path]:
+        """Identify inputs to fetch under the configured source mode.
+
+        Tham so:
+            pages: Directory of local API pages.
+        Tra ve:
+            Paths to retrieve from Drive.
+        Ngoai le:
+            ProjectError: Unexpected, invalid or required missing local input.
+        """
         if self.mode == "drive":
             return set(self.files)
         extras = set(pages.glob("page-*.json")) - self.files.keys()
@@ -150,21 +190,31 @@ class DriveSnapshot:
             if not path.exists():
                 missing.add(path)
             else:
-                self._verify(path, size, digest)
+                self.verify_file(path, size, digest)
         if missing and self.mode == "local":
             raise ProjectError(f"Missing local input: {min(missing)}")
         return missing
 
-    def _stage(self, root: Path, missing: set[Path]) -> None:
+    def stage_inputs(self, root: Path, missing: set[Path]) -> None:
+        """Assemble and verify the temporary input snapshot.
+
+        Tham so:
+            root: Temporary snapshot directory.
+            missing: Input paths to retrieve from Drive.
+        Tra ve:
+            None.
+        Ngoai le:
+            ProjectError: An input could not be copied or verified.
+        """
         for path, (size, digest) in self.files.items():
             target = root / path.relative_to("data")
             try:
                 if path in missing:
-                    self._copy(path, target, size)
+                    self.copy_input(path, target, size)
                 else:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(path, target)
-                self._verify(target, size, digest)
+                self.verify_file(target, size, digest)
             except (OSError, HTTPException) as exc:
                 raise ProjectError(f"Input {path} ({exc})") from exc
 
@@ -189,12 +239,12 @@ class DriveSnapshot:
         pages = Path(self.config["api"]["duong_dan"])
         if not any(p.parent == pages for p in self.files):
             raise ProjectError("Drive: unexpected API folder")
-        missing = self._required_downloads(pages)
+        missing = self.required_downloads(pages)
         self.drive_count = len(missing)
         hashes = {p.as_posix(): digest for p, (_, digest) in self.files.items()}
         if not missing:
             return loader.read_all(), hashes
         with TemporaryDirectory(prefix="finance-drive-") as folder:
             root = Path(folder)
-            self._stage(root, missing)
+            self.stage_inputs(root, missing)
             return loader.read_all(root / "raw"), hashes

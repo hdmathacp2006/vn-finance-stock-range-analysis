@@ -299,10 +299,18 @@ class LamSachDuLieu:
             for key in self.log.stats
         }
 
-    def _prepare_sources(
+    def prepare_sources(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        """Normalize each source before enforcing its own unique key."""
+        """Normalize each source before enforcing its unique key.
+
+        Tham so:
+            df: Combined source records.
+        Tra ve:
+            Price, catalog and API tables, in that order.
+        Ngoai le:
+            ProjectError: Invalid source data.
+        """
         log = self.log
         # Buoc 1: Tach nguon
         prices, catalog, api = split_sources(df)
@@ -396,7 +404,7 @@ class LamSachDuLieu:
         log.record_step("du_lieu_ban_dau", len(df))
         # Out-of-window diagnostics belong to ingestion only.
 
-        prices, catalog, api = self._prepare_sources(df)
+        prices, catalog, api = self.prepare_sources(df)
         # Buoc 6: Ghep du lieu
         unmatched_tickers = find_unmatched_tickers(prices, catalog, api)
 

@@ -1,59 +1,93 @@
-# Kịch bản bảo vệ 10 phút
+# Cùng gọi là tài chính, hai danh mục có kể cùng một câu chuyện?
 
-Lớp 24TTH · Nhóm 21 · Diễn tập theo [slide 12 trang](SLIDE.pdf). Mốc dưới đây đã dành thời gian chuyển người nói và xem kết quả demo.
-
-| Mốc | Người nói | Slide |
-|---|---|---:|
-| 0:00–2:00 | Đặng Phước Hùng | 1–3 |
-| 2:00–4:00 | Nguyễn Phi Hùng | 4–5 |
-| 4:00–7:00 | Tô Quang Nhật | 6–8 |
-| 7:00–10:00 | Trần Phương Thảo | 9–11, phụ lục 12 nếu được hỏi |
-
-## 0:00–2:00 · Đặng Phước Hùng
-
-**0:00–0:20 · Slide 1.** “Nhóm 21 phân tích biên độ giá trong phiên trên HOSE, HNX và UPCoM. Em sẽ chạy quy trình cùng lúc với phần trình bày. Khi kết thúc, nhóm sẽ mở kết quả vừa sinh và đối chiếu với slide.”
+[Slide bảo vệ](SLIDE.pdf) của nhóm 21, lớp 24TTH. Tập nói trong 9 phút 30 giây, dự phòng 30 giây. Trang 12 dành cho vấn đáp.
 
 *Thao tác:* Chạy `python chay.py --giai-doan tat-ca` trong cửa sổ lệnh đã kích hoạt môi trường và trở lại slide.
 
-**0:20–1:00 · Slide 2.** “Trong các mã có mặt ở cả hai danh mục và khớp sàn sau chuẩn hóa, nhóm so sánh hai tập cổ phiếu. Một tập được cả hai danh mục xếp vào tài chính. Tập kia được đúng một danh mục xếp vào tài chính. Câu hỏi là biên độ điển hình của hai tập lệch bao nhiêu điểm phần trăm và độ chênh tuyệt đối lớn nhất ở sàn nào.”
+## Đặng Phước Hùng · 0:00–2:00
 
-**1:00–2:00 · Slide 3.** “Bảng giá OHLCV cung cấp ngày và giá của từng phiên. Mendeley cung cấp mã, ngành lịch sử và sàn. Hugging Face cung cấp một phân ngành khác; nhóm đối chiếu 14 trang JSON với bản CSV đã chốt. Ghép theo ticker có ý nghĩa vì hai bản ghi cùng mã đang nói tới cùng cổ phiếu trong mẫu. Cả hai nhãn ngành đều cần để xác định nhóm đồng thuận. Các tệp đầu vào đã được cố định và kiểm SHA-256, nên lần chạy này đọc trực tiếp dữ liệu cục bộ.”
+**1 · 0:00–0:30 · Cùng gọi là tài chính, hai danh mục có đồng ý với nhau?**
 
-## 2:00–4:00 · Nguyễn Phi Hùng
+“Giả sử thầy giao cho hai bạn cùng một bảng giá và yêu cầu lọc cổ phiếu tài chính. Một bạn tra Mendeley, bạn kia tra Hugging Face. Trong 147 mã được ít nhất một bên xếp vào tài chính và đủ điều kiện phân tích, thầy đoán có bao nhiêu mã được cả hai cùng chọn?” Dừng hai giây. “Chỉ 59, tức khoảng 40,1% mẫu.”
 
-**2:00–3:05 · Slide 4.** “Nhóm ghi nhận 350 ô thiếu, 149 dòng giá trùng hoàn toàn, không có xung đột khóa, và 2.273 ô cần chuẩn hóa. Khoảng trắng, tên sàn và mã được chuẩn hóa trước khi ghép. Hai phép ghép trái đều kiểm tra nhiều-một, vì một mã có nhiều phiên nhưng mỗi danh mục dùng tối đa một bản ghi cho mã đó. Bảng b5 giữ 365 mã thiếu ở ít nhất một danh mục. Nhóm lọc tiếp theo cùng sàn, đủ ngành và điều kiện OHLC, khối lượng. Bảng sạch còn 52.075 phiên của 147 mã.”
+Chuyển sang trang 2 khi công bố con số 59.
 
-**3:05–4:00 · Slide 5.** “Sơ đồ đi từ ba bộ đọc qua DataLoader, sau đó tới làm sạch, phân tích và biểu đồ. LamSachDuLieu nhận CatalogRules để tách quy tắc phân ngành và nhận CleaningLog để tách việc thống kê. Cấu hình và luật phân nhóm có thể đổi mà vẫn giữ vai trò từng lớp. Trong lần chạy vừa rồi, nhật ký cũng ghi số dòng vào, ra và bị loại.”
+**2 · 0:30–1:10 · Hai nhóm chênh bao nhiêu về biên độ trong phiên, và sàn nào chênh nhiều nhất?**
 
-*Chuyển:* “Nhật sẽ giải thích vì sao nhóm có thể dùng chung giao diện và kiểm chứng cách tính trước khi trình bày kết quả.”
+“59 mã được cả hai nguồn xếp vào tài chính. Với 88 mã còn lại, chỉ một nguồn xếp như vậy. Cả hai nguồn đều có thông tin về các mã này. Chúng em lấy giá cao nhất trừ giá thấp nhất, chia giá mở cửa rồi nhân 100. Chênh lệch được tính bằng nhóm cả hai trừ nhóm chỉ một. Số âm nghĩa là nhóm cả hai có biên độ điển hình thấp hơn.”
 
-## 4:00–7:00 · Tô Quang Nhật
+Chỉ vào hai nhóm. “Vì sao cùng một mã lại có hai nhãn khác nhau? Mời thầy nhìn vào ví dụ tiếp theo.”
 
-**4:00–4:55 · Slide 6.** “DataSource là lớp trừu tượng. Bộ đọc ZIP, CSV và JSON đều thực hiện read với một Path. DataLoader điều phối qua giao diện đó. Khi dữ liệu lỗi, ProjectError báo rõ ngữ cảnh. Ở bước làm sạch, property cho phép đọc bản sao bộ đếm; phương thức tĩnh kiểm tra giá trị đếm. Nhật ký dùng repr và len để thể hiện số mốc đã ghi. Bản này qua 70 ca kiểm thử, gồm ca rỗng, thiếu cột, cột toàn thiếu và đối chiếu số tính tay.”
+**3 · 1:10–2:00 · Một bảng đo giá, hai bảng xác định nhóm**
 
-**4:55–5:55 · Slide 7.** “Một phiên có biên độ bằng giá cao nhất trừ giá thấp nhất, chia giá mở cửa, nhân 100. Nhóm lấy trung vị từng mã, rồi lấy trung vị giữa các mã trong từng nhóm và sàn. Như vậy mỗi mã có trọng số ngang nhau. Ở UPCoM, hai trung vị là 3,6342% và 6,7294%. Lấy nhóm cả hai trừ nhóm chỉ một được −3,0953 điểm phần trăm. Đây là độ chênh tuyệt đối lớn nhất trong ba sàn.”
+“Ba dòng đầu trong AAV.csv là dữ liệu gốc năm 2018. Chúng em chỉ phân tích các phiên từ tháng 7/2021 đến hết tháng 12/2022. Hai danh mục cho biết chúng em nên xếp mã đó vào nhóm nào. Nếu bỏ một danh mục, phép so sánh mất đi. Hai danh mục khác thời điểm, nên đây là cách phân nhóm hồi cứu.”
 
-*Dừng ngắn:* Chỉ vào hai cột UPCoM, sau đó chỉ đơn vị phần trăm trên trục tung.
+“Dùng mã AAV ở cột cuối để tra hai danh mục. Hugging Face xếp AAV vào Finance, còn Mendeley ghi bán buôn hàng tiêu dùng. Vì vậy AAV thuộc nhóm chỉ một. Với ABB, quy tắc của nhóm xếp ngành trung gian tín dụng vào tài chính, khớp với Finance. ABB thuộc nhóm cả hai.”
 
-**5:55–7:00 · Slide 8.** “Nếu gộp trực tiếp các phiên, những mã có nhiều phiên đóng góp nhiều quan sát hơn. Khi đó chênh lệch UPCoM còn khoảng −0,70 điểm phần trăm. Nếu chỉ giữ mã có ít nhất 60 phiên, chênh lệch khoảng −2,77 điểm phần trăm. Cả hai so sánh cho thấy độ lớn thay đổi theo cách lập mẫu và cách tính. Nhóm dùng kết quả trọng số đều theo mã để trả lời câu hỏi về mã điển hình.”
+“Nhưng nếu một mã xuất hiện nhiều lần trong danh mục, bảng giá có bị nhân dòng? Phi Hùng sẽ giải thích bước kiểm tra này.”
 
-*Chuyển:* “Thảo sẽ kiểm tra ảnh hưởng của từng mã và trả lời câu hỏi ban đầu.”
+## Nguyễn Phi Hùng · 2:00–3:30
 
-## 7:00–10:00 · Trần Phương Thảo
+**4 · 2:00–2:50 · Hai lần ghép đều giữ nguyên 592.449 dòng giá**
 
-**7:00–7:45 · Slide 9.** “UPCoM có 9 mã nhóm cả hai và 16 mã nhóm chỉ một. Khi bỏ lần lượt mỗi mã rồi tính lại, cả 25 lần chênh lệch vẫn âm. Kết quả đó giúp kiểm tra xem việc bỏ một mã riêng lẻ có làm đổi kết luận cả kỳ không.”
+“Trong kỳ có 592.598 dòng. Loại 149 dòng trùng còn 592.449. Sau mỗi lần ghép, số dòng vẫn giữ nguyên. Đây là bước kiểm tra nhân dòng. Tiếp theo, nhóm lọc theo điều kiện nguồn, sàn, ngành và phiên hợp lệ. Cuối cùng còn 52.075 lượt mã–phiên của 147 mã.”
 
-**7:45–8:35 · Slide 10.** “Lấy trung vị nhóm cả hai trừ trung vị nhóm chỉ một, nhóm thu được −3,0953 điểm phần trăm ở UPCoM, −0,8672 ở HOSE và −0,1222 ở HNX. Như vậy UPCoM chênh nhiều nhất về trị tuyệt đối. Gộp phiên làm mức chênh UPCoM thu hẹp còn khoảng −0,70 điểm phần trăm vì các mã nhiều phiên có trọng số lớn hơn.”
+“Chúng em kiểm tra mỗi mã chỉ có một dòng trong từng danh mục trước khi ghép. Với 350 ô thiếu nhãn, nhóm không tự điền ngành. Những mã ngoài phạm vi nghiên cứu vẫn có thể có dữ liệu giá hợp lệ.”
 
-**8:35–9:20 · Đối chiếu trực tiếp trên slide 10.**
+**5 · 2:50–3:30 · Khi đổi nguồn, phần nào cần thay đổi?**
+
+Chỉ trực tiếp trên sơ đồ toàn trang theo tuyến DataSource → ba bộ đọc → DataLoader. Sau đó chỉ LamSachDuLieu và CleaningLog. “Mỗi định dạng có cách đọc riêng. Việc kiểm tra dữ liệu sau khi đọc được tách ra để nhóm theo dõi từng bước. Nhật sẽ giải thích cách giữ cho con số trên hình khớp với bảng.”
+
+## Tô Quang Nhật · 3:30–6:20
+
+**6 · 3:30–4:15 · Ba bộ đọc dùng chung giao diện, bảng và hình dùng chung phép tính**
+
+“Ba lớp con triển khai cùng phương thức đọc vì ZIP, CSV và JSON cần xử lý khác nhau. DataLoader nhận các bộ đọc để phối hợp chúng. ChartRenderer dùng RangeAnalyzer để tránh tự viết lại công thức. Nhóm kiểm tra bằng ví dụ tính tay và cả các đầu vào thiếu cột hoặc rỗng.”
+
+“Bộ kiểm thử có 70 ca chạy ngoại tuyến. Để thấy vì sao chúng em cần kiểm tra cả cách tính, mời thầy nhìn vào kết quả ba sàn.”
+
+**7 · 4:15–5:20 · UPCoM có khoảng cách lớn nhất**
+
+“Chúng em tính trung vị các phiên của từng mã rồi lấy trung vị giữa các mã. Như vậy mỗi mã đóng góp một giá trị. Hãy nhìn cặp cột UPCoM. Với 9 mã được cả hai nguồn xếp tài chính, biên độ điển hình là 3,63%. Với 16 mã chỉ được một nguồn xếp tài chính, con số là 6,73%. Tính trên số chưa làm tròn, nhóm đầu thấp hơn 3,10 điểm phần trăm.”
+
+Chỉ lần lượt hai cột của UPCoM. Dừng một nhịp. “Điều gì xảy ra nếu mỗi phiên có một phiếu thay vì mỗi mã?”
+
+**8 · 5:20–6:20 · Gộp phiên làm khoảng cách UPCoM thu hẹp**
+
+Chỉ vào hai cột đầu. “Một mã có 300 phiên và một mã có 60 phiên mỗi bên góp một trung vị trong phép tính chính. Nếu gộp, mã đầu góp số quan sát gấp năm lần. Đây là ví dụ minh họa. Trong dữ liệu thật, độ lớn của chênh lệch giảm từ 3,10 còn 0,70 điểm phần trăm, còn dấu vẫn âm. Nếu yêu cầu ít nhất 60 phiên cho mỗi mã, chênh lệch vẫn âm ở mức −2,77 điểm phần trăm. Để mô tả một mã điển hình, nhóm chọn cách tính theo mã.”
+
+Chuyển lời “Vậy nếu thay một mã, hay chỉ nhìn một quý, chiều chênh lệch có còn giữ được không?”
+
+## Trần Phương Thảo · 6:20–9:30
+
+**9 · 6:20–7:40 · Năm quý cùng chiều, quý cuối đảo chiều**
+
+Theo đường xanh đậm của UPCoM. Khi đường này vượt mốc 0, nhóm cả hai có biên độ cao hơn.
+
+“Bỏ lần lượt từng mã, cả 25 lần tính lại trên toàn kỳ đều cho chênh lệch âm. Mức chênh vẫn nhạy với thành phần nhóm. Vậy nếu giữ cách tính và xét từng quý thì sao?” Dừng ở quý III/2022. “Năm quý đầu đều dưới 0. Sang quý IV, nhóm cả hai đạt 6,33%, nhóm chỉ một đạt 4,12%. Lần này nhóm cả hai cao hơn 2,21 điểm phần trăm.”
+
+“Quý cuối còn 24 mã. Để kiểm tra việc thay đổi thành phần mẫu, chúng em giữ cùng 24 mã có mặt đủ sáu quý. Năm quý đầu vẫn âm và quý cuối vẫn dương. Như vậy riêng việc thiếu một mã chưa giải thích được sự đảo chiều.”
+
+**10 · 7:40–8:35 · Cả kỳ, nhóm được cả hai nguồn chọn có biên độ thấp hơn trên cả ba sàn**
+
+“Quay lại câu hỏi ban đầu, chênh lệch cả kỳ ở HNX là −0,12, HOSE là −0,87 và UPCoM là −3,10 điểm phần trăm. UPCoM có khoảng cách lớn nhất. Khi đọc một con số về ngành tài chính, chúng em đề nghị kiểm tra danh mục nào xác định nhóm, mỗi mã hay mỗi phiên được tính ngang nhau, và con số đại diện cho khoảng thời gian nào.”
 
 *Thao tác:* Kiểm tra CLI đã in đủ `[xong] nap`, `[xong] lam-sach`, `[xong] phan-tich`, `[xong] bieu-do`. Mở JSON vừa sinh, chỉ `so_dong_sach = 52075` và `chenh_dpt_upcom ≈ −3,0953`. Nếu demo phát sinh lỗi, đọc thông báo và nói rõ lỗi trước khi mở bản kết quả đối chiếu đã lưu.
 
-**9:20–10:00 · Slide 11.** “Hai bản danh mục được chốt ở thời điểm khác nhau, còn dữ liệu giá thuộc 2021–2022. Mẫu giới hạn ở các mã khớp hai nguồn, cùng sàn và đủ ngành. Chỉ số ở đây đo biên độ trong phiên. Vì vậy nhóm kết luận về mức chênh của mẫu đã lọc và cách tính đã nêu.”
+**11 · 8:35–9:30 · Kết luận này đi được đến đâu?**
 
-*Dừng đúng 10:00 để chuyển sang vấn đáp.*
+“Hai danh mục có mốc 04/2021 và 09/2025. Chúng em dùng chúng để nhìn lại giá trong giai đoạn 07/2021–12/2022. Chúng em chưa xác minh nhãn ngành tại từng phiên và chưa giải thích được nguyên nhân quý cuối đổi chiều. Biên độ đo khoảng dao động giá trong ngày, không cho biết người mua lãi hay lỗ.”
 
-**Slide 12 dự phòng khi vấn đáp.** Nếu được hỏi về thay đổi theo quý, chỉ năm quý đầu có hiệu âm và quý IV/2022 có hiệu +2,21 điểm phần trăm. Việc bỏ từng mã thay đổi thành phần mẫu. Việc chia theo quý thay đổi khoảng quan sát.
+Kết “Nếu làm lại bài tập đầu giờ, trước khi gửi bảng giá cho hai bạn, em sẽ ghi thêm ba dòng vào đề bài. Dùng danh mục nào? Tính theo mã hay theo phiên? Và xét khoảng thời gian nào?”
+
+**12 · Dự phòng vấn đáp · Liệu một mã có quyết định kết quả?**
+
+“Mỗi điểm là một lần tính lại sau khi loại mã dưới điểm đó. Đường nét đứt là kết quả khi giữ đủ 25 mã. Cả 25 điểm đều dưới 0, từ −3,42 đến −2,77 điểm phần trăm. Nếu bỏ đồng thời sáu mã ít phiên, chênh lệch theo mã chỉ còn −0,016 điểm phần trăm. Đây là phép thử sau khi xem dữ liệu. Vì thế, kết quả giữ dấu khi bỏ từng mã nhưng độ lớn vẫn phụ thuộc vào thành phần nhóm. Khi so sánh theo quý, khoảng thời gian quan sát cũng thay đổi.”
+
+## Đối chiếu trước khi tập
+
+- Từ thư mục gốc dự án, dùng tai_lieu/SLIDE.pdf trang 1–12, PHAN_CONG.md và ket_qua/bang/ các bảng B1, B2, B4, B8, B9. Kiểm tra 24 mã tại ket_qua/doi_chieu/du_cac_quy.csv. Tính hiệu trước khi làm tròn. Mẫu cố định từng quý có chênh lệch −0,67 / −3,51 / −1,90 / −0,80 / −2,67 / +2,21 điểm phần trăm. Biểu đồ trang 9 dùng mẫu từng quý, tránh gắn các số của mẫu cố định lên hình này.
+- Đề bài DA §6.4 và §8. Nguyên tắc chọn hình theo luận điểm tại https://clauswilke.com/dataviz/telling-a-story.html
 
 ## Bài tập vấn đáp
 
@@ -69,3 +103,7 @@ Lớp 24TTH · Nhóm 21 · Diễn tập theo [slide 12 trang](SLIDE.pdf). Mốc 
 - [Mã CLI](../chay.py) · [Bộ nạp](../src/bien_do_co_phieu/nap.py) · [Làm sạch](../src/bien_do_co_phieu/lam_sach.py) · [Phân tích](../src/bien_do_co_phieu/phan_tich.py).
 - [Test nạp](../tests/test_nap.py) · [Test làm sạch](../tests/test_lam_sach.py) · [Test tính tay](../tests/test_phan_tich.py) · [Test CLI và biểu đồ](../tests/test_bieu_do.py).
 - [JSON](../ket_qua/tom_tat.json) · [Chênh lệch theo sàn](../ket_qua/bang/b2_chenh_lech_theo_san.csv) · [Độ nhạy cách tính](../ket_qua/bang/b4_do_nhay_trong_so_nguong.csv) · [Theo quý](../ket_qua/bang/b8_theo_quy.csv) · [Bỏ từng mã](../ket_qua/bang/b9_bo_tung_ma.csv).
+
+- [Đối chiếu cùng 24 mã](../ket_qua/doi_chieu/du_cac_quy.csv) và [nhóm của từng mã](../ket_qua/bang/b7_trung_vi_theo_ma.csv).
+
+- [Bỏ đồng thời sáu mã](../ket_qua/doi_chieu/bo_dong_thoi.csv) và [danh sách mã](../ket_qua/doi_chieu/doi_chieu_theo_ma.csv), báo cáo §8.1.
