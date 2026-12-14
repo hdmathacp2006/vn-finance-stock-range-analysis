@@ -7,6 +7,7 @@ import yaml
 
 from src.bien_do_co_phieu.bieu_do import ve_bieu_do
 from src.bien_do_co_phieu.cau_hinh import load_config
+from src.bien_do_co_phieu.doi_chieu import ReportChecks
 from src.bien_do_co_phieu.lop_co_so import ProjectError
 from src.bien_do_co_phieu.phan_tich import (
     RangeAnalyzer,
@@ -151,3 +152,34 @@ def test_tong_hop_leaves_cleaning_audit_untouched(
     result = tong_hop(sessions, ["market"])
     assert result.attrs == {}
     assert sessions.attrs["phien_bi_loai"] == audit
+
+
+def test_so_sanh_danh_muc_tinh_tay() -> None:
+    """Ma chung co ba phien nhung chi gop mot trung vi vao moi danh muc."""
+    data = pd.DataFrame({
+        "market": ["HOSE"] * 5,
+        "ticker": ["A", "A", "A", "B", "C"],
+        "subgroup": ["ca_hai"] * 3 + ["chi_mendeley", "chi_hugging_face"],
+        "range_pct": [1, 3, 5, 7, 11],
+    })
+    before = data.copy(deep=True)
+    row = ReportChecks.compare_catalogs(data).iloc[0]
+    assert (row.so_ma_hop, row.so_ma_chung, row.so_ma_mendeley, row.so_ma_hf) == (3, 1, 2, 2)
+    assert (row.mendeley_pct, row.hf_pct, row.chenh_nguon_dpt) == (5, 7, -2)
+    pd.testing.assert_frame_equal(data, before)
+
+
+def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
+    """Thieu nguon khong phai chenh bang 0. Mot ma khong the co hai nhan nhom."""
+    data = pd.DataFrame({
+        "market": ["HNX"], "ticker": ["A"], "subgroup": ["chi_mendeley"], "range_pct": [3.0]
+    })
+    row = ReportChecks.compare_catalogs(data).iloc[0]
+    assert row.so_ma_hf == 0 and pd.isna(row.chenh_nguon_dpt)
+    assert ReportChecks.compare_catalogs(data.iloc[:0]).empty
+    with pytest.raises(ProjectError):
+        ReportChecks.compare_catalogs(pd.concat([data, data.assign(subgroup="ca_hai")]))
+    with pytest.raises(ProjectError):
+        ReportChecks.compare_catalogs(data.drop(columns="subgroup"))
+    with pytest.raises(ProjectError):
+        ReportChecks.compare_catalogs(data.assign(subgroup="unknown"))

@@ -31,12 +31,18 @@ Chạy `python chay.py --giai-doan tat-ca` từ gốc dự án sau khi cài ph�
 |---|---|---|
 | 2–3 | §1–2, §6 | B1, B3 và B7. AAV thuộc Chỉ một, ABB thuộc Cả hai. |
 | 4–6 | §3–4, §11 | Nhật ký, B5, B6 và ví dụ tính tay. |
-| 7–8 | §5, §7 | B2 và B4. Phân biệt −3,0953 theo mã với −0,7044 khi gộp phiên. |
+| 7–8 | §5, §7–8 | B2 và B4. Phân biệt −3,0953 theo mã với −0,7044 khi gộp phiên. |
 | 9–11 | §9–10 | B8 và `du_cac_quy.csv`. Quý cuối tăng lên +2,2139 điểm phần trăm ngay cả khi giữ cố định 24 mã. |
-| 12 | §8–9 | B9 bỏ từng mã. `bo_dong_thoi.csv` bỏ đồng thời sáu mã, còn −0,0161 điểm phần trăm theo mã. |
+| 10, 12 | §6.1, phụ lục B | B2 so nhóm tách biệt. `so_sanh_danh_muc.csv` so hai danh mục có mã chung. Trên UPCoM, 10 + 24 − 9 = 25 mã. |
 
 Các tệp JSON kiểm chứng ghi lại từng lần chạy. [Bản V2](tai_lieu/KIEM_CHUNG_V2.json) ghi 62 ca tại commit `11a2cad`. [Bản kiểm tra nộp](tai_lieu/KIEM_CHUNG_NOP.json) ghi 70 ca. [Kiểm tra Drive](tai_lieu/KIEM_CHUNG_DRIVE.json) ghi riêng luồng nhận dữ liệu. Khi demo, đối chiếu tệp vừa sinh với bảng, không dùng thời gian cũ làm thời gian hiện tại.
 
 ## Cách đọc bảng phân công
 
 Số commit theo `git shortlog -sn --no-merges HEAD`. Số liệu bao gồm các commit tích hợp mã, tài liệu V2, luồng Drive và kiểm tra theo đề có AI hỗ trợ trên tài khoản hdmathacp2006. MSSV, họ tên và vai trò theo trang bìa slide của nhóm.
+
+## Kiểm chứng phiên bản hiện tại
+
+Bản hiện tại có 72 ca, gồm hai ca mới trong `tests/test_phan_tich.py`. Khi diễn tập trang 8, dùng B9 để kiểm tra bỏ từng mã và `bo_dong_thoi.csv` để kiểm tra bỏ sáu mã cùng lúc. Trên trang 10, mở `tom_tat.json` và chỉ hai khóa `chenh_dpt_upcom` và `chenh_nguon_dpt_upcom`. Hiệu đầu là −3,0953, hiệu sau là −0,4490 điểm phần trăm.
+
+Hai lượt chạy ngoại tuyến từ dữ liệu gốc trong hai thư mục mới mất 95,261 và 74,806 giây. Cả hai cùng khớp 17 mã băm đầu vào và 22 đầu ra đã lưu ở bản V2. Bảng so sánh danh mục mới khớp từng byte giữa hai lượt. Hai tệp JSON tóm tắt chỉ khác thời gian chạy.

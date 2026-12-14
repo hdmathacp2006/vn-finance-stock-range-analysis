@@ -8,7 +8,7 @@ from .lop_co_so import ProjectError
 
 
 class ReportChecks:
-    """Recompute the report's post-hoc comparisons from the same clean rows.
+    """Recompute the report's descriptive comparisons from the same clean rows.
 
     Tham so:
         settings: Market, quarter, excluded tickers and output directory.
@@ -41,18 +41,51 @@ class ReportChecks:
         """
         return groups.get("ca_hai", float("nan")) - groups.get("chi_mot", float("nan"))
 
-    def write(self, clean: pd.DataFrame, industries: dict) -> None:
+    @staticmethod
+    def compare_catalogs(clean: pd.DataFrame) -> pd.DataFrame:
+        """Compare overlapping finance lists on the same eligible markets and dates.
+
+        Tham so:
+            clean: Validated sessions with one source subgroup per ticker.
+        Tra ve:
+            Counts, two median ranges and Mendeley minus Hugging Face in percentage points.
+        Ngoai le:
+            ProjectError: Missing columns, conflicting or unknown subgroup labels.
+        """
+        columns = ["market", "ticker", "subgroup", "range_pct"]
+        if not set(columns).issubset(clean):
+            raise ProjectError("Missing columns for catalog comparison")
+        sources = {"mendeley": "chi_mendeley", "hf": "chi_hugging_face"}
+        if not clean["subgroup"].isin(["ca_hai", *sources.values()]).all():
+            raise ProjectError("Unknown source subgroup")
+        stocks = clean.groupby(columns[:3], as_index=False)["range_pct"].median()
+        if stocks.duplicated(["market", "ticker"]).any():
+            raise ProjectError("Conflicting source subgroups for a ticker")
+        result = stocks.groupby("market").size().rename("so_ma_hop").to_frame()
+        for name, label in sources.items():
+            selected = stocks.loc[stocks["subgroup"].isin(["ca_hai", label])]
+            ranges = selected.groupby("market")["range_pct"]
+            result[f"so_ma_{name}"] = ranges.size().reindex(result.index, fill_value=0)
+            result[f"{name}_pct"] = ranges.median()
+        result["so_ma_chung"] = result["so_ma_mendeley"] + result["so_ma_hf"] - result["so_ma_hop"]
+        result["chenh_nguon_dpt"] = result["mendeley_pct"] - result["hf_pct"]
+        return result.reset_index()
+
+    def write(self, clean: pd.DataFrame, industries: dict) -> dict[str, float]:
         """Write audit tables from clean trading dates and the original industry labels.
 
         Tham so:
             clean: Validated sessions with ISO dates.
             industries: Mendeley labels keyed by normalized ticker.
         Tra ve:
-            None.
+            Signed catalog gaps by market where both lists have observations.
         Ngoai le:
+            ProjectError: Invalid catalog labels or columns.
             OSError: A table cannot be written.
         """
         self.folder.mkdir(parents=True, exist_ok=True)
+        comparison = self.compare_catalogs(clean)
+        comparison.to_csv(self.folder / "so_sanh_danh_muc.csv", index=False)
         tickers = clean[["ticker", "subgroup"]].drop_duplicates()
         labels = tickers.assign(industry=tickers["ticker"].map(industries))
         counts = labels.groupby(["subgroup", "industry"], dropna=False).size()
@@ -103,3 +136,8 @@ class ReportChecks:
                 }
             ]
         ).to_csv(self.folder / "bo_dong_thoi.csv", index=False)
+        return {
+            f"chenh_nguon_dpt_{row.market.lower()}": float(row.chenh_nguon_dpt)
+            for row in comparison.itertuples()
+            if pd.notna(row.chenh_nguon_dpt)
+        }

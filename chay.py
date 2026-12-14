@@ -258,10 +258,11 @@ class PipelineRunner:
             self.analyzer,
             self.modeler,
         )
+        ket_qua = self.analyzer.answer(clean_df)
         if "doi_chieu" in self.config:
             meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
-            ReportChecks(self.config["doi_chieu"]).write(clean_df, meta["industries"])
-        ket_qua = self.analyzer.answer(clean_df)
+            checks = ReportChecks(self.config["doi_chieu"])
+            ket_qua.update(checks.write(clean_df, meta["industries"]))
         top_market = self.analyzer.largest_gap_market(clean_df)
         ket_qua.update(self.modeler.summary_metrics(clean_df, top_market))
         note = "Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML"

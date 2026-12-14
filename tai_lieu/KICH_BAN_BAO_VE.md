@@ -6,11 +6,11 @@
 
 ## Đặng Phước Hùng · 0:00–2:00
 
-**1 · 0:00–0:30 · Cùng gọi là tài chính, hai danh mục có đồng ý với nhau?**
+**1 · 0:00–0:30 · Hai báo cáo từ cùng một bảng giá**
 
-“Giả sử thầy giao cho hai bạn cùng một bảng giá và yêu cầu lọc cổ phiếu tài chính. Một bạn tra Mendeley, bạn kia tra Hugging Face. Trong 147 mã được ít nhất một bên xếp vào tài chính và đủ điều kiện phân tích, thầy đoán có bao nhiêu mã được cả hai cùng chọn?” Dừng hai giây. “Chỉ 59, tức khoảng 40,1% mẫu.”
+“Thưa thầy, hai người cùng nhận một bảng giá để lập báo cáo ngành tài chính. Một người chọn mã theo Mendeley, người kia theo Hugging Face. Trên HOSE, hai người tính ra 3,46% và 3,99%. Cả hai dùng đúng cùng một công thức. Vậy họ đã khác nhau ở đâu?”
 
-Chuyển sang trang 2 khi công bố con số 59.
+Dừng một nhịp, chuyển trang. “Hãy xem họ đã đưa những mã nào vào báo cáo.”
 
 **2 · 0:30–1:10 · Hai nhóm chênh bao nhiêu về biên độ trong phiên, và sàn nào chênh nhiều nhất?**
 
@@ -34,17 +34,19 @@ Chỉ vào hai nhóm. “Vì sao cùng một mã lại có hai nhãn khác nhau?
 
 “Chúng em kiểm tra mỗi mã chỉ có một dòng trong từng danh mục trước khi ghép. Với 350 ô thiếu nhãn, nhóm không tự điền ngành. Những mã ngoài phạm vi nghiên cứu vẫn có thể có dữ liệu giá hợp lệ.”
 
-**5 · 2:50–3:30 · Khi đổi nguồn, phần nào cần thay đổi?**
+**5 · 2:50–3:30 · Ba bộ đọc cùng một giao diện**
 
-Chỉ trực tiếp trên sơ đồ toàn trang theo tuyến DataSource → ba bộ đọc → DataLoader. Sau đó chỉ LamSachDuLieu và CleaningLog. “Mỗi định dạng có cách đọc riêng. Việc kiểm tra dữ liệu sau khi đọc được tách ra để nhóm theo dõi từng bước. Nhật sẽ giải thích cách giữ cho con số trên hình khớp với bảng.”
+Chỉ lần lượt lớp con, lớp cha và mũi tên đứt. “Ba lớp ở hàng đầu biết cách đọc ba định dạng. DataLoader chỉ cần biết cách gọi bộ đọc. Ở phía dưới, LamSachDuLieu nhận quy tắc phân ngành và nhật ký dưới dạng hai đối tượng riêng. Một thay đổi trong cách phân loại vì vậy có thể được kiểm tra độc lập.”
+
+Chuyển lời. “Nhật sẽ minh họa cách nhóm kiểm tra điều đó bằng một ví dụ nhỏ.”
 
 ## Tô Quang Nhật · 3:30–6:20
 
-**6 · 3:30–4:15 · Ba bộ đọc dùng chung giao diện, bảng và hình dùng chung phép tính**
+**6 · 3:30–4:15 · Nếu API đổi cách phân trang thì sao?**
 
-“Ba lớp con triển khai cùng phương thức đọc vì ZIP, CSV và JSON cần xử lý khác nhau. DataLoader nhận các bộ đọc để phối hợp chúng. ChartRenderer dùng RangeAnalyzer để tránh tự viết lại công thức. Nhóm kiểm tra bằng ví dụ tính tay và cả các đầu vào thiếu cột hoặc rỗng.”
+“Nếu API đổi cách phân trang, chúng em sửa lớp đọc JSON. Phép tính trung vị giữ nguyên. Với 72 ca kiểm thử, em muốn minh họa một ca sát nhất với câu hỏi ban đầu. Giả sử một mã có biên độ điển hình 3% và thuộc cả hai nguồn. Hai nguồn còn chọn riêng một mã 7% và một mã 11%. Hai danh mục có trung vị lần lượt là 5% và 7%. Mã chung chỉ góp một giá trị trong mỗi danh mục.”
 
-“Bộ kiểm thử có 70 ca chạy ngoại tuyến. Để thấy vì sao chúng em cần kiểm tra cả cách tính, mời thầy nhìn vào kết quả ba sàn.”
+“Trước khi so hai danh mục, chúng em tách riêng mã chung để xem chúng khác các mã còn lại thế nào.”
 
 **7 · 4:15–5:20 · UPCoM có khoảng cách lớn nhất**
 
@@ -52,37 +54,42 @@ Chỉ trực tiếp trên sơ đồ toàn trang theo tuyến DataSource → ba b
 
 Chỉ lần lượt hai cột của UPCoM. Dừng một nhịp. “Điều gì xảy ra nếu mỗi phiên có một phiếu thay vì mỗi mã?”
 
-**8 · 5:20–6:20 · Gộp phiên làm khoảng cách UPCoM thu hẹp**
+**8 · 5:20–6:20 · Khoảng cách 3,10 điểm có ổn định không?**
 
-Chỉ vào hai cột đầu. “Một mã có 300 phiên và một mã có 60 phiên mỗi bên góp một trung vị trong phép tính chính. Nếu gộp, mã đầu góp số quan sát gấp năm lần. Đây là ví dụ minh họa. Trong dữ liệu thật, độ lớn của chênh lệch giảm từ 3,10 còn 0,70 điểm phần trăm, còn dấu vẫn âm. Nếu yêu cầu ít nhất 60 phiên cho mỗi mã, chênh lệch vẫn âm ở mức −2,77 điểm phần trăm. Để mô tả một mã điển hình, nhóm chọn cách tính theo mã.”
+“Gộp tất cả các phiên thì mã có nhiều phiên góp nhiều quan sát hơn. Khoảng cách còn 0,70 điểm phần trăm. Vì sao hai cách lệch nhau nhiều đến vậy?”
 
-Chuyển lời “Vậy nếu thay một mã, hay chỉ nhìn một quý, chiều chênh lệch có còn giữ được không?”
+Chỉ dòng cuối. “Sáu mã của nhóm Chỉ một chiếm 37,5% số mã nhưng chỉ 12,8% số phiên. Khi tạm bỏ cả sáu, chênh lệch theo mã chỉ còn âm 0,016 điểm phần trăm. Đây là phép thử sau khi xem dữ liệu. Chúng em giữ cả sáu trong kết quả chính vì chưa có căn cứ loại chúng.”
+
+“Vậy nếu giữ cách tính và chỉ thay khoảng thời gian quan sát thì sao? Thảo sẽ trả lời.”
 
 ## Trần Phương Thảo · 6:20–9:30
 
-**9 · 6:20–7:40 · Năm quý cùng chiều, quý cuối đảo chiều**
+**9 · 6:20–7:30 · Năm quý âm, quý cuối dương**
 
-Theo đường xanh đậm của UPCoM. Khi đường này vượt mốc 0, nhóm cả hai có biên độ cao hơn.
+“Bỏ từng mã riêng lẻ, cả 25 lần tính lại trên toàn kỳ vẫn cho số âm. Nhưng mời thầy theo đường xanh đậm qua từng quý.” Dừng ở quý III. “Năm quý đầu, nhóm Cả hai có biên độ thấp hơn. Sang quý IV/2022, nhóm này đạt 6,33%, còn nhóm Chỉ một đạt 4,12%. Thứ tự đã đảo chiều.”
 
-“Bỏ lần lượt từng mã, cả 25 lần tính lại trên toàn kỳ đều cho chênh lệch âm. Mức chênh vẫn nhạy với thành phần nhóm. Vậy nếu giữ cách tính và xét từng quý thì sao?” Dừng ở quý III/2022. “Năm quý đầu đều dưới 0. Sang quý IV, nhóm cả hai đạt 6,33%, nhóm chỉ một đạt 4,12%. Lần này nhóm cả hai cao hơn 2,21 điểm phần trăm.”
+“Có một điểm cần kiểm tra. Quý cuối chỉ còn 24 mã. Khi giữ cùng 24 mã đủ cả sáu quý, năm quý đầu vẫn âm và quý cuối vẫn dương 2,21 điểm phần trăm. Việc thiếu một mã chưa giải thích được sự đảo chiều.”
 
-“Quý cuối còn 24 mã. Để kiểm tra việc thay đổi thành phần mẫu, chúng em giữ cùng 24 mã có mặt đủ sáu quý. Năm quý đầu vẫn âm và quý cuối vẫn dương. Như vậy riêng việc thiếu một mã chưa giải thích được sự đảo chiều.”
+**10 · 7:30–8:45 · Hai phép so sánh cho hai câu trả lời**
 
-**10 · 7:40–8:35 · Cả kỳ, nhóm được cả hai nguồn chọn có biên độ thấp hơn trên cả ba sàn**
+Chỉ cột trái trước. “Câu hỏi ở trang 2 có đáp án là UPCoM. Cả kỳ, nhóm Cả hai thấp hơn nhóm Chỉ một 3,10 điểm phần trăm. Ở HOSE và HNX, khoảng cách lần lượt là 0,87 và 0,12.”
 
-“Quay lại câu hỏi ban đầu, chênh lệch cả kỳ ở HNX là −0,12, HOSE là −0,87 và UPCoM là −3,10 điểm phần trăm. UPCoM có khoảng cách lớn nhất. Khi đọc một con số về ngành tài chính, chúng em đề nghị kiểm tra danh mục nào xác định nhóm, mỗi mã hay mỗi phiên được tính ngang nhau, và con số đại diện cho khoảng thời gian nào.”
+Chuyển sang cột phải. “Vậy hai người lập báo cáo đầu giờ có lệch nhau tới 3,10 điểm không? Trên UPCoM, họ cùng chọn 9 mã. Vì các mã chung góp mặt ở cả hai danh mục, ta cần tính lại trung vị của từng danh mục. Trên UPCoM, hai báo cáo lệch 0,45 điểm. Khoảng cách lớn nhất khi đổi nguồn là 0,53 điểm trên HOSE.”
 
-*Thao tác:* Kiểm tra CLI đã in đủ `[xong] nap`, `[xong] lam-sach`, `[xong] phan-tich`, `[xong] bieu-do`. Mở JSON vừa sinh, chỉ `so_dong_sach = 52075` và `chenh_dpt_upcom ≈ −3,0953`. Nếu demo phát sinh lỗi, đọc thông báo và nói rõ lỗi trước khi mở bản kết quả đối chiếu đã lưu.
+Demo trong khoảng 15 giây. Kiểm tra bốn dòng `[xong]` và mã thoát 0. Mở `ket_qua/tom_tat.json` vừa sinh, chỉ `chenh_dpt_upcom` và `chenh_nguon_dpt_upcom`. Nếu lệnh lỗi, nói rõ lỗi và phân biệt với bản kết quả đã lưu.
 
-**11 · 8:35–9:30 · Kết luận này đi được đến đâu?**
+**11 · 8:45–9:30 · Đề xuất cho người lập báo cáo**
 
-“Hai danh mục có mốc 04/2021 và 09/2025. Chúng em dùng chúng để nhìn lại giá trong giai đoạn 07/2021–12/2022. Chúng em chưa xác minh nhãn ngành tại từng phiên và chưa giải thích được nguyên nhân quý cuối đổi chiều. Biên độ đo khoảng dao động giá trong ngày, không cho biết người mua lãi hay lỗ.”
+“Nếu phụ trách duyệt hai báo cáo đầu giờ, em sẽ yêu cầu kèm danh sách mã và phiên bản danh mục. Trong 85 mã chỉ Hugging Face xếp vào tài chính, có 63 mã mang một trong hai nhãn bất động sản của Mendeley. Đây là nơi nên rà soát đầu tiên.”
 
-Kết “Nếu làm lại bài tập đầu giờ, trước khi gửi bảng giá cho hai bạn, em sẽ ghi thêm ba dòng vào đề bài. Dùng danh mục nào? Tính theo mã hay theo phiên? Và xét khoảng thời gian nào?”
+“Hai danh mục khác thời điểm. Nhóm chưa biết nhãn đúng ở từng phiên hoặc nguyên nhân đổi chiều. Vì vậy, trước khi kết luận thị trường thay đổi, hãy tính lại trên cùng tập mã, cùng kỳ và cùng cách tính.”
 
-**12 · Dự phòng vấn đáp · Liệu một mã có quyết định kết quả?**
+**12 · Chỉ mở khi vấn đáp**
 
-“Mỗi điểm là một lần tính lại sau khi loại mã dưới điểm đó. Đường nét đứt là kết quả khi giữ đủ 25 mã. Cả 25 điểm đều dưới 0, từ −3,42 đến −2,77 điểm phần trăm. Nếu bỏ đồng thời sáu mã ít phiên, chênh lệch theo mã chỉ còn −0,016 điểm phần trăm. Đây là phép thử sau khi xem dữ liệu. Vì thế, kết quả giữ dấu khi bỏ từng mã nhưng độ lớn vẫn phụ thuộc vào thành phần nhóm. Khi so sánh theo quý, khoảng thời gian quan sát cũng thay đổi.”
+- Vì sao 10 mã và 24 mã chỉ có 25 mã riêng biệt? Chín mã thuộc cả hai danh mục. Đếm hợp bằng 10 + 24 − 9. Trong phép so danh mục, mỗi bên giữ nguyên chín mã chung.
+- Vì sao hai danh mục HNX có 17 và 37 mã mà cùng trung vị? Hai tập khác nhau vẫn có thể cùng giá trị giữa. Điều đó chưa chứng minh hai phân bố giống nhau.
+- Có thể dùng kết quả này chọn nguồn nào đúng hơn không? Chưa có nhãn chuẩn độc lập theo từng ngày. Đây là phép đo độ nhạy trong mẫu đủ điều kiện.
+- Vì sao xét sáu mã? Đây là nhóm có ít phiên và biên độ cao được nhận diện sau khi xem dữ liệu. Kiểm tra độ nhạy giúp nhận ra giới hạn của kết luận. Không dùng phép thử này để thay mẫu chính.
 
 ## Đối chiếu trước khi tập
 
@@ -107,3 +114,5 @@ Kết “Nếu làm lại bài tập đầu giờ, trước khi gửi bảng gi�
 - [Đối chiếu cùng 24 mã](../ket_qua/doi_chieu/du_cac_quy.csv) và [nhóm của từng mã](../ket_qua/bang/b7_trung_vi_theo_ma.csv).
 
 - [Bỏ đồng thời sáu mã](../ket_qua/doi_chieu/bo_dong_thoi.csv) và [danh sách mã](../ket_qua/doi_chieu/doi_chieu_theo_ma.csv), báo cáo §8.1.
+
+- [So sánh danh mục](../ket_qua/doi_chieu/so_sanh_danh_muc.csv), báo cáo §6.1 và phụ lục B.

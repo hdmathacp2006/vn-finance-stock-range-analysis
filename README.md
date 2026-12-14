@@ -1,6 +1,8 @@
 # Biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành
 
-**Chỉ 59 trong 147 mã** được cả hai danh mục xếp vào tài chính. Trên UPCoM, biên độ điển hình của nhóm này thấp hơn nhóm còn lại **3,10 điểm phần trăm** trong cả kỳ, nhưng cao hơn **2,21 điểm phần trăm** riêng quý IV/2022.
+**Trên cùng mẫu, HOSE chênh nhiều nhất khi đổi nguồn phân ngành (0,53 điểm phần trăm).** Khi so hai nhóm theo mức đồng thuận, UPCoM chênh nhiều nhất.
+
+Chỉ 59 trong 147 mã được cả hai danh mục xếp vào tài chính. Trên UPCoM, biên độ điển hình của nhóm này thấp hơn nhóm còn lại **3,10 điểm phần trăm** trong cả kỳ, nhưng cao hơn **2,21 điểm phần trăm** riêng quý IV/2022.
 
 [Báo cáo](tai_lieu/BAO_CAO.pdf) · [Slide](tai_lieu/SLIDE.pdf) · [Kịch bản bảo vệ](tai_lieu/KICH_BAN_BAO_VE.md) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Hướng dẫn nhóm](HUONG_DAN_NHOM.md)
 
@@ -79,7 +81,7 @@ vn-finance-stock-range-analysis/
 |-- ket_qua/
 |   |-- bang/            # 11 bảng B1 đến B11
 |   |-- hinh/            # 5 biểu đồ H1 đến H5
-|   |-- doi_chieu/       # 5 bảng kiểm tra bổ sung
+|   |-- doi_chieu/       # 6 bảng kiểm tra bổ sung
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide, kịch bản, từ điển và bằng chứng
 ```
@@ -127,6 +129,16 @@ Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị
 | HNX | 4,9288% | 5,0510% | −0,1222 |
 | HOSE | 3,3868% | 4,2540% | −0,8672 |
 | **UPCoM** | **3,6342%** | **6,7294%** | **−3,0953** |
+
+**Nếu thay danh mục phân ngành thì sao?** Mỗi danh mục gồm các mã chung và các mã chỉ nguồn đó xếp vào tài chính. Một mã chung góp một trung vị trong mỗi danh mục. Phép đối chiếu này dùng cùng 147 mã đủ điều kiện, không đại diện cho toàn bộ danh mục gốc.
+
+| Sàn | Mendeley | Hugging Face | Mã chung | Mendeley trừ Hugging Face (điểm phần trăm) |
+|---|---:|---:|---:|---:|
+| HNX | 4,9645% (17 mã) | 4,9645% (37 mã) | 16 | 0,0000 |
+| **HOSE** | 3,4617% (35 mã) | 3,9943% (83 mã) | 34 | **−0,5327** |
+| UPCoM | 3,6732% (10 mã) | 4,1222% (24 mã) | 9 | −0,4490 |
+
+**HOSE** chênh nhiều nhất khi đổi nguồn. **UPCoM** chênh nhiều nhất khi tách hai nhóm theo mức đồng thuận. Trong `ket_qua/tom_tat.json`, đối chiếu `chenh_nguon_dpt_*` với `ket_qua/doi_chieu/so_sanh_danh_muc.csv`, còn `chenh_dpt_*` đối chiếu với B2. Xem [báo cáo §6.1](tai_lieu/BAO_CAO.pdf).
 
 **Điều gì làm kết quả UPCoM thay đổi?**
 
