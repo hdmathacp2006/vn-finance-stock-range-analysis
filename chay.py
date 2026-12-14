@@ -66,7 +66,9 @@ class PipelineRunner:
         self.modeler = ExplanatoryModeler(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
-        self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
+        self.logger, self._handler = build_stage_logger(
+            log_path, f"bien_do.{id(self)}"
+        )
 
     def close(self) -> None:
         """Close and detach the file log handler cleanly.
@@ -146,25 +148,31 @@ class PipelineRunner:
         mode = self.config.get("nguon_du_lieu", {}).get("che_do", "local")
         if "drive" in self.config:
             source = self.config["drive"].get("thu_muc")
-            snapshot = DriveSnapshot(self.config, Path(source) if source else None)
+            snapshot = DriveSnapshot(
+                self.config, Path(source) if source else None
+            )
             raw_df, hashes = snapshot.read(self.loader)
             self.logger.info(
                 "che_do=%s | local=%d | drive=%d | SHA-256 OK",
-                mode, len(hashes) - snapshot.drive_count, snapshot.drive_count,
+                mode,
+                len(hashes) - snapshot.drive_count,
+                snapshot.drive_count,
             )
         else:
             raw_df = self.loader.read_all()
             hashes = input_hashes(self.config)
         self.write_interim(raw_df)
         raw_rows = int(raw_df.attrs.get("so_dong_tho", len(raw_df)))
+        interim_path = Path(self.config["dau_ra"]["tiep_nhan"])
         meta = {
             "sha256_nguon": hashes,
             "sha256_quy_tac": rules_hash(self.config),
-            "sha256_tiep_nhan": file_hash(Path(self.config["dau_ra"]["tiep_nhan"])),
+            "sha256_tiep_nhan": file_hash(interim_path),
             "so_dong_tho": raw_rows,
             "so_dong_nap": int(len(raw_df)),
             "attrs": {
-                k: int(v) if isinstance(v, int) else v for k, v in raw_df.attrs.items()
+                k: int(v) if isinstance(v, int) else v
+                for k, v in raw_df.attrs.items()
             },
         }
         write_json_mapping(Path(self.config["dau_ra"]["thong_tin_nap"]), meta)
@@ -236,11 +244,14 @@ class PipelineRunner:
                 f"{clean_path}: missing clean data; run 'lam-sach' first"
             )
         try:
-            meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
+            meta_path = Path(self.config["dau_ra"]["thong_tin_sach"])
+            meta = read_json_mapping(meta_path)
             if meta.get("sha256_sach") != file_hash(clean_path) or meta.get(
                 "sha256_quy_tac"
             ) != rules_hash(self.config):
-                raise ProjectError("Clean data or rules changed; run 'lam-sach' again.")
+                raise ProjectError(
+                    "Clean data or rules changed; run 'lam-sach' again."
+                )
             return pd.read_csv(clean_path)
         except (OSError, pd.errors.ParserError) as exc:
             raise ProjectError(
@@ -259,7 +270,7 @@ class PipelineRunner:
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
-        export_analysis_tables(
+        tables = export_analysis_tables(
             clean_df,
             Path(self.config["dau_ra"]["bang"]),
             self.analyzer,
@@ -267,11 +278,25 @@ class PipelineRunner:
         )
         ket_qua = self.analyzer.answer(clean_df)
         if "doi_chieu" in self.config:
-            meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
+            meta_path = Path(self.config["dau_ra"]["thong_tin_sach"])
+            meta = read_json_mapping(meta_path)
+            industries = meta.get("industries")
+            if not isinstance(industries, dict):
+                raise ProjectError(
+                    f"{meta_path}: missing 'industries' metadata; "
+                    "run 'lam-sach' again"
+                )
             checks = ReportChecks(self.config["doi_chieu"])
-            ket_qua.update(checks.write(clean_df, meta["industries"]))
+            ket_qua.update(checks.write(clean_df, industries))
         top_market = self.analyzer.largest_gap_market(clean_df)
-        ket_qua.update(self.modeler.summary_metrics(clean_df, top_market))
+        ket_qua.update(
+            self.modeler.summary_metrics(
+                clean_df,
+                top_market,
+                reg=tables["b10_hoi_quy_kiem_soat.csv"],
+                cls_df=tables["b11_phan_loai_hanh_vi.csv"],
+            )
+        )
         note = "Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
@@ -317,7 +342,9 @@ class PipelineRunner:
             ProjectError: If reading existing metadata or writing fails.
         """
         summary_path = Path(self.config["dau_ra"]["tom_tat"])
-        payload = build_summary_payload(self.config, elapsed_sec, ket_qua=ket_qua)
+        payload = build_summary_payload(
+            self.config, elapsed_sec, ket_qua=ket_qua
+        )
         write_json_mapping(summary_path, payload)
         return summary_path
 
@@ -365,7 +392,9 @@ def build_parser() -> argparse.ArgumentParser:
         None.
     """
     parser = argparse.ArgumentParser(
-        description=("Chay quy trinh phan tich bien do gia co phieu tai chinh.")
+        description=(
+            "Chay quy trinh phan tich bien do gia co phieu tai chinh."
+        )
     )
     parser.add_argument(
         "--giai-doan",

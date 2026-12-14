@@ -13,6 +13,7 @@ from .trinh_bay_bieu_do import (
     annotate_focal_series,
     annotate_range_gaps,
     distribution_figure,
+    range_subtitle,
     style_axes,
     style_legend,
 )
@@ -160,16 +161,16 @@ class ChartRenderer:
             )
         self.annotate_range_gaps(ax, positions, medians)
         ax.set_xticks(positions, self.market_labels(medians.index))
+        subtitle = range_subtitle(medians, self.analyzer.market_labels)
         self.style_axes(
             ax,
             "Biên độ trong phiên theo thị trường và nhóm phân ngành",
-            "Trung vị hai cấp (%): nhóm Cả hai nguồn luôn thấp hơn "
-            "Chỉ một nguồn, mạnh nhất tại UPCoM",
+            subtitle,
             "Thị trường",
             "Biên độ điển hình (%)",
         )
-        ax.set_ylim(bottom=0)
         ax.margins(y=0.30)
+        ax.set_ylim(bottom=0)
         self.style_legend(ax, loc="upper left")
         return fig
 
@@ -218,8 +219,8 @@ class ChartRenderer:
         self.style_axes(
             ax,
             "Độ nhạy chênh lệch theo cách tổng hợp và ngưỡng số phiên",
-            "Cả hai − Chỉ một (đpt): giữ dấu âm ở mọi kịch bản; "
-            "gộp phiên làm co mạnh chênh lệch UPCoM",
+            "Cả hai − Chỉ một (đpt): so sánh theo cách tổng hợp "
+            "và ngưỡng số phiên",
             "Thị trường (chỉ vẽ cột khi đủ cả hai nhóm)",
             "Cả hai − Chỉ một (điểm phần trăm)",
         )
@@ -234,7 +235,7 @@ class ChartRenderer:
         return fig
 
     def distribution_figure(self, df: pd.DataFrame) -> Figure:
-        """Plot per-ticker median distribution on the largest-gap market.
+        """Plot per-ticker medians on the largest-gap market.
 
         Tham so:
             df: Cleaned session-level stock DataFrame.
@@ -266,13 +267,10 @@ class ChartRenderer:
             qtr["market"].drop_duplicates(), self.analyzer.markets
         )
         labels = self.analyzer.market_labels
+        valid_q = qtr.dropna(subset=["chenh_dpt"])
         focal = (
-            "UPCOM"
-            if "UPCOM" in markets
-            else str(
-                qtr.loc[qtr["chenh_dpt"].abs().idxmax(), "market"]
-            )
-            if not qtr["chenh_dpt"].dropna().empty
+            str(valid_q.loc[valid_q["chenh_dpt"].abs().idxmax(), "market"])
+            if not valid_q.empty
             else ""
         )
         for market in markets:
@@ -298,11 +296,17 @@ class ChartRenderer:
                 self.annotate_focal_series(ax, xs, ys)
         ax.axhline(0, color="#334155", linewidth=1.0, linestyle="--", zorder=2)
         ax.set_xticks(positions, quarters)
+        focal_lbl = labels.get(focal, focal)
+        q_subtitle = (
+            f"Cả hai − Chỉ một (đpt) theo từng quý; "
+            f"nhấn mạnh {focal_lbl}"
+            if focal
+            else "Cả hai − Chỉ một (đpt) theo từng quý"
+        )
         self.style_axes(
             ax,
             "Diễn biến chênh lệch biên độ theo quý (07/2021–12/2022)",
-            "Chênh lệch âm suốt 5 quý tại UPCoM trước khi đảo chiều "
-            "trong quý 2022Q4",
+            q_subtitle,
             "Quý giao dịch",
             "Cả hai − Chỉ một (điểm phần trăm)",
         )
@@ -311,11 +315,12 @@ class ChartRenderer:
         if y_low < 0:
             ax.axhspan(y_low, 0, color="#F1F5F9", alpha=0.6, zorder=0)
             ax.set_ylim(y_low, y_high)
-        self.style_legend(ax, loc="upper left", ncol=3)
+        if ax.get_legend_handles_labels()[0]:
+            self.style_legend(ax, loc="upper left", ncol=3)
         return fig
 
     def regression_figure(self, reg: pd.DataFrame) -> Figure:
-        """Plot unadjusted OLS, controlled OLS, and Ridge gaps by market.
+        """Plot OLS, controlled OLS, and Ridge gaps by market.
 
         Tham so:
             reg: Regression table from `controlled_gap_regression`.
@@ -375,9 +380,10 @@ class ChartRenderer:
         ax.set_xticks(positions, reg_ord["nhan_san"].tolist())
         r2_val = float(reg_ord["r2_cv_ridge"].iloc[0])
         corr_val = float(reg_ord["tuong_quan_gia_bien_do"].iloc[0])
+        cov_text = str(reg_ord["bien_kiem_soat"].iloc[0])
         if np.isfinite(r2_val) and np.isfinite(corr_val):
             subtitle = (
-                f"Kiểm soát log_so_phien, log_volume, log_close "
+                f"Kiểm soát {cov_text} "
                 f"(R² CV Ridge = {r2_val:.3f} · "
                 f"r giá–biên độ = {corr_val:+.3f})"
             )

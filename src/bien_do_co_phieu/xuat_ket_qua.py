@@ -227,7 +227,10 @@ def build_summary_payload(
     existing = read_json_mapping(Path(config["dau_ra"]["tom_tat"]))
     nap_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_nap"]))
     clean_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_sach"]))
-    raw_rows = nap_meta.get("so_dong_tho", existing.get("so_dong_tho", 0))
+    raw_rows = nap_meta.get(
+        "so_dong_tho",
+        clean_meta.get("so_dong_tho", existing.get("so_dong_tho", 0)),
+    )
     clean_stats = existing.get("thong_ke_lam_sach", DEFAULT_CLEAN_STATS)
     hinh_dir = Path(config["dau_ra"]["hinh"])
     bang_dir = Path(config["dau_ra"]["bang"])
@@ -243,7 +246,7 @@ def build_summary_payload(
             }
             for key, label, kind in SOURCE_LABELS
         ],
-        "so_dong_tho": int(clean_meta.get("so_dong_tho", raw_rows)),
+        "so_dong_tho": int(raw_rows),
         "so_dong_sach": int(
             clean_meta.get("so_dong_sach", existing.get("so_dong_sach", 0))
         ),

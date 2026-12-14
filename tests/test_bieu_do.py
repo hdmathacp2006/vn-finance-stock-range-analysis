@@ -90,6 +90,37 @@ def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
     with pytest.raises(ProjectError, match="range_pct"):
         ve_bieu_do(all_na, tmp_path / "all_na")
 
+    import warnings
+
+    from src.bien_do_co_phieu.phan_tich import ExplanatoryModeler
+
+    analyzer = RangeAnalyzer.from_config_path()
+    renderer = ChartRenderer(analyzer)
+    modeler = ExplanatoryModeler(analyzer)
+
+    fig_h1 = renderer.range_figure(analyzer.group_levels(df))
+    ax_h1 = fig_h1.axes[0]
+    badge_ys = [
+        t.get_position()[1]
+        for t in ax_h1.texts
+        if t.get_text().startswith("Δ =")
+    ]
+    assert badge_ys and ax_h1.get_ylim()[1] > max(badge_ys)
+
+    reg_no_vol = modeler.controlled_gap_regression(df.drop(columns="volume"))
+    fig_h5 = renderer.regression_figure(reg_no_vol)
+    h5_texts = " ".join(t.get_text() for t in fig_h5.axes[0].texts)
+    assert "log_so_phien, log_close" in h5_texts
+    assert "log_volume" not in h5_texts
+
+    no_overlap = df.copy()
+    no_overlap.loc[no_overlap["group"] == "ca_hai", "date"] = "2021-08-01"
+    no_overlap.loc[no_overlap["group"] == "chi_mot", "date"] = "2021-11-01"
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        renderer.quarterly_figure(analyzer.quarterly_summary(no_overlap))
+    assert not [w for w in caught if "legend" in str(w.message).lower()]
+
 
 def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
@@ -183,7 +214,10 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
     files = [p for p in (root / "data").rglob("*") if p.is_file()]
     cfg["drive"] = {
         "manifest": {
-            p.relative_to(root).as_posix(): {"bytes": p.stat().st_size, "sha256": file_hash(p)}
+            p.relative_to(root).as_posix(): {
+                "bytes": p.stat().st_size,
+                "sha256": file_hash(p),
+            }
             for p in files
         },
         "timeout": 5,
@@ -197,36 +231,49 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
 def test_chay_cli_tat_ca_voi_dinh_dang_ngay_khac(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    expected = load_sample()[["ticker", "date"]].sort_values(["ticker", "date"])
+    expected = load_sample()[["ticker", "date"]].sort_values(
+        ["ticker", "date"]
+    )
     date_format = "%d/%m/%Y"
     build_mini_repo(tmp_path, date_format)
     monkeypatch.chdir(tmp_path)
     config = load_config()
     config["phan_tich"]["dinh_dang_ngay"] = date_format
     alternate = Path("alternate.yaml")
-    alternate.write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+    alternate.write_text(
+        yaml.safe_dump(config, allow_unicode=True), encoding="utf-8"
+    )
 
-    assert cli_main(["--giai-doan", "tat-ca", "--cau-hinh", str(alternate)]) == 0
+    assert (
+        cli_main(["--giai-doan", "tat-ca", "--cau-hinh", str(alternate)]) == 0
+    )
 
     actual = pd.read_csv(config["dau_ra"]["sach"])
     actual = actual[["ticker", "date"]].sort_values(["ticker", "date"])
-    pd.testing.assert_frame_equal(actual.reset_index(drop=True), expected.reset_index(drop=True))
+    pd.testing.assert_frame_equal(
+        actual.reset_index(drop=True), expected.reset_index(drop=True)
+    )
 
 
 def test_chay_cli_lam_sach_dung_cau_hinh_duoc_chon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Apply the requested industry mapping consistently across CLI stages."""
+    """Apply requested industry mapping across CLI stages."""
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     alternate = Path("alternate.yaml")
     config = load_config()
     config["phan_tich"]["nganh_tai_chinh"] = ["Other industry"]
-    alternate.write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+    alternate.write_text(
+        yaml.safe_dump(config, allow_unicode=True), encoding="utf-8"
+    )
 
     for stage in ("nap", "lam-sach"):
-        assert cli_main(["--giai-doan", stage, "--cau-hinh", str(alternate)]) == 0
+        code = cli_main(
+            ["--giai-doan", stage, "--cau-hinh", str(alternate)]
+        )
+        assert code == 0
 
     clean = pd.read_csv(config["dau_ra"]["sach"])
     assert set(clean["group"]) == {"chi_mot"}
@@ -274,7 +321,10 @@ def test_chay_cli_tat_ca_va_loi(
     assert "ml_logistic_roc_auc" in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
-    chart_line = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()[-1]
+    log_lines = (
+        (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8")
+    ).splitlines()
+    chart_line = log_lines[-1]
     assert "giai_doan=bieu-do" in chart_line and "loai=0 " in chart_line
 
     with pytest.raises(SystemExit) as exc_info:
@@ -286,10 +336,11 @@ def test_chay_cli_tat_ca_va_loi(
     )
     assert err_code != 0
 
+
 def test_phan_tich_tu_choi_csv_sach_bi_sua(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A modified clean table must not be used for analysis or charts."""
+    """Reject modified clean CSV in analysis and chart stages."""
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     for stage in ("nap", "lam-sach"):
@@ -300,7 +351,9 @@ def test_phan_tich_tu_choi_csv_sach_bi_sua(
         assert cli_main(["--giai-doan", stage]) == 1
 
 
-def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_reject_changed_interim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert cli_main(["--giai-doan", "nap"]) == 0
@@ -312,7 +365,7 @@ def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 def test_drive_end_to_end_without_local_raw(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Read all fixture inputs from a separate Drive folder and keep them immutable."""
+    """Read fixture inputs from Drive folder without mutating them."""
     from src.bien_do_co_phieu.lop_co_so import file_hash
 
     build_mini_repo(tmp_path)
@@ -325,7 +378,9 @@ def test_drive_end_to_end_without_local_raw(
     assert cli_main(args) == 0
     assert not Path("data/raw").exists()
     assert not Path("data/external").exists()
-    result = json.loads(Path("ket_qua/tom_tat.json").read_text(encoding="utf8"))
+    result = json.loads(
+        Path("ket_qua/tom_tat.json").read_text(encoding="utf8")
+    )
     assert result["so_dong_sach"] == 24 and len(result["hinh"]) == 5
     before = file_hash(Path(config["dau_ra"]["sach"]))
     reference = Path("drive/external/vietnam.csv")
@@ -336,7 +391,9 @@ def test_drive_end_to_end_without_local_raw(
         cli_main(["--giai-doan", "tat-ca", "--drive"])
 
 
-def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_drive_download_requires_matching_form(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Do not accept login pages or an unrelated download as input."""
     from email.message import Message
     from io import BytesIO
@@ -364,7 +421,8 @@ def test_auto_downloads_only_missing_input(tmp_path, monkeypatch):
     ref.rename(stored)
     assert cli_main(["--giai-doan", "nap"]) == 0
     assert not ref.exists()
-    assert "local=3 | drive=1" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+    log_text = Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+    assert "local=3 | drive=1" in log_text
 
 
 def test_auto_stops_before_download_if_corrupt(tmp_path, monkeypatch):
@@ -375,12 +433,19 @@ def test_auto_stops_before_download_if_corrupt(tmp_path, monkeypatch):
     Path("data/external/vietnam.csv").unlink()
     path = Path("data/raw/Company_list.csv")
     path.write_bytes(b"x" * path.stat().st_size)
-    monkeypatch.setattr(DriveSnapshot, "copy_input", lambda *a: pytest.fail("Drive was used"))
+    monkeypatch.setattr(
+        DriveSnapshot,
+        "copy_input",
+        lambda *a: pytest.fail("Drive was used"),
+    )
     assert cli_main(["--giai-doan", "nap"]) == 1
-    assert "SHA-256" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+    log_text = Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+    assert "SHA-256" in log_text
 
 
-@pytest.mark.parametrize("mode,expected", [("local", 1), ("auto", 0), ("drive", 0)])
+@pytest.mark.parametrize(
+    "mode,expected", [("local", 1), ("auto", 0), ("drive", 0)]
+)
 def test_source_selection(tmp_path, monkeypatch, mode, expected):
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)

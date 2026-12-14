@@ -23,7 +23,7 @@ CLASSIFIER_NUMERIC = (
 
 
 class ExplanatoryModeler:
-    """Fit sklearn Pipelines for gap regression and group classification.
+    """Fit sklearn Pipelines for gap regression and classification.
 
     Tham so:
         analyzer: Analyzer providing per-ticker summaries.
@@ -250,17 +250,23 @@ class ExplanatoryModeler:
         )
         unadj_coefs = dict(zip(pass_cols, unadj.coef_))
 
-        pre = self.build_regression_preprocessor(cov_cols, pass_cols)
-        ols_pipe = Pipeline([("pre", pre), ("reg", LinearRegression())])
+        # Use fit_intercept=False on OLS because `mkt_*` dummies span
+        # the constant vector (avoiding dummy-variable collinearity).
+        ols_pre = self.build_regression_preprocessor(cov_cols, pass_cols)
+        ridge_pre = self.build_regression_preprocessor(cov_cols, pass_cols)
+        ols_pipe = Pipeline(
+            [("pre", ols_pre), ("reg", LinearRegression(fit_intercept=False))]
+        )
         ridge_pipe = Pipeline(
-            [("pre", pre), ("reg", Ridge(alpha=self.ridge_alpha))]
+            [("pre", ridge_pre), ("reg", Ridge(alpha=self.ridge_alpha))]
         )
         ols_pipe.fit(design, y)
         ridge_pipe.fit(design, y)
 
         ols_names = ols_pipe.named_steps["pre"].get_feature_names_out()
+        rdg_names = ridge_pipe.named_steps["pre"].get_feature_names_out()
         ols_coefs = dict(zip(ols_names, ols_pipe.named_steps["reg"].coef_))
-        rdg_coefs = dict(zip(ols_names, ridge_pipe.named_steps["reg"].coef_))
+        rdg_coefs = dict(zip(rdg_names, ridge_pipe.named_steps["reg"].coef_))
         r2_ols = self.compute_mean_cv_r2(ols_pipe, design, y)
         r2_ridge = self.compute_mean_cv_r2(ridge_pipe, design, y)
         corr = self.compute_price_correlation(feats)
@@ -291,7 +297,7 @@ class ExplanatoryModeler:
         return pd.DataFrame(rows)
 
     def classify_group_behavior(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Evaluate Stratified CV LogisticRegression classifying `ca_hai`.
+        """Run Stratified CV LogisticRegression classifying `ca_hai`.
 
         Tham so:
             df: Cleaned session-level stock DataFrame.
@@ -366,21 +372,33 @@ class ExplanatoryModeler:
         )
 
     def summary_metrics(
-        self, df: pd.DataFrame, top_market: str
+        self,
+        df: pd.DataFrame,
+        top_market: str,
+        reg: pd.DataFrame | None = None,
+        cls_df: pd.DataFrame | None = None,
     ) -> dict[str, object]:
-        """Compute flat JSON-ready ML summary metrics for `tom_tat.json`.
+        """Build flat JSON-ready ML summary metrics for `tom_tat.json`.
 
         Tham so:
             df: Cleaned session-level stock DataFrame.
             top_market: Exchange code with the largest descriptive gap.
+            reg: Optional precomputed regression summary DataFrame.
+            cls_df: Optional precomputed classifier summary DataFrame.
         Tra ve:
             Dictionary with OLS, Ridge, and LogisticRegression metrics.
         Ngoai le:
             ProjectError: If regression or classification fails.
         """
-        reg = self.controlled_gap_regression(df)
-        cls_df = self.classify_group_behavior(df)
-        match = reg[reg["market"] == top_market]
+        reg_tbl = (
+            reg if reg is not None else self.controlled_gap_regression(df)
+        )
+        cls_tbl = (
+            cls_df
+            if cls_df is not None
+            else self.classify_group_behavior(df)
+        )
+        match = reg_tbl[reg_tbl["market"] == top_market]
         if match.empty:
             raise ProjectError(
                 f"summary_metrics: market {top_market!r} missing in reg"
@@ -397,6 +415,6 @@ class ExplanatoryModeler:
                 float(row["chenh_ridge_co_kiem_soat_dpt"]), 4
             ),
             "ml_logistic_roc_auc": round(
-                float(cls_df.iloc[0]["roc_auc_tb"]), 4
+                float(cls_tbl.iloc[0]["roc_auc_tb"]), 4
             ),
         }
