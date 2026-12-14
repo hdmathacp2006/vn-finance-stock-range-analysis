@@ -1,16 +1,20 @@
 """Doi chieu ket qua phan tich voi mot bang nho da tinh tay."""
 import json
+import sys
+from pathlib import Path
 
 import pandas as pd
 import pytest
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from src.bien_do_co_phieu.bieu_do import ve_bieu_do
 from src.bien_do_co_phieu.cau_hinh import load_config
-from src.bien_do_co_phieu.doi_chieu import ReportChecks
 from src.bien_do_co_phieu.lop_co_so import ProjectError
 from src.bien_do_co_phieu.phan_tich import (
     RangeAnalyzer,
+    ReportChecks,
     tong_hop,
     tra_loi_cau_hoi,
 )

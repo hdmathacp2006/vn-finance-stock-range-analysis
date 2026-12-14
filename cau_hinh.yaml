@@ -48,10 +48,61 @@ doi_chieu:
   san: UPCOM
   quy: "2022Q4"
   bo_dong_thoi: [PVR, CMI, PVX, VES, PIV, PXA]
-  thu_muc: ket_qua/doi_chieu
+  thu_muc: ket_qua/bang
 drive:
   thu_muc: null
-  manifest: tai_lieu/NGUON_VA_SHA256.md
+  manifest:
+    data/external/vietnam.csv:
+      bytes: 75712
+      sha256: "b3358753b7411f381607e35060c2018dd1d39610950067accd7027ad4af319ad"
+    data/raw/Company_list.csv:
+      bytes: 311992
+      sha256: "0354a41cb6953b84a41da22504a953334cf43a886586960a52c269a1bbbd17dc"
+    data/raw/hf_pages/page-0000.json:
+      bytes: 14563
+      sha256: "655866dcaac3caeb5530224c9448d2cc3d56654b62286a3d8db65ec6d18330e6"
+    data/raw/hf_pages/page-0100.json:
+      bytes: 14499
+      sha256: "d557f160c21efd8d11b1206240924e7763357e7c67371b932772a9f3808f4a75"
+    data/raw/hf_pages/page-0200.json:
+      bytes: 15064
+      sha256: "e359fccff93d1e725a6976b51a1b384d58ab755a1a0f94a205d509eb5e0922b9"
+    data/raw/hf_pages/page-0300.json:
+      bytes: 14609
+      sha256: "baa50eaa024ac1792eb19d07d682794e1ebacf065cc0a11708c12ba7818f6639"
+    data/raw/hf_pages/page-0400.json:
+      bytes: 14658
+      sha256: "8f34608af4ed725b88dc8e854543244c3bdb193bf554b8f2f043e7a9e8d15df4"
+    data/raw/hf_pages/page-0500.json:
+      bytes: 14831
+      sha256: "0756315ab1dffc36be1624845e32ab87b591cb236cfd2eca053d8ff3f9893035"
+    data/raw/hf_pages/page-0600.json:
+      bytes: 14775
+      sha256: "76ea9c3327008572a1c74bd72a876cdac73a5a311f1732b9f34ed6750f7ce81d"
+    data/raw/hf_pages/page-0700.json:
+      bytes: 14806
+      sha256: "e179339b1bef8304b4682b96702238cf8bbb72a1163d464cfa670b598f4e9282"
+    data/raw/hf_pages/page-0800.json:
+      bytes: 14987
+      sha256: "d89a9c7288be6dc3a995cc55965ecb4530c45a180f0e66242d4e4e5b13d67c88"
+    data/raw/hf_pages/page-0900.json:
+      bytes: 14588
+      sha256: "953f22070b211e3f5abd38bdc976b70fd51b05391c497e2ace9f667b46cb53ec"
+    data/raw/hf_pages/page-1000.json:
+      bytes: 14847
+      sha256: "5037cb636486831c3ed13206b3287973d1a35b914ef259ca6dc42eba6b84e653"
+    data/raw/hf_pages/page-1100.json:
+      bytes: 15029
+      sha256: "48a8d6f040bb4c408f9efe4607308a522e076c0d0d281346cfdbb805ffd98e3d"
+    data/raw/hf_pages/page-1200.json:
+      bytes: 14866
+      sha256: "749323027b4ed9645a24ce4073e09067b1293503fcc423fa12cb518ba399c0b2"
+    data/raw/hf_pages/page-1300.json:
+      bytes: 3583
+      sha256: "b1f5f05b7e460612e0be17c09eaf4f31ad2f6a48cecb307c946356a3cf98da4c"
+    data/raw/vietnam-stock-market-ohlc-price-data.zip:
+      bytes: 171506784
+      sha256: "4113b462a7f9bdece45445fb5455933effd861fabca7d94e42fe1e97a64d3bd8"
   timeout: 90
   files:
     vietnam.csv: "1PFV7i_NASxEJODXrAEoEXk-lbvyiTS6L"

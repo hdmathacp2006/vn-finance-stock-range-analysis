@@ -1,11 +1,14 @@
 """Tests for charts, quarterly/LOO analysis, ML pipelines, and CLI."""
 import json
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
 import pandas as pd
 import pytest
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from chay import main as cli_main
 from src.bien_do_co_phieu import (
@@ -24,8 +27,7 @@ from src.bien_do_co_phieu.lop_co_so import (
     read_json_mapping,
     write_json_mapping,
 )
-from src.bien_do_co_phieu.phan_tich import RangeAnalyzer
-from src.bien_do_co_phieu.phan_tich_hoc_may import ExplanatoryModeler
+from src.bien_do_co_phieu.phan_tich import ExplanatoryModeler, RangeAnalyzer
 
 SAMPLE_CLEAN = Path("tests/du_lieu_mau/phien_sach_mau.csv")
 
@@ -303,18 +305,14 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
     (root / cfg["api"]["duong_dan"] / "page-0000.json").write_text(
         json.dumps(page), encoding="utf-8"
     )
-    from src.bien_do_co_phieu.dau_van_tay import file_hash
+    from src.bien_do_co_phieu.lop_co_so import file_hash
 
     files = [p for p in (root / "data").rglob("*") if p.is_file()]
-    (root / "sources.md").write_text(
-        "\n".join(
-            f"`{p.relative_to(root).as_posix()}` | {p.stat().st_size} | `{file_hash(p)}`"
-            for p in files
-        ),
-        encoding="utf8",
-    )
     cfg["drive"] = {
-        "manifest": "sources.md",
+        "manifest": {
+            p.relative_to(root).as_posix(): {"bytes": p.stat().st_size, "sha256": file_hash(p)}
+            for p in files
+        },
         "timeout": 5,
         "files": {p.name: p.name for p in files},
         "thu_muc": "drive",
@@ -397,7 +395,8 @@ def test_chay_cli_tat_ca_va_loi(
     assert set(summary) == expected_keys
     assert summary["so_dong_sach"] == 24
     assert len(summary["hinh"]) == 5
-    assert len(summary["bang"]) == 11
+    assert len(summary["bang"]) == 17
+    assert "ket_qua/bang/so_sanh_danh_muc.csv" in summary["bang"]
     assert "san_chenh_lon_nhat" in summary["ket_qua"]
     assert "ml_logistic_roc_auc" in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
@@ -441,7 +440,7 @@ def test_drive_end_to_end_without_local_raw(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Read all fixture inputs from a separate Drive folder and keep them immutable."""
-    from src.bien_do_co_phieu.dau_van_tay import file_hash
+    from src.bien_do_co_phieu.lop_co_so import file_hash
 
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -468,7 +467,8 @@ def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) 
     """Do not accept login pages or an unrelated download as input."""
     from email.message import Message
     from io import BytesIO
-    from src.bien_do_co_phieu import nguon_drive
+
+    from src.bien_do_co_phieu import nap
 
     def unavailable(*args, **kwargs):
         body = BytesIO(b"<html>unavailable</html>")
@@ -476,8 +476,8 @@ def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) 
         body.headers["Content-Type"] = "text/html"
         return body
 
-    monkeypatch.setattr(nguon_drive, "urlopen", unavailable)
-    snapshot = nguon_drive.DriveSnapshot(load_config(), None)
+    monkeypatch.setattr(nap, "urlopen", unavailable)
+    snapshot = nap.DriveSnapshot(load_config(), None)
     with pytest.raises(ProjectError, match="unavailable"):
         snapshot.open_download("fixture")
 
@@ -495,7 +495,7 @@ def test_auto_downloads_only_missing_input(tmp_path, monkeypatch):
 
 
 def test_auto_stops_before_download_if_corrupt(tmp_path, monkeypatch):
-    from src.bien_do_co_phieu.nguon_drive import DriveSnapshot
+    from src.bien_do_co_phieu.nap import DriveSnapshot
 
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)

@@ -1,10 +1,14 @@
 """Unit and boundary tests for data cleaning and defect statistics."""
 
+import sys
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
-from src.bien_do_co_phieu.bo_tro_lam_sach import handle_missing_data
-from src.bien_do_co_phieu.lam_sach import lam_sach, thong_ke_lam_sach
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.bien_do_co_phieu.lam_sach import handle_missing_data, lam_sach, thong_ke_lam_sach
 from src.bien_do_co_phieu.lop_co_so import ProjectError
 
 

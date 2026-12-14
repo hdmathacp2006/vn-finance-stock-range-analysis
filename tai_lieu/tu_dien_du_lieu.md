@@ -131,7 +131,7 @@ Các cột `market`, `group`, `subgroup` và `ticker` dùng quy ước ở mục
 | B10, B11 | `so_ma`, `bien_kiem_soat` (B10), `dac_trung_su_dung` (B11) | Số mã trong phạm vi của dòng và chuỗi tên biến được chọn. |
 | B11 | `mo_hinh`, `so_fold`, `roc_auc_tb`, `balanced_accuracy_tb` | Tên mô hình, số phần chia kiểm tra chéo (ít nhất 2), diện tích dưới đường ROC và độ chính xác cân bằng trung bình, mỗi chỉ số từ 0 đến 1. |
 
-## 8. Sáu bảng trong `ket_qua/doi_chieu/`
+## 8. Sáu bảng trong `ket_qua/bang/`
 
 | Tệp | Ý nghĩa các trường |
 |---|---|

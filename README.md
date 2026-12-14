@@ -4,7 +4,7 @@
 
 Chỉ 59 trong 147 mã được cả hai danh mục xếp vào tài chính. Trên UPCoM, biên độ điển hình của nhóm này thấp hơn nhóm còn lại **3,10 điểm phần trăm** trong cả kỳ, nhưng cao hơn **2,21 điểm phần trăm** riêng quý IV/2022.
 
-[Báo cáo](tai_lieu/BAO_CAO.pdf) · [Slide](tai_lieu/SLIDE.pdf) · [Kịch bản bảo vệ](tai_lieu/KICH_BAN_BAO_VE.md) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md) · [Hướng dẫn nhóm](HUONG_DAN_NHOM.md)
+[Báo cáo](tai_lieu/BAO_CAO.pdf) · [Slide](tai_lieu/SLIDE.pdf) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md)
 
 ## Cau hoi phan tich
 
@@ -20,7 +20,9 @@ Cả 147 mã đều xuất hiện trong hai danh mục. Ví dụ, Hugging Face x
 | Mendeley v1 | 3.161 dòng, 5 cột | Mã, sàn và nhãn ngành tháng 4/2021 | CC BY 4.0 |
 | Hugging Face | 1.322 dòng, 4 cột trong 14 trang JSON | Nhãn ngành và sàn tháng 9/2025 | CC0 1.0 |
 
-Hai danh mục ghép với giá theo mã (`ticker` và `Code`). Nhóm đối chiếu các trang API với `data/external/vietnam.csv`. Bản CSV này kiểm tra nội dung cùng nguồn. Xem [đường dẫn và SHA-256][manifest].
+Hai danh mục ghép với giá theo mã (`ticker` và `Code`). Nhóm đối chiếu các trang API với `data/external/vietnam.csv`. Bản CSV này kiểm tra nội dung cùng nguồn. Xem đường dẫn, dung lượng và SHA-256 tại [drive.manifest][manifest].
+
+Nguồn gốc gồm [Kaggle v2](https://www.kaggle.com/api/v1/datasets/download/vuthinh/vietnam-stock-market-ohlc-price-data?datasetVersionNumber=2), [Mendeley v1](https://data.mendeley.com/datasets/44dcrr4xj9/1) và [Hugging Face](https://huggingface.co/datasets/kjhq/Vietnam-Stock-Symbols-and-Metadata/resolve/eb67067649b033e43e9ebd14ae3233a828fb2fb0/vietnam.csv).
 
 ## Cach chay
 
@@ -55,7 +57,7 @@ Danh sách gồm ZIP giá, danh mục Mendeley, 14 trang JSON và CSV kiểm tra
 
 Khi cần Drive, `drive.thu_muc: null` dùng ID tệp của [bản sao dữ liệu gốc](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) trong YAML. Có thể đặt đường dẫn tương đối đến thư mục đồng bộ chứa `raw` và `external`. Chương trình kiểm tra dữ liệu trong vùng tạm rồi dọn vùng này sau khi nạp. Tệp thiếu sẽ được tải lại trong lần chạy sau. Việc tải cần mạng và thời gian phụ thuộc đường truyền. Khi chấm, giải nén ZIP đủ nguồn để chạy offline theo đề §4.1 và §5.3.
 
-**Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng, hình và đối soát lần lượt ở `ket_qua/bang`, `ket_qua/hinh` và `ket_qua/doi_chieu`.
+**Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng chính và bảng đối chiếu nằm trong `ket_qua/bang`, biểu đồ trong `ket_qua/hinh`.
 
 **Chuẩn bị để chạy offline.** Giải nén ZIP nộp bài hoặc sao chép hai thư mục `raw` và `external` từ [bản sao trên Drive](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) vào `data/`. Giữ nguyên tên tệp và cấu trúc [danh sách nguồn][manifest].
 
@@ -69,7 +71,7 @@ dưới dạng ISO để các bước phân tích và vẽ cùng đọc được
 ```text
 vn-finance-stock-range-analysis/
 |-- chay.py, cau_hinh.yaml, requirements.txt
-|-- README.md, PHAN_CONG.md, HUONG_DAN_NHOM.md, DUONG_DAN_KHO.txt
+|-- README.md, PHAN_CONG.md, DUONG_DAN_KHO.txt
 |-- data/
 |   |-- raw/             # ZIP giá, Company_list.csv và hf_pages/
 |   |-- external/        # vietnam.csv dùng để đối chiếu
@@ -79,11 +81,10 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 11 bảng B1 đến B11
+|   |-- bang/            # 11 bảng chính và 6 bảng đối chiếu
 |   |-- hinh/            # 5 biểu đồ H1 đến H5
-|   |-- doi_chieu/       # 6 bảng kiểm tra bổ sung
 |   `-- tom_tat.json, nhat_ky.log
-`-- tai_lieu/            # Báo cáo, slide, kịch bản, từ điển và bằng chứng
+`-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
 
 ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Bản clone GitHub không kèm dữ liệu gốc.
@@ -102,12 +103,12 @@ ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. L�
 | `CatalogRules` | `src/bien_do_co_phieu/lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/phan_tich.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy và phân loại bổ sung. |
+| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich.py` | Thực hiện hồi quy và phân loại bổ sung. |
 | `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ năm biểu đồ từ kết quả phân tích. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
-| `DriveSnapshot` | `src/bien_do_co_phieu/nguon_drive.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
-| `_DownloadForm` | `src/bien_do_co_phieu/nguon_drive.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
-| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/doi_chieu theo cấu hình YAML. |
+| `DriveSnapshot` | `src/bien_do_co_phieu/nap.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
+| `DownloadForm` | `src/bien_do_co_phieu/nap.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
+| `ReportChecks` | `src/bien_do_co_phieu/phan_tich.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/bang theo cấu hình YAML. |
 
 ## Quyet dinh lam sach du lieu
 
@@ -138,13 +139,13 @@ Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị
 | **HOSE** | 3,4617% (35 mã) | 3,9943% (83 mã) | 34 | **−0,5327** |
 | UPCoM | 3,6732% (10 mã) | 4,1222% (24 mã) | 9 | −0,4490 |
 
-**HOSE** chênh nhiều nhất khi đổi nguồn. **UPCoM** chênh nhiều nhất khi tách hai nhóm theo mức đồng thuận. Trong `ket_qua/tom_tat.json`, đối chiếu `chenh_nguon_dpt_*` với `ket_qua/doi_chieu/so_sanh_danh_muc.csv`, còn `chenh_dpt_*` đối chiếu với B2. Xem [báo cáo §6.1](tai_lieu/BAO_CAO.pdf).
+**HOSE** chênh nhiều nhất khi đổi nguồn. **UPCoM** chênh nhiều nhất khi tách hai nhóm theo mức đồng thuận. Trong `ket_qua/tom_tat.json`, đối chiếu `chenh_nguon_dpt_*` với `ket_qua/bang/so_sanh_danh_muc.csv`, còn `chenh_dpt_*` đối chiếu với B2. Xem [báo cáo §6.1](tai_lieu/BAO_CAO.pdf).
 
 **Điều gì làm kết quả UPCoM thay đổi?**
 
 - **Cách tính (B4).** Gộp các phiên cho chênh lệch −0,7044 điểm phần trăm vì mã có nhiều phiên đóng góp nhiều quan sát hơn. Nếu tính theo mã và yêu cầu ít nhất 60 phiên, kết quả là −2,7658.
 - **Thành phần mẫu (B9, báo cáo §8–9).** Bỏ lần lượt từng mã, 25/25 lần chênh lệch vẫn âm. Bỏ cùng lúc sáu mã ít phiên đã chọn sau khi xem dữ liệu, chênh lệch theo mã chỉ còn −0,0161 điểm phần trăm. Đây là phép thử độ nhạy, không phải quy tắc loại dữ liệu.
-- **Thời gian (B8).** Chênh lệch âm trong năm quý đầu rồi chuyển sang +2,2139 điểm phần trăm trong quý IV/2022. Mẫu cố định gồm 24 mã có mặt đủ sáu quý vẫn cho cùng diễn biến về dấu. Xem `ket_qua/doi_chieu/du_cac_quy.csv`.
+- **Thời gian (B8).** Chênh lệch âm trong năm quý đầu rồi chuyển sang +2,2139 điểm phần trăm trong quý IV/2022. Mẫu cố định gồm 24 mã có mặt đủ sáu quý vẫn cho cùng diễn biến về dấu. Xem `ket_qua/bang/du_cac_quy.csv`.
 
 **Giới hạn.** Hai danh mục khác thời điểm được dùng để phân nhóm hồi cứu. Mẫu gồm các mã khớp sàn và đủ nhãn. Kết quả mô tả dao động giá trong phiên, chưa giải thích nguyên nhân đảo chiều hoặc cho biết mức sinh lời. Hồi quy và phân loại nằm ở phụ lục A, bảng B10–B11 và hình H5.
 
@@ -152,4 +153,4 @@ Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị
 
 Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
 
-[manifest]: tai_lieu/NGUON_VA_SHA256.md
+[manifest]: cau_hinh.yaml

@@ -1,11 +1,14 @@
 """Unit and boundary tests for configuration, base types, and ingestion."""
 import json
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
 import pandas as pd
 import pytest
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.bien_do_co_phieu.cau_hinh import load_config
 from src.bien_do_co_phieu.lop_co_so import (
