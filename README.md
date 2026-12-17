@@ -16,51 +16,29 @@ Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân n
 | Mendeley v1 | 3.161 dòng, 5 cột | Mã, sàn và nhãn ngành tháng 4/2021 | CC BY 4.0 |
 | Hugging Face | 1.322 dòng, 4 cột trong 14 trang JSON | Nhãn ngành và sàn tháng 9/2025 | CC0 1.0 |
 
-Hai danh mục ghép với giá theo mã (`ticker` và `Code`). Nhóm đối chiếu các trang API với `data/external/vietnam.csv`. Bản CSV này kiểm tra nội dung cùng nguồn. Xem đường dẫn, dung lượng và SHA-256 tại [drive.manifest][manifest].
+Hai danh mục ghép với giá theo mã (`ticker` và `Code`). Nhóm đối chiếu các trang API với `data/external/vietnam.csv`. Bản CSV này kiểm tra nội dung cùng nguồn. Xem đường dẫn, dung lượng và SHA-256 tại [tep_nguon][manifest].
 
 Nguồn gốc gồm [Kaggle v2](https://www.kaggle.com/api/v1/datasets/download/vuthinh/vietnam-stock-market-ohlc-price-data?datasetVersionNumber=2), [Mendeley v1](https://data.mendeley.com/datasets/44dcrr4xj9/1) và [Hugging Face](https://huggingface.co/datasets/kjhq/Vietnam-Stock-Symbols-and-Metadata/resolve/eb67067649b033e43e9ebd14ae3233a828fb2fb0/vietnam.csv).
 
 ## Cach chay
 
+Trên Windows, dùng Git, Git LFS và Python 3.12. Dùng tài khoản GitHub có quyền đọc kho riêng tư.
+
 ```powershell
-# 1. Tạo và kích hoạt môi trường ảo
+git lfs install
+git clone --branch phan-tich-danh-muc https://github.com/hdmathacp2006/vn-finance-stock-range-analysis.git
+cd vn-finance-stock-range-analysis
+git lfs pull
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-# 2. Cài các phiên bản đã ghim
-python -m pip install -r requirements.txt
-
-# 3. Chạy kiểm thử ngoại tuyến, không cần data/
-python -m pytest -q
-
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe chay.py --giai-doan tat-ca
 ```
 
-**Một lệnh cho cả ZIP nộp bài và bản clone GitHub**
+Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng phiên bản đã commit vào `data/raw/`. Tải lần đầu và cài thư viện cần mạng. Khi đã có tệp và môi trường, lệnh `tat-ca` chạy được offline.
 
-```powershell
-python chay.py --giai-doan tat-ca
-```
+`nap.py` đọc dữ liệu từ máy, xác minh kích thước và SHA-256 của cả 17 tệp theo [cấu hình][manifest], rồi đối chiếu các trang API với CSV. Nếu ZIP giá vẫn chỉ là con trỏ Git LFS, chạy lại `git lfs pull`. Giảng viên cho phép đưa bộ dữ liệu gốc vào commit. Thư mục sinh kết quả và môi trường ảo vẫn được bỏ qua.
 
-Toàn bộ cấu hình nằm trong [cau_hinh.yaml](cau_hinh.yaml). Lệnh trên tương đương với việc thêm `--cau-hinh cau_hinh.yaml`. Chỉ bước nạp chọn nguồn theo `nguon_du_lieu.che_do`.
-
-| Chế độ | Hành vi |
-|---|---|
-| `auto` (mặc định) | Kiểm tra những tệp có sẵn trước. Đủ 17 tệp thì chạy offline. Nếu thiếu, chỉ tải các tệp thiếu. |
-| `local` | Chỉ đọc tệp có sẵn, báo lỗi nếu thiếu. |
-| `drive` | Đọc toàn bộ 17 tệp từ Drive, bỏ qua bản cục bộ. |
-
-Danh sách gồm ZIP giá, danh mục Mendeley, 14 trang JSON và CSV kiểm tra chéo. Mỗi tệp phải khớp kích thước và SHA-256 trong [danh sách nguồn][manifest]. Nếu tệp cục bộ sai mã băm ở chế độ auto hoặc local, chương trình dừng, không sửa hoặc tải đè. Xem số tệp theo nguồn trong `ket_qua/nhat_ky.log`.
-
-Khi cần Drive, `drive.thu_muc: null` dùng ID tệp của [bản sao dữ liệu gốc](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) trong YAML. Có thể đặt đường dẫn tương đối đến thư mục đồng bộ chứa `raw` và `external`. Chương trình kiểm tra dữ liệu trong vùng tạm rồi dọn vùng này sau khi nạp. Tệp thiếu sẽ được tải lại trong lần chạy sau. Việc tải cần mạng và thời gian phụ thuộc đường truyền. Khi chấm, giải nén ZIP đủ nguồn để chạy offline theo đề §4.1 và §5.3.
-
-**Luồng chung** sau khi chọn nguồn là nạp và đối chiếu → làm sạch → phân tích → vẽ. Kiểm tra bốn dòng `[xong]`, mã thoát 0 và `ket_qua/tom_tat.json`. Các bảng chính và bảng đối chiếu nằm trong `ket_qua/bang`, biểu đồ trong `ket_qua/hinh`.
-
-**Chuẩn bị để chạy offline.** Giải nén ZIP nộp bài hoặc sao chép hai thư mục `raw` và `external` từ [bản sao trên Drive](https://drive.google.com/drive/folders/1zf6FqsrusHPczAn9qTXy2351moCfPVEY) vào `data/`. Giữ nguyên tên tệp và cấu trúc [danh sách nguồn][manifest].
-
-`phan_tich.dinh_dang_ngay` mô tả ngày trong tệp giá nguồn. Bảng sạch xuất ngày
-dưới dạng ISO để các bước phân tích và vẽ cùng đọc được khi đổi định dạng nguồn.
-
-Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`. Các bước sau cần đầu ra hợp lệ của bước trước.
+Nếu dùng ZIP nộp bài có sẵn 17 tệp, có thể chạy từ thư mục giải nén sau khi cài môi trường. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
 ## Cau truc thu muc
 
@@ -83,7 +61,7 @@ vn-finance-stock-range-analysis/
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
 
-ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Bản clone GitHub không kèm dữ liệu gốc.
+ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Bản clone dùng Git LFS để lấy ZIP giá.
 
 ## Danh sach lop
 
@@ -101,8 +79,6 @@ ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. L�
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
 | `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
-| `DriveSnapshot` | `src/bien_do_co_phieu/nap.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
-| `DownloadForm` | `src/bien_do_co_phieu/nap.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
 ## Quyet dinh lam sach du lieu
@@ -118,7 +94,7 @@ Hai phép ghép trái theo `ticker` dùng `validate="many_to_one"`, giữ nguyê
 
 ## Ket qua chinh
 
-Biên độ phiên bằng \`100 × (high − low) / open\`. Lấy trung vị của từng mã qua các phiên hợp lệ, rồi lấy trung vị giữa các mã mà mỗi danh mục xếp vào tài chính. Mỗi mã góp một giá trị trong mỗi danh mục mà nó thuộc. Mẫu có 52.075 phiên của 147 mã sau lọc. HOSE là Ho Chi Minh Stock Exchange, HNX là Hanoi Stock Exchange, UPCoM là Unlisted Public Company Market.
+Biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị của từng mã qua các phiên hợp lệ, rồi lấy trung vị giữa các mã mà mỗi danh mục xếp vào tài chính. Mỗi mã góp một giá trị trong mỗi danh mục mà nó thuộc. Mẫu có 52.075 phiên của 147 mã sau lọc. HOSE là Ho Chi Minh Stock Exchange, HNX là Hanoi Stock Exchange, UPCoM là Unlisted Public Company Market.
 
 | Sàn | Mendeley Data | Hugging Face | Mã chung | Chênh (điểm phần trăm) |
 |---|---:|---:|---:|---:|
@@ -126,9 +102,9 @@ Biên độ phiên bằng \`100 × (high − low) / open\`. Lấy trung vị c�
 | HNX | 4,9645% (17 mã) | 4,9645% (37 mã) | 16 | 0,0000 |
 | UPCoM | 3,6732% (10 mã) | 4,1222% (24 mã) | 9 | −0,4490 |
 
-Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, tính trước khi làm tròn. Xem \`ket_qua/bang/so_sanh_danh_muc.csv\`.
+Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, tính trước khi làm tròn. Xem `ket_qua/bang/so_sanh_danh_muc.csv`.
 
-**Quyết định rà soát.** Bắt đầu từ 63/85 mã chỉ Hugging Face xếp vào tài chính nhưng mang một trong hai nhãn bất động sản theo Mendeley Data. Đối chiếu báo cáo thường niên và cơ cấu doanh thu trước khi chốt nhãn. \`ma_can_ra_soat.csv\` ghi cả hai nhãn của 88 mã bất đồng. Khi tạm để riêng 63 mã, kết quả theo Hugging Face trên HOSE giảm từ 3,99% xuống 3,83%, trên HNX tăng từ 4,96% lên 5,06% và trên UPCoM tăng từ 4,12% lên 4,49%. Bảng \`do_nhay_danh_muc.csv\` ghi cỡ mẫu trước/sau.
+**Quyết định rà soát.** Bắt đầu từ 63/85 mã chỉ Hugging Face xếp vào tài chính nhưng mang một trong hai nhãn bất động sản theo Mendeley Data. Đối chiếu báo cáo thường niên và cơ cấu doanh thu trước khi chốt nhãn. `ma_can_ra_soat.csv` ghi cả hai nhãn của 88 mã bất đồng. Khi tạm để riêng 63 mã, kết quả theo Hugging Face trên HOSE giảm từ 3,99% xuống 3,83%, trên HNX tăng từ 4,96% lên 5,06% và trên UPCoM tăng từ 4,12% lên 4,49%. Bảng `do_nhay_danh_muc.csv` ghi cỡ mẫu trước/sau.
 
 **Giới hạn.** Hai danh mục được ghi nhận ở hai thời điểm khác nhau. Kết quả mô tả biên độ giá trong phiên của các mã ghép được, cùng nhãn sàn và đủ dữ liệu. Phép tạm để riêng dùng để kiểm độ nhạy, chưa xác nhận danh mục nào đúng hoặc dự báo sinh lời.
 

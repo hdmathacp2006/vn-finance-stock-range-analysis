@@ -208,15 +208,20 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
         with Path(config_path).open(encoding="utf-8") as handle:
             config = yaml.safe_load(handle)
         validate_sections(config)
-        settings = config.get("nguon_du_lieu", {})
-        if not isinstance(settings, dict) or settings.get("che_do", "local") not in (
-            "auto", "local", "drive"
-        ):
-            raise ValueError("nguon_du_lieu.che_do must be auto, local or drive")
-        if settings.get("che_do") in ("auto", "drive") and not isinstance(
-            config.get("drive"), dict
-        ):
-            raise ValueError("Missing drive settings")
+        files = config.get("tep_nguon")
+        if not isinstance(files, dict) or not files:
+            raise ValueError("tep_nguon must contain the local snapshot")
+        for name, entry in files.items():
+            path = Path(name)
+            if path.anchor or ".." in path.parts or path.as_posix() != name:
+                raise ValueError(f"Invalid manifest path: {name}")
+            if path.parts[:2] not in (("data", "raw"), ("data", "external")):
+                raise ValueError(f"Source path must be in raw or external: {name}")
+            if not isinstance(entry, dict) or type(entry.get("bytes")) is not int:
+                raise ValueError(f"Invalid byte count for {name}")
+            digest = entry.get("sha256")
+            if entry["bytes"] < 1 or not isinstance(digest, str) or len(digest) != 64:
+                raise ValueError(f"Invalid size or SHA-256 for {name}")
         review = config.get("doi_chieu", {}).get("nhan_uu_tien")
         if not isinstance(review, list) or not review or any(
             not isinstance(label, str) or not label.strip() for label in review

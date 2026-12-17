@@ -179,14 +179,9 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
     from src.bien_do_co_phieu.lop_co_so import file_hash
 
     files = [p for p in (root / "data").rglob("*") if p.is_file()]
-    cfg["drive"] = {
-        "manifest": {
-            p.relative_to(root).as_posix(): {"bytes": p.stat().st_size, "sha256": file_hash(p)}
-            for p in files
-        },
-        "timeout": 5,
-        "files": {p.name: p.name for p in files},
-        "thu_muc": "drive",
+    cfg["tep_nguon"] = {
+        p.relative_to(root).as_posix(): {"bytes": p.stat().st_size, "sha256": file_hash(p)}
+        for p in files
     }
     (root / "cau_hinh.yaml").write_text(yaml.safe_dump(cfg), encoding="utf8")
     return zip_path
@@ -307,95 +302,26 @@ def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert cli_main(["--giai-doan", "lam-sach"]) == 1
 
 
-def test_drive_end_to_end_without_local_raw(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Read all fixture inputs from a separate Drive folder and keep them immutable."""
-    from src.bien_do_co_phieu.lop_co_so import file_hash
-
-    build_mini_repo(tmp_path)
-    monkeypatch.chdir(tmp_path)
-    config = load_config()
-    config["nguon_du_lieu"]["che_do"] = "drive"
-    Path("cau_hinh.yaml").write_text(yaml.safe_dump(config), encoding="utf8")
-    Path("data").rename("drive")
-    args = ["--giai-doan", "tat-ca"]
-    assert cli_main(args) == 0
-    assert not Path("data/raw").exists()
-    assert not Path("data/external").exists()
-    result = json.loads(Path("ket_qua/tom_tat.json").read_text(encoding="utf8"))
-    assert result["so_dong_sach"] == 24 and len(result["hinh"]) == 3
-    before = file_hash(Path(config["dau_ra"]["sach"]))
-    reference = Path("drive/external/vietnam.csv")
-    reference.write_bytes(b"corrupt")
-    assert cli_main(args) == 1
-    assert file_hash(Path(config["dau_ra"]["sach"])) == before
-    with pytest.raises(SystemExit):
-        cli_main(["--giai-doan", "tat-ca", "--drive"])
-
-
-def test_drive_download_requires_matching_form(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Do not accept login pages or an unrelated download as input."""
-    from email.message import Message
-    from io import BytesIO
-
-    from src.bien_do_co_phieu import nap
-
-    def unavailable(*args, **kwargs):
-        body = BytesIO(b"<html>unavailable</html>")
-        body.headers = Message()
-        body.headers["Content-Type"] = "text/html"
-        return body
-
-    monkeypatch.setattr(nap, "urlopen", unavailable)
-    snapshot = nap.DriveSnapshot(load_config(), None)
-    with pytest.raises(ProjectError, match="unavailable"):
-        snapshot.open_download("fixture")
-
-
-def test_auto_downloads_only_missing_input(tmp_path, monkeypatch):
-    build_mini_repo(tmp_path)
-    monkeypatch.chdir(tmp_path)
-    ref = Path("data/external/vietnam.csv")
-    stored = Path("drive/external/vietnam.csv")
-    stored.parent.mkdir(parents=True)
-    ref.rename(stored)
-    assert cli_main(["--giai-doan", "nap"]) == 0
-    assert not ref.exists()
-    assert "local=3 | drive=1" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
-
-
-def test_auto_stops_before_download_if_corrupt(tmp_path, monkeypatch):
-    from src.bien_do_co_phieu.nap import DriveSnapshot
-
+def test_snapshot_reports_missing_file(tmp_path, monkeypatch, capsys):
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     Path("data/external/vietnam.csv").unlink()
-    path = Path("data/raw/Company_list.csv")
-    path.write_bytes(b"x" * path.stat().st_size)
-    monkeypatch.setattr(DriveSnapshot, "copy_input", lambda *a: pytest.fail("Drive was used"))
-    assert cli_main(["--giai-doan", "nap"]) == 1
-    assert "SHA-256" in Path("ket_qua/nhat_ky.log").read_text(encoding="utf8")
+    assert cli_main(["--giai-doan", "nap"]) != 0
+    assert "data/external/vietnam.csv" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("mode,expected", [("local", 1), ("auto", 0), ("drive", 0)])
-def test_source_selection(tmp_path, monkeypatch, mode, expected):
-    build_mini_repo(tmp_path)
+def test_snapshot_detects_lfs_pointer(tmp_path, monkeypatch, capsys):
+    archive = build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
-    config = load_config()
-    config["nguon_du_lieu"]["che_do"] = mode
-    Path("cau_hinh.yaml").write_text(yaml.safe_dump(config), encoding="utf8")
-    Path("data").rename("drive")
-    if mode == "drive":
-        Path("data/raw").mkdir(parents=True)
-        Path("data/raw/Company_list.csv").write_bytes(b"ignored")
-    assert cli_main(["--giai-doan", "nap"]) == expected
+    archive.write_text("version https://git-lfs.github.com/spec/v1", encoding="utf-8")
+    assert cli_main(["--giai-doan", "nap"]) != 0
+    assert "git lfs pull" in capsys.readouterr().err
 
 
-def test_config_rejects_unknown_mode(tmp_path):
-    config = load_config()
-    config["nguon_du_lieu"]["che_do"] = "autoo"
-    path = tmp_path / "bad.yaml"
-    path.write_text(yaml.safe_dump(config), encoding="utf8")
-    with pytest.raises(ProjectError, match="che_do"):
-        load_config(path)
+def test_snapshot_detects_same_size_corruption(tmp_path, monkeypatch, capsys):
+    archive = build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    content = archive.read_bytes()
+    archive.write_bytes(bytes([content[0] ^ 1]) + content[1:])
+    assert cli_main(["--giai-doan", "nap"]) != 0
+    assert "SHA-256 mismatch" in capsys.readouterr().err
