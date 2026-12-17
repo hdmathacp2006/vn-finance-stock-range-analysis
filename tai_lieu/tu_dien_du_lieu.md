@@ -126,25 +126,13 @@ Các cột `market`, `group`, `subgroup` và `ticker` dùng quy ước ở mục
 | B8 | `quarter`, `so_ma_ca_hai`, `so_ma_chi_mot` | Quý dạng YYYYQ1 đến YYYYQ4 và số mã có phiên hợp lệ của từng nhóm trong quý. |
 | B9 | `ticker`, `group`, `median_ma_pct`, `so_phien` | Mã bị bỏ trong lần thử, nhóm, trung vị biên độ và số phiên ban đầu của mã. |
 | B9 | `chenh_goc_dpt`, `chenh_moi_dpt`, `thay_doi_dpt`, `giu_nguyen_dau` | Chênh lệch gốc, chênh lệch sau khi bỏ mã, hiệu mới trừ gốc và cờ đúng/sai cho biết dấu có giữ nguyên. |
-| B10 | `chenh_trung_vi_dpt`, `chenh_ols_khong_kiem_soat_dpt`, `chenh_ols_co_kiem_soat_dpt`, `chenh_ridge_co_kiem_soat_dpt` | Hiệu trung vị và ba ước lượng hồi quy theo sàn. Các hệ số mô hình không phải hiệu trung vị. |
-| B10 | `r2_cv_ols`, `r2_cv_ridge`, `tuong_quan_gia_bien_do` | R² trung bình kiểm tra chéo (tối đa 1, có thể âm) và tương quan Pearson giữa log(1 + trung vị giá đóng cửa) và trung vị biên độ (từ −1 đến 1). Các chỉ số tính trên mẫu gộp. |
-| B10, B11 | `so_ma`, `bien_kiem_soat` (B10), `dac_trung_su_dung` (B11) | Số mã trong phạm vi của dòng và chuỗi tên biến được chọn. |
-| B11 | `mo_hinh`, `so_fold`, `roc_auc_tb`, `balanced_accuracy_tb` | Tên mô hình, số phần chia kiểm tra chéo (ít nhất 2), diện tích dưới đường ROC và độ chính xác cân bằng trung bình, mỗi chỉ số từ 0 đến 1. |
 
-## 8. Sáu bảng trong `ket_qua/bang/`
+## 8. Kết quả chính theo danh mục
 
-| Tệp | Ý nghĩa các trường |
+Bảng sạch giữ hai cột nhãn phân ngành dạng chuỗi sau chuẩn hóa. \`industry\` là nhãn theo Mendeley Data và \`sector\` là nhãn theo danh mục đăng trên Hugging Face. Hai cột có giá trị cho mọi dòng trong mẫu phân tích.
+
+| Tệp | Cột và ý nghĩa |
 |---|---|
-| `phan_nhom_theo_nhan_mendeley.csv` | `so_ma` đếm mã theo nhóm con `subgroup` và nhãn ngành gốc đã chuẩn hóa `industry`. |
-| `doi_chieu_theo_ma.csv` | Mỗi `ticker` có nhóm `group`, số phiên `sessions`, trung vị giá đóng cửa `median_close` theo thang nguồn, trung vị biên độ `median_pct` và cờ đúng/sai `excluded` đánh dấu mã bỏ trong phép thử sáu mã. |
-| `bo_dong_thoi.csv` | `bo_ma` là số mã bỏ cùng lúc. `chenh_theo_ma` và `chenh_gop_phien` là hiệu sau khi bỏ theo hai cách tính, đơn vị điểm phần trăm. |
-| `du_cac_quy.csv` | Mỗi quý `quarter` và nhóm `group` có số mã `tickers` và trung vị hai cấp `median_pct` trên tập mã có phiên hợp lệ ở tất cả các quý. |
-| `upcom_2022q4_theo_ma.csv` | Với mỗi `quarter`, `group`, `ticker`, bảng ghi trung vị biên độ `median_pct` và số phiên có biên độ bằng 0 `zero_sessions` trong tổng số `sessions`. Trung vị bằng 0 chưa đủ để kết luận mọi phiên đều bằng 0. |
-| `so_sanh_danh_muc.csv` | Mỗi dòng là một sàn `market`. Hai danh mục cùng dùng tập mã đã qua điều kiện ghép và lọc. Chi tiết bên dưới. |
-
-### Đối chiếu hai danh mục phân ngành
-
-- `so_ma_hop` và `so_ma_chung` đếm số mã thuộc ít nhất một danh mục tài chính và số mã thuộc cả hai. Số đếm nguyên không âm.
-- `so_ma_mendeley` và `so_ma_hf` là số mã tài chính theo từng nguồn. Tổng hai số đếm trừ số mã chung bằng số mã trong hợp.
-- `mendeley_pct` và `hf_pct` là trung vị giữa các mã của từng danh mục sau khi đã lấy trung vị từng mã (% không âm). Mã chung tham gia một lần ở mỗi bên.
-- `chenh_nguon_dpt` là hiệu Mendeley trừ Hugging Face, số thực theo điểm phần trăm. Nếu một danh mục trống, mức của danh mục đó và hiệu đều để trống. JSON chỉ ghi khóa `chenh_nguon_dpt_<sàn>` khi có đủ cả hai mức.
+| \`so_sanh_danh_muc.csv\` | \`market\` là sàn. \`so_ma_hop\`, \`so_ma_chung\`, \`so_ma_mendeley\` và \`so_ma_hf\` lần lượt là kích thước hợp, giao và từng danh mục trong mẫu. Số đếm nguyên không âm. \`mendeley_pct\` và \`hf_pct\` là trung vị hai cấp (%). \`chenh_nguon_dpt\` bằng Mendeley trừ Hugging Face (điểm phần trăm). Mức và chênh của danh mục thiếu mẫu để trống; JSON ghi \`khong_du_du_lieu\`. |
+| \`ma_can_ra_soat.csv\` | \`ticker\`, \`market\`, \`subgroup\` nhận dạng mã bất đồng. \`range_pct\` là trung vị của mã (%), \`so_phien\` là số phiên hợp lệ (>0). \`industry\`, \`sector\` là hai nhãn. \`uu_tien_ra\` là Boolean, \`ly_do\` là nhãn bất đồng tài chính hoặc bất động sản. |
+| \`do_nhay_danh_muc.csv\` | Cùng các chỉ số của bảng so sánh, với hậu tố \`_truoc\` và \`_sau\` ứng với trước và sau khi tạm để riêng nhóm ưu tiên rà. |

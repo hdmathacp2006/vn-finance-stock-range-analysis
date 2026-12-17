@@ -1,16 +1,12 @@
 # Biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành
 
-**Trên cùng mẫu, HOSE chênh nhiều nhất khi đổi nguồn phân ngành (0,53 điểm phần trăm).** Khi so hai nhóm theo mức đồng thuận, UPCoM chênh nhiều nhất.
-
-Chỉ 59 trong 147 mã được cả hai danh mục xếp vào tài chính. Trên UPCoM, biên độ điển hình của nhóm này thấp hơn nhóm còn lại **3,10 điểm phần trăm** trong cả kỳ, nhưng cao hơn **2,21 điểm phần trăm** riêng quý IV/2022.
+**Cùng dữ liệu giá, hai danh mục cho kết quả lệch nhiều nhất trên HOSE: 0,5327 điểm phần trăm.** Trong 85 mã chỉ danh mục đăng trên Hugging Face xếp vào tài chính, 63 mã có nhãn bất động sản hoặc phát triển bất động sản trong danh mục đăng trên Mendeley Data.
 
 [Báo cáo](tai_lieu/BAO_CAO.pdf) · [Slide](tai_lieu/SLIDE.pdf) · [Từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md)
 
 ## Cau hoi phan tich
 
-Từ tháng 7/2021 đến hết tháng 12/2022, trong mẫu cổ phiếu Việt Nam có mặt ở cả hai danh mục và có cùng nhãn thị trường sau chuẩn hóa, biên độ giá trong phiên điển hình của nhóm được cả hai danh mục xếp vào tài chính chênh bao nhiêu điểm phần trăm so với nhóm chỉ được một danh mục xếp vào tài chính, và chênh lệch tuyệt đối lớn nhất ở HOSE, HNX hay UPCoM?
-
-Cả 147 mã đều xuất hiện trong hai danh mục. Ví dụ, Hugging Face xếp AAV vào Finance, còn Mendeley ghi “Bán buôn hàng tiêu dùng”. AAV thuộc nhóm **Chỉ một** (88 mã). Với ABB, nhãn “Trung gian tín dụng và các hoạt động liên quan” của Mendeley và Finance của Hugging Face cùng thỏa quy tắc tài chính. ABB thuộc nhóm **Cả hai** (59 mã).
+Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao nhiêu điểm phần trăm trên từng sàn HOSE, HNX và UPCoM, và nhóm mã bất đồng nào nên được rà soát trước khi công bố kết quả?
 
 ## Nguon du lieu
 
@@ -81,8 +77,8 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 11 bảng chính và 6 bảng đối chiếu
-|   |-- hinh/            # 5 biểu đồ H1 đến H5
+|   |-- bang/            # 12 bảng CSV
+|   |-- hinh/            # 3 biểu đồ PNG
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
@@ -103,12 +99,11 @@ ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. L�
 | `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy và phân loại bổ sung. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ năm biểu đồ từ kết quả phân tích. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `DriveSnapshot` | `src/bien_do_co_phieu/nap.py` | Kiểm tra 17 tệp, chuyển đầu vào cho DataLoader. |
 | `DownloadForm` | `src/bien_do_co_phieu/nap.py` | Đọc biểu mẫu xác nhận tệp lớn của Google Drive. |
-| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tái tạo các bảng kiểm tra bổ sung trong ket_qua/bang theo cấu hình YAML. |
+| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
 ## Quyet dinh lam sach du lieu
 
@@ -116,43 +111,29 @@ ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. L�
 |---|---|---|
 | 350 ô thiếu nhãn ngành | Giữ dấu thiếu trong danh mục, chỉ xét phiên có đủ hai nhãn ngành sau ghép. | Điền nhãn suy đoán có thể chuyển mã sang nhóm khác. Không coi 350 ô là 350 phiên. |
 | 149 dòng giá trùng hoàn toàn, 0 dòng xung đột | Giữ một bản nếu mọi cột giống nhau. Loại cả nhóm nếu cùng khóa nhưng khác giá trị. Khóa bảng giá là ticker và date, khóa mỗi danh mục là ticker. | Bảng giá giảm từ 592.598 xuống 592.449 dòng. Chọn tùy ý một bản xung đột có thể làm thay đổi biên độ. |
-| 0 ô sai kiểu | Đếm ô mới bị thiếu sau ép ngày và số. Tách riêng 3.555 phiên có giá hoặc khối lượng không hợp lệ sau lọc ngành. | Giá trị đọc được thành số vẫn có thể sai quan hệ OHLC hoặc có khối lượng không dương. |
+| 0 ô sai kiểu | Đếm ô mới bị thiếu sau ép ngày và số. Kiểm giá và khối lượng trước lọc sàn/ngành. 200.831 phiên bị loại tại bước này. | Giá trị đọc được thành số vẫn có thể sai quan hệ OHLC hoặc có khối lượng không dương. |
 | 2.273 ô cần chuẩn hóa | Chuẩn hóa NFC và khoảng trắng, viết hoa mã và sàn. | Tránh mất khóa vì cách viết khác nhau. |
 
-Hai phép ghép trái theo `ticker` dùng `validate="many_to_one"`, giữ nguyên 592.449 phiên. B5 đếm 365 mã thiếu ít nhất một danh mục. B6 ghi lý do loại 540.374 phiên sau ghép, còn 52.075 phiên của 147 mã. Thiếu bảng giá thì không tính được biên độ. Thiếu Mendeley hoặc Hugging Face thì không thể phân biệt nhóm được cả hai danh mục xếp vào tài chính với nhóm chỉ có một nguồn xếp như vậy.
+Hai phép ghép trái theo `ticker` dùng `validate="many_to_one"`, giữ nguyên 592.449 phiên. B5 đếm 365 mã thiếu ít nhất một danh mục. B6 ghi lý do loại 540.374 phiên sau ghép, còn 52.075 phiên của 147 mã. Thiếu bảng giá thì không tính được biên độ. Thiếu một trong hai danh mục thì không xác định được chênh lệch và mã bất đồng.
 
 ## Ket qua chinh
 
-Tính biên độ phiên bằng `100 × (high − low) / open`. Lấy trung vị của từng mã rồi lấy trung vị giữa các mã cùng nhóm và sàn. Mỗi mã đóng góp một giá trị. Bảng B1 và B2 dùng 52.075 cặp mã và ngày. Chênh lệch bằng **Cả hai trừ Chỉ một**, tính trước khi làm tròn.
+Biên độ phiên bằng \`100 × (high − low) / open\`. Lấy trung vị của từng mã qua các phiên hợp lệ, rồi lấy trung vị giữa các mã mà mỗi danh mục xếp vào tài chính. Mỗi mã góp một giá trị trong mỗi danh mục mà nó thuộc. Mẫu có 52.075 phiên của 147 mã sau lọc. HOSE là Ho Chi Minh Stock Exchange, HNX là Hanoi Stock Exchange, UPCoM là Unlisted Public Company Market.
 
-| Sàn | Cả hai | Chỉ một | Chênh lệch (điểm phần trăm) |
-|---|---:|---:|---:|
-| HNX | 4,9288% | 5,0510% | −0,1222 |
-| HOSE | 3,3868% | 4,2540% | −0,8672 |
-| **UPCoM** | **3,6342%** | **6,7294%** | **−3,0953** |
-
-**Nếu thay danh mục phân ngành thì sao?** Mỗi danh mục gồm các mã chung và các mã chỉ nguồn đó xếp vào tài chính. Một mã chung góp một trung vị trong mỗi danh mục. Phép đối chiếu này dùng cùng 147 mã đủ điều kiện, không đại diện cho toàn bộ danh mục gốc.
-
-| Sàn | Mendeley | Hugging Face | Mã chung | Mendeley trừ Hugging Face (điểm phần trăm) |
+| Sàn | Mendeley Data | Hugging Face | Mã chung | Chênh (điểm phần trăm) |
 |---|---:|---:|---:|---:|
+| HOSE | 3,4617% (35 mã) | 3,9943% (83 mã) | 34 | −0,5327 |
 | HNX | 4,9645% (17 mã) | 4,9645% (37 mã) | 16 | 0,0000 |
-| **HOSE** | 3,4617% (35 mã) | 3,9943% (83 mã) | 34 | **−0,5327** |
 | UPCoM | 3,6732% (10 mã) | 4,1222% (24 mã) | 9 | −0,4490 |
 
-**HOSE** chênh nhiều nhất khi đổi nguồn. **UPCoM** chênh nhiều nhất khi tách hai nhóm theo mức đồng thuận. Trong `ket_qua/tom_tat.json`, đối chiếu `chenh_nguon_dpt_*` với `ket_qua/bang/so_sanh_danh_muc.csv`, còn `chenh_dpt_*` đối chiếu với B2. Xem [báo cáo §6.1](tai_lieu/BAO_CAO.pdf).
+Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, tính trước khi làm tròn. Xem \`ket_qua/bang/so_sanh_danh_muc.csv\`.
 
-**Điều gì làm kết quả UPCoM thay đổi?**
+**Quyết định rà soát.** Bắt đầu từ 63/85 mã chỉ Hugging Face xếp vào tài chính nhưng mang một trong hai nhãn bất động sản theo Mendeley Data. Đối chiếu báo cáo thường niên và cơ cấu doanh thu trước khi chốt nhãn. \`ma_can_ra_soat.csv\` ghi cả hai nhãn của 88 mã bất đồng. Khi tạm để riêng 63 mã, kết quả theo Hugging Face trên HOSE giảm từ 3,99% xuống 3,83%, trên HNX tăng từ 4,96% lên 5,06% và trên UPCoM tăng từ 4,12% lên 4,49%. Bảng \`do_nhay_danh_muc.csv\` ghi cỡ mẫu trước/sau.
 
-- **Cách tính (B4).** Gộp các phiên cho chênh lệch −0,7044 điểm phần trăm vì mã có nhiều phiên đóng góp nhiều quan sát hơn. Nếu tính theo mã và yêu cầu ít nhất 60 phiên, kết quả là −2,7658.
-- **Thành phần mẫu (B9, báo cáo §8–9).** Bỏ lần lượt từng mã, 25/25 lần chênh lệch vẫn âm. Bỏ cùng lúc sáu mã ít phiên đã chọn sau khi xem dữ liệu, chênh lệch theo mã chỉ còn −0,0161 điểm phần trăm. Đây là phép thử độ nhạy, không phải quy tắc loại dữ liệu.
-- **Thời gian (B8).** Chênh lệch âm trong năm quý đầu rồi chuyển sang +2,2139 điểm phần trăm trong quý IV/2022. Mẫu cố định gồm 24 mã có mặt đủ sáu quý vẫn cho cùng diễn biến về dấu. Xem `ket_qua/bang/du_cac_quy.csv`.
-
-Xem biểu đồ theo quý ở trang 9 của [slide](tai_lieu/SLIDE.pdf). Lệnh chạy toàn bộ tạo hình H4 trong `ket_qua/hinh/`.
-
-**Giới hạn.** Hai danh mục khác thời điểm được dùng để phân nhóm hồi cứu. Mẫu gồm các mã khớp sàn và đủ nhãn. Kết quả mô tả dao động giá trong phiên, chưa giải thích nguyên nhân đảo chiều hoặc cho biết mức sinh lời. Hồi quy và phân loại nằm ở phụ lục A, bảng B10–B11 và hình H5.
+**Giới hạn.** Hai danh mục được ghi nhận ở hai thời điểm khác nhau. Kết quả mô tả biên độ giá trong phiên của các mã ghép được, cùng nhãn sàn và đủ dữ liệu. Phép tạm để riêng dùng để kiểm độ nhạy, chưa xác nhận danh mục nào đúng hoặc dự báo sinh lời.
 
 ## Moi truong
 
-Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
+Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
 
 [manifest]: cau_hinh.yaml

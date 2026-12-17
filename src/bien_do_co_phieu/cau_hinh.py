@@ -108,25 +108,6 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
         raise ValueError("sector_tai_chinh must be a non-empty string")
 
 
-def validate_optional_analysis_params(analysis: dict) -> None:
-    """Validate optional Ridge regularization parameter in `phan_tich`.
-
-    Tham so:
-        analysis: Parsed `phan_tich` configuration dictionary.
-    Tra ve:
-        None.
-    Ngoai le:
-        ValueError: If `ridge_alpha` is not a positive number.
-    """
-    if "ridge_alpha" not in analysis:
-        return
-    val = analysis["ridge_alpha"]
-    if isinstance(val, bool) or not isinstance(val, (int, float)):
-        raise ValueError("ridge_alpha must be a number")
-    if float(val) <= 0.0:
-        raise ValueError("ridge_alpha must be > 0")
-
-
 def validate_api_page_size(api_cfg: dict) -> None:
     """Validate REST API pagination page size between 1 and 100.
 
@@ -157,7 +138,6 @@ def validate_analysis_and_api(config: dict) -> None:
     analysis = config["phan_tich"]
     validate_date_and_markets(analysis)
     validate_sector_and_thresholds(analysis)
-    validate_optional_analysis_params(analysis)
     validate_api_page_size(config["api"])
 
 
@@ -237,6 +217,11 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
             config.get("drive"), dict
         ):
             raise ValueError("Missing drive settings")
+        review = config.get("doi_chieu", {}).get("nhan_uu_tien")
+        if not isinstance(review, list) or not review or any(
+            not isinstance(label, str) or not label.strip() for label in review
+        ):
+            raise ValueError("doi_chieu.nhan_uu_tien must contain non-empty labels")
         validate_paths(config)
         return config
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:

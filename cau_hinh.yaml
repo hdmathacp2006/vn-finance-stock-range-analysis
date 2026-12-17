@@ -4,11 +4,10 @@ nhom: "21"
 thanh_vien: ["24110164", "24110165", "24110095", "24110242"]
 seed: 20262
 cau_hoi: >-
-  Từ tháng 7/2021 đến hết tháng 12/2022, trong mẫu cổ phiếu Việt Nam có mặt ở
-  cả hai danh mục và có cùng nhãn thị trường sau chuẩn hóa, biên độ giá trong
-  phiên điển hình của nhóm được cả hai danh mục xếp vào tài chính chênh bao
-  nhiêu điểm phần trăm so với nhóm chỉ được một danh mục xếp vào tài chính,
-  và chênh lệch tuyệt đối lớn nhất ở HOSE, HNX hay UPCoM?
+  Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để
+  xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao
+  nhiêu điểm phần trăm trên từng sàn HOSE, HNX và UPCoM, và nhóm mã bất đồng
+  nào nên được rà soát trước khi công bố kết quả?
 gia:
   duong_dan: data/raw/vietnam-stock-market-ohlc-price-data.zip
   tien_to: OHLC_data_all_time/
@@ -34,7 +33,6 @@ phan_tich:
     - Quỹ, Quỹ tín thác và các công cụ tài chính khác
   sector_tai_chinh: Finance
   nguong_phien: [20, 60]
-  ridge_alpha: 1.0
 dau_ra:
   tiep_nhan: data/interim/tiep_nhan.csv.gz
   thong_tin_nap: data/interim/thong_tin_nap.json
@@ -45,9 +43,7 @@ dau_ra:
   tom_tat: ket_qua/tom_tat.json
   log: ket_qua/nhat_ky.log
 doi_chieu:
-  san: UPCOM
-  quy: "2022Q4"
-  bo_dong_thoi: [PVR, CMI, PVX, VES, PIV, PXA]
+  nhan_uu_tien: [Bất động sản, Phát triển bất động sản]
   thu_muc: ket_qua/bang
 drive:
   thu_muc: null

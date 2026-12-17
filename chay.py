@@ -22,7 +22,6 @@ from src.bien_do_co_phieu.lop_co_so import (
 )
 from src.bien_do_co_phieu.nap import DataLoader, DriveSnapshot
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -63,7 +62,6 @@ class PipelineRunner:
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.analyzer = RangeAnalyzer(self.config)
-        self.modeler = ExplanatoryModeler(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
         self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
@@ -248,7 +246,7 @@ class PipelineRunner:
             ) from exc
 
     def run_analyze(self) -> dict[str, object]:
-        """Execute descriptive, sensitivity, and ML analysis stages.
+        """Execute descriptive catalog comparisons.
 
         Tham so:
             None.
@@ -263,22 +261,16 @@ class PipelineRunner:
             clean_df,
             Path(self.config["dau_ra"]["bang"]),
             self.analyzer,
-            self.modeler,
         )
-        ket_qua = self.analyzer.answer(clean_df)
-        if "doi_chieu" in self.config:
-            meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
-            checks = ReportChecks(self.config["doi_chieu"])
-            ket_qua.update(checks.write(clean_df, meta["industries"]))
-        top_market = self.analyzer.largest_gap_market(clean_df)
-        ket_qua.update(self.modeler.summary_metrics(clean_df, top_market))
-        note = "Tong hop hai cap, do nhay, theo quy, LOO va hoi quy/ML"
+        checks = ReportChecks(self.config["doi_chieu"])
+        ket_qua = checks.write(clean_df)
+        note = "So sanh danh muc, ma bat dong va kiem tra do nhay"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
 
     def run_charts(self) -> list[Path]:
-        """Render all five PNG charts into `dau_ra.hinh`.
+        """Render PNG charts into `dau_ra.hinh`.
 
         Tham so:
             None.

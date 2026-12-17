@@ -294,7 +294,7 @@ class LamSachDuLieu:
         Tham so:
             df: Combined DataFrame containing prices, Mendeley, and API data.
         Tra ve:
-            A cleaned DataFrame with 11 columns and the row count after
+            A cleaned DataFrame with source labels and the row count after
             each step recorded in attrs["cleaning_steps"].
         Ngoai le:
             ProjectError: If the configuration or data is invalid.
@@ -317,28 +317,35 @@ class LamSachDuLieu:
         table = merge_data(prices, catalog, api)
         log.record_step("sau_ghep", len(table))
 
-        # Buoc 7 : Loc co phieu
-        table, excluded_stocks = self.filter_data(
-            table, self.rules.filter_stocks, "khong_dat_dieu_kien_loc", "sau_loc"
+        table, invalid_prices = self.filter_data(
+            table, validate_prices, "gia_hoac_khoi_luong_khong_hop_le", "sau_kiem_tra_gia"
         )
-
-        # Buoc 8 : Phan Nhom
+        removed = [invalid_prices]
+        for column, reason in (
+            ("market_history", "thieu_san_mendeley"),
+            ("market_api", "thieu_san_hugging_face"),
+            ("industry", "thieu_nhan_nganh_mendeley"),
+            ("sector", "thieu_nhan_nganh_hugging_face"),
+        ):
+            table, rows = self.filter_data(
+                table, lambda frame: frame.loc[frame[column].notna()], reason, f"sau_{reason}"
+            )
+            removed.append(rows)
+        table, conflicting = self.filter_data(
+            table,
+            lambda frame: frame.loc[frame["market_history"].eq(frame["market_api"])],
+            "san_khong_khop",
+            "sau_doi_chieu_san",
+        )
+        table, excluded_stocks = self.filter_data(
+            table, self.rules.filter_stocks, "san_ngoai_pham_vi", "sau_loc"
+        )
         table, excluded_groups = self.filter_data(
             table, self.rules.classify_stocks, "khong_thuoc_tai_chinh", "sau_phan_nhom"
         )
-
-        # Buoc 9 : Kiem tra gia
-        table, invalid_prices = self.filter_data(
-            table,
-            validate_prices,
-            "gia_hoac_khoi_luong_khong_hop_le",
-            "sau_kiem_tra_gia",
-        )
-
         removed_rows = pd.concat(
-            [excluded_stocks, excluded_groups, invalid_prices], ignore_index=True
-        )  # ket noi thanh 1 dataframe , danh index lai
-
+            [*removed, conflicting, excluded_stocks, excluded_groups], ignore_index=True
+        )
         removed_rows = removed_rows[["ticker", "date", "ly_do"]]
         # Buoc 10: Tinh bien do
         table = calculate_price_range(table)
@@ -357,12 +364,10 @@ class LamSachDuLieu:
             "group",
             "subgroup",
             "range_pct",
+            "industry",
+            "sector",
         ]
-        industries = (
-            table.drop_duplicates("ticker").set_index("ticker")["industry"].to_dict()
-        )
         table = table[output_columns].copy()
-        table.attrs["industries"] = industries
 
         # Luu nhat ky lam sach
         table.attrs["cleaning_steps"] = log.steps
@@ -380,7 +385,7 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     Tham so:
         df: Combined DataFrame from three sources.
     Tra ve:
-        A cleaned DataFrame with 11 columns and statistics stored in attrs.
+        A cleaned DataFrame with source labels and statistics stored in attrs.
     Ngoai le:
         ProjectError: If the data or configuration is invalid.
         KeyError: If a required column or configuration key is missing.

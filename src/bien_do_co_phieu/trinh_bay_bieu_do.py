@@ -289,3 +289,57 @@ def distribution_figure(analyzer: RangeAnalyzer, df: pd.DataFrame) -> Figure:
     )
     style_legend(ax, loc="upper left")
     return fig
+
+
+def catalog_figures(
+    baseline: pd.DataFrame, sensitivity: pd.DataFrame | None, labels: dict[str, str]
+) -> list[Figure]:
+    """Draw the catalog medians, overlapping selections and sensitivity.
+
+    Tham so:
+        baseline: Catalog comparison by market.
+        sensitivity: Before and after review scenario, if labels are available.
+        labels: Display labels by market code.
+    Tra ve:
+        Figures for the submitted comparison.
+    Ngoai le:
+        KeyError: If a required comparison column is missing.
+    """
+    market_labels = baseline["market"].map(lambda market: labels.get(market, market))
+    positions = list(range(len(market_labels)))
+    figures = []
+    definitions = [
+        (baseline, ["mendeley_pct", "hf_pct"],
+         ["Mendeley Data", "Hugging Face"], "Biên độ trong phiên điển hình (%)",
+         "Biên độ theo danh mục phân ngành"),
+        (baseline.assign(chi_mendeley=baseline.so_ma_mendeley - baseline.so_ma_chung,
+                         chi_hf=baseline.so_ma_hf - baseline.so_ma_chung),
+         ["chi_mendeley", "so_ma_chung", "chi_hf"],
+         ["Chỉ Mendeley Data", "Cả hai", "Chỉ Hugging Face"], "Số mã cổ phiếu",
+         "Mức độ đồng thuận giữa hai danh mục"),
+    ]
+    if sensitivity is not None:
+        definitions.append(
+            (sensitivity, ["hf_pct_truoc", "hf_pct_sau"],
+             ["Toàn bộ mã được chọn", "Tạm để riêng nhóm ưu tiên rà"],
+             "Biên độ trong phiên điển hình (%)",
+             "Độ nhạy của kết quả theo danh mục đăng trên Hugging Face")
+        )
+    for table, columns, legend, ylabel, title in definitions:
+        fig = Figure(figsize=(9, 4.7), layout="constrained")
+        ax = fig.subplots()
+        width = 0.72 / len(columns)
+        for idx, (column, name) in enumerate(zip(columns, legend)):
+            offset = (idx - (len(columns) - 1) / 2) * width
+            bars = ax.bar([x + offset for x in positions], table[column], width, label=name)
+            ax.bar_label(bars, labels=[
+                f"{value:.2f}".replace(".", ",") if pd.notna(value) and ylabel.endswith("(%)")
+                else str(value) if pd.notna(value) else ""
+                for value in table[column]
+            ], padding=3)
+        ax.set_xticks(positions, market_labels)
+        ax.set(xlabel="Sàn giao dịch", ylabel=ylabel, title=title, ylim=(0, None))
+        ax.margins(y=0.23)
+        ax.legend(loc="upper left")
+        figures.append(fig)
+    return figures
