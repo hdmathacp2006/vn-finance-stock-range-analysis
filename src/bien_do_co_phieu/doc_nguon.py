@@ -125,7 +125,11 @@ class ZipPriceSource(DataSource):
                         for key in totals:
                             totals[key] += counts[key]
         except (
-            OSError, BadZipFile, pd.errors.ParserError, pd.errors.EmptyDataError
+            OSError,
+            BadZipFile,
+            UnicodeDecodeError,
+            pd.errors.ParserError,
+            pd.errors.EmptyDataError,
         ) as exc:
             raise ProjectError(
                 f"{file_path}: failed to read ZIP ({exc})"
@@ -168,7 +172,7 @@ class CatalogCsvSource(DataSource):
         try:
             df = pd.read_csv(file_path, dtype="string", keep_default_na=False)
         except (
-            OSError, pd.errors.ParserError, pd.errors.EmptyDataError
+            OSError, UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError
         ) as exc:
             raise ProjectError(
                 f"{file_path}: failed to read CSV ({exc})"
