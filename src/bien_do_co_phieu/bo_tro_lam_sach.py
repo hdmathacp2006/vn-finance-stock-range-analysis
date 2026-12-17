@@ -102,7 +102,7 @@ def convert_data_types(table: pd.DataFrame, date_format: str) -> pd.DataFrame:
     for column in numeric_columns:
         # Giá trị sai thành NaN
         values = pd.to_numeric(table[column], errors="coerce")
-        table[column] = values.where(np.isfinite(values))
+        table[column] = values.where(np.isfinite(values)) # thay cac gia tri inf,-inf thanh NaN
     return table
 
 
