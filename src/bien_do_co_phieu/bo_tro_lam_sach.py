@@ -1,4 +1,4 @@
-"""Cleaning operations shared by the pipeline."""
+"""Cac thao tac lam sach dung chung trong pipeline."""
 
 import numpy as np
 import pandas as pd
@@ -9,69 +9,72 @@ from .lop_co_so import ProjectError
 def split_sources(
     df: pd.DataFrame,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Split the combined data into three separate sources.
+    """Tach DataFrame theo cot nguon thanh ba bang gia, Mendeley va API; khong sua bang goc.
 
     Tham so:
-        df: Combined DataFrame containing the nguon column.
+        df: DataFrame dau vao.
     Tra ve:
-        Tuple of price, Mendeley catalog, and API DataFrames.
+        Tuple ba DataFrame.
     Ngoai le:
-        KeyError: If the nguon column is missing.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
-    # Lọc bảng giá, thêm copy để tránh tình trạng thay đổi giá trị gốc
+    if not df["nguon"].isin(["gia", "mendeley", "api"]).all():
+        raise ProjectError("Cot nguon chua nhan khong hop le.")
+    # Tach va copy de khong sua du lieu dau vao.
     prices = df[df["nguon"] == "gia"].copy()
-    catalog = df[df["nguon"] == "mendeley"].copy()  # Lọc danh mục
-    api = df[df["nguon"] == "api"].copy()  # Lọc API
+    catalog = df[df["nguon"] == "mendeley"].copy()  # Loc danh muc
+    api = df[df["nguon"] == "api"].copy()  # Loc API
 
     return prices, catalog, api
 
 
 def normalize_text(column: pd.Series) -> pd.Series:
-    """Normalize Unicode and whitespace in text values.
+    """Chuan hoa Unicode NFC va loai khoang trang thua, giu gia tri thieu.
 
     Tham so:
-        column: Series containing text values to normalize.
+        column: Cot can xu ly.
     Tra ve:
-        Series normalized to NFC with excess whitespace removed.
+        Series ket qua.
     Ngoai le:
-        AttributeError: If the column lacks string operations.
+        AttributeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     # chuyen cot thanh kieu str de tranh truong hop ca cot la Nan
     # (python hieu la float)
     column = column.astype("string")
-    column = column.str.normalize("NFC")  # Chuẩn hóa Unicode
-    column = column.str.split()  # Tách từ, bỏ khoảng trắng thừa
-    column = column.str.join(" ")  # Ghép lại thành chuỗi
+    column = column.str.normalize("NFC")  # Chuan hoa Unicode
+    column = column.str.split()  # Tach tu, bo khoang trang thua
+    column = column.str.join(" ")  # Ghep lai thanh chuoi
 
     return column
 
 
 def normalize_uppercase(column: pd.Series) -> pd.Series:
-    """Normalize text and convert it to uppercase.
+    """Chuan hoa chuoi NFC, khoang trang va viet hoa.
 
     Tham so:
-        column: Series containing text values to normalize.
+        column: Cot can xu ly.
     Tra ve:
-        Normalized uppercase Series.
+        Series ket qua.
     Ngoai le:
-        AttributeError: If the column lacks string operations.
+        AttributeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
-    column = normalize_text(column)  # Chuẩn hóa chuỗi
-    column = column.str.upper()  # Chuyển thành chữ hoa
+    column = normalize_text(column)  # Chuan hoa chuoi
+    column = column.str.upper()  # Chuyen thanh chu hoa
 
     return column
 
 
 def count_normalized_values(before: pd.Series, after: pd.Series) -> int:
-    """Count values changed during normalization.
+    """Dem so gia tri khong thieu da thay doi sau chuan hoa.
 
     Tham so:
-        before: Series before normalization.
-        after: Series after normalization.
+        before: Du lieu truoc xu ly.
+        after: Du lieu sau xu ly.
     Tra ve:
-        Number of non-missing values that changed.
+        So nguyen.
     Ngoai le:
-        ValueError: If the two Series have incompatible indexes.
+        ValueError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     valid = before.notna() & after.notna()
     changed = before[valid] != after[valid]
@@ -79,87 +82,87 @@ def count_normalized_values(before: pd.Series, after: pd.Series) -> int:
 
 
 def convert_data_types(table: pd.DataFrame, date_format: str) -> pd.DataFrame:
-    """Convert date, price, and volume columns to required types.
+    """Ep kieu ngay va OHLCV; gia tri khong hop le chuyen thanh NA, NaT.
 
     Tham so:
-        table: Price DataFrame with date, OHLC, and volume columns.
-        date_format: Source date format from the selected configuration.
+        table: DataFrame can xu ly.
+        date_format: Dinh dang ngay cua nguon.
     Tra ve:
-        New DataFrame with converted types; bad values become NA.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If a required column or config key is missing.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
-    table = table.copy()  # Tránh thay đổi bảng gốc
+    table = table.copy()  # Tranh thay doi bang goc
 
     table["date"] = pd.to_datetime(
         table["date"],
         format=date_format,
-        errors="coerce",  # Ngày không hợp lệ thành NaT
+        errors="coerce",  # Ngay khong hop le thanh NaT
     )
 
     numeric_columns = ["open", "high", "low", "close", "volume"]
 
     for column in numeric_columns:
-        # Giá trị sai thành NaN
+        # Gia tri sai thanh NaN
         values = pd.to_numeric(table[column], errors="coerce")
         table[column] = values.where(np.isfinite(values)) # thay cac gia tri inf,-inf thanh NaN
     return table
 
 
 def handle_missing_data(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
-    """Remove rows with missing values in required columns.
+    """Loai dong thieu cot bat buoc; bao loi neu ca cot deu thieu.
 
     Tham so:
-        table: DataFrame to process.
-        columns: Required column names that cannot be missing.
+        table: DataFrame can xu ly.
+        columns: Danh sach cot can kiem tra.
     Tra ve:
-        DataFrame with rows missing required values removed.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If a specified column is missing.
-        ProjectError: If a required column is entirely missing.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
-    table = table.replace("", pd.NA)  # Đổi chuỗi rỗng thành NA
+    table = table.replace("", pd.NA)  # Doi chuoi rong thanh NA
 
     for column_name in columns:
         # neu ca bang la cac gia tri NA
         if table[column_name].isna().all():
             raise ProjectError(f"{column_name} toan gia tri thieu.")
-    table = table.dropna(subset=columns)  # Loại dòng thiếu
+    table = table.dropna(subset=columns)  # Loai dong thieu
 
     return table
 
 
 def count_missing_values(table: pd.DataFrame, columns: list[str]) -> int:
-    """Count missing values in the specified columns.
+    """Dem so o thieu trong cac cot duoc chi dinh.
 
     Tham so:
-        table: DataFrame to inspect.
-        columns: List of column names to inspect.
+        table: DataFrame can xu ly.
+        columns: Danh sach cot can kiem tra.
     Tra ve:
-        Total number of missing cells.
+        So nguyen.
     Ngoai le:
-        KeyError: If a specified column is missing.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     return int(table[columns].isna().sum().sum())
 
 
 def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
-    """Remove exact duplicates and conflicting records on keys.
+    """Giu mot dong trung hoan toan, loai toan bo cac dong cung khoa nhung xung dot.
 
     Tham so:
-        table: DataFrame to process.
-        columns: List of columns defining the key.
+        table: DataFrame can xu ly.
+        columns: Danh sach cot can kiem tra.
     Tra ve:
-        DataFrame with duplicate and conflicting records removed.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If a key column is missing.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     # Loai cac ban ghi trung hoan toan
     table = table.drop_duplicates(keep="first")
 
     # Loai toan bo cac ban ghi trung khoa con lai
-    # Bổ sung trong trường hợp có xung đột khóa, tại ko có nguồn nào
-    # đáng tin cậy thì nên xóa cả 2
+    # Bo sung trong truong hop co xung dot khoa, tai ko co nguon nao
+    # dang tin cay thi nen xoa ca 2
     table = table.drop_duplicates(subset=columns, keep=False)
 
     return table
@@ -168,20 +171,20 @@ def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 def find_unmatched_tickers(
     prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
 ) -> pd.DataFrame:
-    """Find stock tickers that do not match across data sources.
+    """Tim ma gia khong co trong it nhat mot danh muc.
 
     Tham so:
-        prices: Trading price DataFrame.
-        catalog: Mendeley catalog DataFrame.
-        api: API catalog DataFrame.
+        prices: DataFrame gia.
+        catalog: DataFrame danh muc Mendeley.
+        api: DataFrame danh muc API.
     Tra ve:
-        DataFrame of tickers missing from at least one catalog.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If the ticker column is missing.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     # lay rieng mot cot duoi dang dataFrame, xuat hien 1 lan
-    # Ko can copy vi khi su dung lenh drop_duplicates thi no da tro
-    # thanh mot dataFrame moi
+    # Khong can copy vi drop_duplicates tra ve
+    # mot DataFrame moi
     table = prices[["ticker"]].drop_duplicates()
 
     # isin: kiem tra ma ko co o nguon danh muc
@@ -196,18 +199,18 @@ def find_unmatched_tickers(
 def merge_data(
     prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
 ) -> pd.DataFrame:
-    """Merge the price, catalog, and API DataFrames on ticker.
+    """Ghep trai bang gia voi hai danh muc theo ticker, rang buoc many_to_one.
 
     Tham so:
-        prices: DataFrame containing stock trading prices.
-        catalog: DataFrame containing stock info from Mendeley.
-        api: DataFrame containing stock info from the API.
+        prices: DataFrame gia.
+        catalog: DataFrame danh muc Mendeley.
+        api: DataFrame danh muc API.
     Tra ve:
-        Left-joined DataFrame containing prices and both catalogs.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If a required column is missing.
-        pd.errors.MergeError: If a catalog key is not unique.
-        ProjectError: If row count changes after merging.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        pd.errors.MergeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     # Lay nhieu cot nen dung [[]]
     prices = prices[["ticker", "date", "open", "high", "low", "close", "volume"]]
@@ -216,15 +219,15 @@ def merge_data(
 
     # Ghep bang gia voi bang danh muc
     table = prices.merge(
-        catalog,  # Bảng cần ghép vào
-        on="ticker",  # Ghép dựa trên mã cổ phiếu
-        how="left",  # Giữ tất cả dòng của bảng gia
-        validate="many_to_one",  # Nhiều phiên ứng với một mã
+        catalog,  # Bang can ghep vao
+        on="ticker",  # Ghep dua tren ma co phieu
+        how="left",  # Giu tat ca dong cua bang gia
+        validate="many_to_one",  # Nhieu phien ung voi mot ma
     )
 
     if len(table) != len(prices):
         raise ProjectError("So dong thay doi sau khi ghep Mendeley.")
-    # Ghép API
+    # Ghep API
     table = table.merge(api, on="ticker", how="left", validate="many_to_one")
 
     if len(table) != len(prices):  # kiem tra so dong co thay doi ko
@@ -233,20 +236,20 @@ def merge_data(
 
 
 def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
-    """Remove rows with invalid prices or trading volumes.
+    """Chi giu OHLC huu han, duong, dung quan he cao-thap va volume duong.
 
     Tham so:
-        table: DataFrame with numeric price and volume columns.
+        table: DataFrame can xu ly.
     Tra ve:
-        DataFrame with positive OHLCV satisfying OHLC relations.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If a price or volume column is missing.
-        TypeError: If values do not support comparison operations.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
-    # Dk 1 : so luong giao dich phai duong
+    # Dieu kien 1: Khoi luong giao dich phai duong.
     valid_volume = table["volume"] > 0
 
-    # Dk2 : Tat ca gia phai duong
+    # Dieu kien 2: Tat ca gia phai duong.
     positive_prices = (
         (table["open"] > 0)
         & (table["high"] > 0)
@@ -254,14 +257,14 @@ def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
         & (table["close"] > 0)
     )
 
-    # Dk3 : Gia cao nhat hop le
+    # Dieu kien 3: Gia cao nhat hop le.
     valid_high = (
         (table["high"] >= table["open"])
         & (table["high"] >= table["low"])
         & (table["high"] >= table["close"])
     )
 
-    # DK4 : Gia thap nhat hop le
+    # Dieu kien 4: Gia thap nhat hop le.
     valid_low = (
         (table["low"] <= table["open"])
         & (table["low"] <= table["high"])
@@ -273,15 +276,15 @@ def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def calculate_price_range(table: pd.DataFrame) -> pd.DataFrame:
-    """Calculate intraday price range percentage per trading row.
+    """Tinh range_pct bang 100 nhan (high - low) chia open cho tung phien.
 
     Tham so:
-        table: Validated price DataFrame with positive open price.
+        table: DataFrame can xu ly.
     Tra ve:
-        New DataFrame with range_pct = 100 * (high - low) / open.
+        DataFrame ket qua.
     Ngoai le:
-        KeyError: If high, low, or open is missing.
-        TypeError: If price columns lack arithmetic operations.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     table = table.copy()
 
@@ -293,16 +296,16 @@ def calculate_price_range(table: pd.DataFrame) -> pd.DataFrame:
 def collect_removed_rows(
     before: pd.DataFrame, after: pd.DataFrame, reason: str
 ) -> pd.DataFrame:
-    """Identify trading rows removed during filtering.
+    """Tim cac phien bi loai giua hai bang va gan ly do.
 
     Tham so:
-        before: DataFrame before filtering.
-        after: DataFrame after filtering, keeping original index.
-        reason: Reason for removing the trading rows.
+        before: Du lieu truoc xu ly.
+        after: Du lieu sau xu ly.
+        reason: Ly do loai phien.
     Tra ve:
-        DataFrame of removed rows with an additional ly_do column.
+        DataFrame ket qua.
     Ngoai le:
-        None.
+        Khong co ngoai le rieng.
     """
     # lay cac index cua truoc roi kiem tra cac index o sau co trong
     # truoc ko roi nghich dao lai de lay nhung cai bi xoa theo index
@@ -314,41 +317,35 @@ def collect_removed_rows(
 
 
 class CatalogRules:
-    """Manage filtering and classification rules for financial stocks.
-
-    Tham so:
-        config: Market and industry rules from phan_tich.
-    Tra ve:
-        CatalogRules instance.
-    Ngoai le:
-        KeyError: Missing classification rule.
-    """
+    """Quan ly quy tac loc san, nhan nganh va phan nhom tai chinh theo cau hinh."""
 
     def __init__(self, config: dict) -> None:
-        """Initialize the rules from the configuration.
+        """Luu nhan tai chinh, san va khoang ngay tu cau hinh.
 
         Tham so:
-            config: Dictionary containing the analysis rules.
+            config: Dict cau hinh.
         Tra ve:
             None.
         Ngoai le:
-            KeyError: If a required configuration key is missing.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         self.date_format = config["dinh_dang_ngay"]
+        self.start_date = config["tu_ngay"]
+        self.end_date = config["den_truoc"]
         self.markets = config["thi_truong"]
         self.finance_industries = config["nganh_tai_chinh"]
         self.finance_sector = config["sector_tai_chinh"]
 
     def filter_stocks(self, table: pd.DataFrame) -> pd.DataFrame:
-        """Filter stocks by matching exchanges, valid exchanges, and complete industry information.
+        """Loc phien co hai nhan nganh day du va hai san trung nhau, hop le.
 
         Tham so:
-            table: DataFrame obtained by merging the three sources.
+            table: DataFrame can xu ly.
         Tra ve:
-            A DataFrame containing only rows that satisfy all three filtering conditions.
+            DataFrame ket qua.
         Ngoai le:
-            KeyError: If a required column or configuration key is missing.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         table = table.replace("", pd.NA)  # Xu ly chuoi rong
@@ -365,15 +362,14 @@ class CatalogRules:
         return table[condition]
 
     def classify_stocks(self, table: pd.DataFrame) -> pd.DataFrame:
-        """Retain and classify tickers identified as financial stocks by one or both sources.
+        """Chi giu ma tai chinh o it nhat mot nguon, gan group va subgroup.
 
         Tham so:
-            table: Stock DataFrame filtered by exchange and industry information.
+            table: DataFrame can xu ly.
         Tra ve:
-            A DataFrame with group, subgroup, and market columns added,
-            excluding rows classified as non-financial by both sources.
+            DataFrame ket qua.
         Ngoai le:
-            KeyError: If a required column or configuration key is missing.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         table = table.copy()
@@ -381,17 +377,17 @@ class CatalogRules:
         # kiem tra co phieu co thuoc tai chinh ko
         finance_mendeley = table["industry"].isin(self.finance_industries)
         finance_api = table["sector"] == self.finance_sector
-        # tai chinh co 4 gia tri dc chap nhan nen sai isin , api thi chi co 1 la finance
+        # Mendeley co nhieu nhan tai chinh, API dung nhan Finance.
 
         table["group"] = pd.NA
         table["subgroup"] = pd.NA
-        # Cả hai nguồn đều xếp vào ngành tài chính
+        # Ca hai nguon deu xep vao nganh tai chinh
         both_sources = finance_mendeley & finance_api
 
-        # Chỉ nguồn Mendeley xếp vào tài chính
+        # Chi nguon Mendeley xep vao tai chinh
         mendeley_only = finance_mendeley & ~finance_api
 
-        # Chỉ nguồn API xếp vào tài chính
+        # Chi nguon API xep vao tai chinh
         api_only = ~finance_mendeley & finance_api
 
         # Dua vao bang group

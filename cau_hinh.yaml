@@ -32,18 +32,20 @@ phan_tich:
   sector_tai_chinh: Finance
   nguong_phien: [20, 60]
   ridge_alpha: 1.0
+  bat_hoc_may: false  # Phan mo rong, khong thay the thong ke mo ta bat buoc.
 dau_ra:
   tiep_nhan: data/interim/tiep_nhan.csv.gz
   thong_tin_nap: data/interim/thong_tin_nap.json
   sach: data/processed/phien_sach.csv
   thong_tin_sach: data/interim/thong_tin_sach.json
+  thong_tin_phan_tich: data/interim/thong_tin_phan_tich.json
+  thong_tin_bieu_do: data/interim/thong_tin_bieu_do.json
   bang: ket_qua/bang
   hinh: ket_qua/hinh
   tom_tat: ket_qua/tom_tat.json
   log: ket_qua/nhat_ky.log
 doi_chieu:
   nhan_uu_tien: [Bất động sản, Phát triển bất động sản]
-  thu_muc: ket_qua/bang
 tep_nguon:
   data/external/vietnam.csv:
     bytes: 75712

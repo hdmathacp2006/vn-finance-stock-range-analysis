@@ -111,6 +111,7 @@ class ExplanatoryModeler:
         """
         sessions = pd.DataFrame(df, copy=False)
         validate_columns(sessions, ["ticker", "industry", "sector"], "ML")
+        ReportChecks.validate_labels(sessions)
         ReportChecks.stocks(sessions)
         meta = sessions[["ticker", "industry", "sector"]].drop_duplicates()
         if meta["ticker"].duplicated().any():

@@ -24,6 +24,8 @@
 | `market` | Chuỗi (`string`) | Không có | Sàn giao dịch thống nhất giữa hai danh mục | `HOSE`, `HNX`, `UPCOM`. |
 | `group` | Chuỗi (`string`) | Không có | Nhóm phân loại tài chính | `ca_hai`, `chi_mot`. |
 | `subgroup` | Chuỗi (`string`) | Không có | Nhóm phân loại tài chính chi tiết | `ca_hai`, `chi_mendeley`, `chi_hugging_face`. |
+| `industry` | Chuỗi | Không có | Nhãn ngành Mendeley đã chuẩn hóa | Không rỗng. |
+| `sector` | Chuỗi | Không có | Nhãn ngành Hugging Face đã chuẩn hóa | Không rỗng. |
 | `range_pct` | Số thực (`float`) | % | Biên độ giá trong phiên so với giá mở cửa | `range_pct >= 0` đối với dữ liệu giá hữu hạn hợp lệ. |
 
 **Lưu ý:** Kiểu dữ liệu trong bảng là kiểu logic sau làm sạch; tệp CSV không lưu kiểu dữ liệu Pandas. Các cột giá và khối lượng được chuyển sang kiểu số, không ép một kiểu số cụ thể. Nhãn `UPCOM` được dùng trong dữ liệu sạch; khi trình bày có thể hiển thị `UPCoM`.
@@ -129,10 +131,22 @@ Các cột `market`, `group`, `subgroup` và `ticker` dùng quy ước ở mục
 
 ## 8. Kết quả chính theo danh mục
 
-Bảng sạch giữ hai cột nhãn phân ngành dạng chuỗi sau chuẩn hóa. \`industry\` là nhãn theo Mendeley Data và \`sector\` là nhãn theo danh mục đăng trên Hugging Face. Hai cột có giá trị cho mọi dòng trong mẫu phân tích.
+Bảng sạch giữ hai cột nhãn phân ngành dạng chuỗi sau chuẩn hóa. `industry` là nhãn theo Mendeley Data và `sector` là nhãn theo danh mục đăng trên Hugging Face. Hai cột có giá trị cho mọi dòng trong mẫu phân tích.
 
 | Tệp | Cột và ý nghĩa |
 |---|---|
-| \`so_sanh_danh_muc.csv\` | \`market\` là sàn. \`so_ma_hop\`, \`so_ma_chung\`, \`so_ma_mendeley\` và \`so_ma_hf\` lần lượt là kích thước hợp, giao và từng danh mục trong mẫu. Số đếm nguyên không âm. \`mendeley_pct\` và \`hf_pct\` là trung vị hai cấp (%). \`chenh_nguon_dpt\` bằng Mendeley trừ Hugging Face (điểm phần trăm). Mức và chênh của danh mục thiếu mẫu để trống; JSON ghi \`khong_du_du_lieu\`. |
-| \`ma_can_ra_soat.csv\` | \`ticker\`, \`market\`, \`subgroup\` nhận dạng mã bất đồng. \`range_pct\` là trung vị của mã (%), \`so_phien\` là số phiên hợp lệ (>0). \`industry\`, \`sector\` là hai nhãn. \`uu_tien_ra\` là Boolean, \`ly_do\` là nhãn bất đồng tài chính hoặc bất động sản. |
-| \`do_nhay_danh_muc.csv\` | Cùng các chỉ số của bảng so sánh, với hậu tố \`_truoc\` và \`_sau\` ứng với trước và sau khi tạm để riêng nhóm ưu tiên rà. |
+| `so_sanh_danh_muc.csv` | `market` là sàn. `so_ma_hop`, `so_ma_chung`, `so_ma_mendeley` và `so_ma_hf` lần lượt là kích thước hợp, giao và từng danh mục trong mẫu. Số đếm nguyên không âm. `mendeley_pct` và `hf_pct` là trung vị hai cấp (%). `chenh_nguon_dpt` bằng Mendeley trừ Hugging Face (điểm phần trăm). Mức và chênh của danh mục thiếu mẫu để trống; JSON ghi `khong_du_du_lieu`. |
+| `ma_can_ra_soat.csv` | `ticker`, `market`, `subgroup` nhận dạng mã bất đồng. `range_pct` là trung vị của mã (%), `so_phien` là số phiên hợp lệ (>0). `industry`, `sector` là hai nhãn. `uu_tien_ra` là Boolean, `ly_do` là nhãn bất đồng tài chính hoặc bất động sản. |
+| `do_nhay_danh_muc.csv` | Cùng các chỉ số của bảng so sánh, với hậu tố `_truoc` và `_sau` ứng với trước và sau khi tạm để riêng nhóm ưu tiên rà. |
+
+## 9. Kiểm độ nhạy trực tiếp giữa hai danh mục
+
+| Bảng | Cột bổ sung và ý nghĩa |
+|---|---|
+| B13 `b13_do_nhay_hai_danh_muc.csv` | Các cột so sánh danh mục ở mục 8; `kich_ban` = `theo_ma`, `gop_phien`, `nguong_phien`; `nguong_phien` = 0, 20, 60. |
+| B14 `b14_hai_danh_muc_theo_quy.csv` | Các cột so sánh danh mục ở mục 8; `quarter` là quý YYYYQ1–YYYYQ4. |
+| B15 `b15_bo_tung_ma_hai_danh_muc.csv` | Một dòng mỗi mã được bỏ; `market`, `ticker`, `subgroup`; `chenh_goc_dpt`, `chenh_moi_dpt`, `thay_doi_dpt` = mới trừ gốc; `so_ma_mendeley_sau`, `so_ma_hf_sau`; `giu_nguyen_dau` là Boolean (trống nếu không so được). |
+
+B10–B12 và H4 thuộc phần ML tùy chọn, chỉ sinh khi bật `bat_hoc_may` và có đủ mẫu. B10 lưu hệ số hồi quy chưa/có kiểm soát; B11 lưu chỉ số đánh giá phân loại CV; B12 lưu xác suất ngoài mẫu và thứ hạng. Không dùng xác suất này làm nhãn ngành chuẩn.
+
+Metadata `thong_tin_nap.json`, `thong_tin_sach.json`, `thong_tin_phan_tich.json`, `thong_tin_bieu_do.json` nằm trong `data/interim/`; lưu hash đầu vào/cấu hình, mẫu, tệp đầu ra tương ứng để ngăn trộn kết quả khác lần chạy.

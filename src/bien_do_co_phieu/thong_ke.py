@@ -1,4 +1,4 @@
-"""Descriptive statistics for price ranges."""
+"""Thong ke mo ta bien do gia."""
 
 from pathlib import Path
 
@@ -24,25 +24,17 @@ RESERVED_COLS = frozenset(
 
 
 class RangeAnalyzer:
-    """Compute descriptive range stats, gaps, and sensitivity tables.
-
-    Tham so:
-        config: Analysis rules, market order and thresholds.
-    Tra ve:
-        RangeAnalyzer instance.
-    Ngoai le:
-        KeyError: Missing analysis setting.
-    """
+    """Tinh thong ke mo ta hai cap, chenh lech va cac bang do nhay."""
 
     def __init__(self, config: dict) -> None:
-        """Store validated analysis settings and random seed.
+        """Luu cau hinh phan tich da kiem tra va seed.
 
         Tham so:
-            config: Validated configuration mapping with `phan_tich`.
+            config: Dict cau hinh.
         Tra ve:
             None.
         Ngoai le:
-            ProjectError: If `phan_tich` or `seed` is invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         if not isinstance(config, dict) or "phan_tich" not in config:
             raise ProjectError("RangeAnalyzer: missing 'phan_tich' config")
@@ -57,80 +49,96 @@ class RangeAnalyzer:
     def from_config_path(
         cls, config_path: str | Path = "cau_hinh.yaml"
     ) -> "RangeAnalyzer":
-        """Create a RangeAnalyzer instance from a YAML config file.
+        """Tao RangeAnalyzer tu tep YAML da kiem tra.
 
         Tham so:
-            config_path: Relative path to the YAML configuration file.
+            config_path: Duong dan tep YAML.
         Tra ve:
-            Initialized RangeAnalyzer instance.
+            'RangeAnalyzer'.
         Ngoai le:
-            ProjectError: If the configuration file is invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         return cls(load_config(config_path))
 
     @property
     def markets(self) -> list[str]:
-        """Return a defensive copy of configured exchange codes.
+        """Tra ve ban sao danh sach ma san theo cau hinh.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
-            Ordered list of market code strings.
+            list[str].
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         return list(self.settings["thi_truong"])
 
     @property
     def thresholds(self) -> list[int]:
-        """Return a defensive copy of minimum session thresholds.
+        """Tra ve ban sao danh sach nguong so phien.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
-            List of positive integer session cutoffs.
+            list[int].
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         return list(self.settings["nguong_phien"])
 
     @property
     def market_labels(self) -> dict[str, str]:
-        """Return a defensive copy of exchange display labels.
+        """Tra ve ban sao anh xa nhan hien thi san.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
-            Dictionary mapping market codes to display labels.
+            dict[str, str].
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         return dict(self.settings["nhan_thi_truong"])
 
     def __repr__(self) -> str:
-        """Return an unambiguous string representation."""
+        """Tra ve chuoi bieu dien doi tuong phuc vu debug.
+
+        Tham so:
+            Khong co.
+        Tra ve:
+            Chuoi.
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         return (
             f"{type(self).__name__}(markets={self.markets!r}, "
             f"thresholds={self.thresholds!r})"
         )
 
     def __eq__(self, other: object) -> bool:
-        """Compare two analyzers by settings and seed."""
+        """So sanh hai analyzer theo cau hinh va seed.
+
+        Tham so:
+            other: Doi tuong can so sanh.
+        Tra ve:
+            Boolean.
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         if not isinstance(other, RangeAnalyzer):
             return NotImplemented
         return self.settings == other.settings and self.seed == other.seed
 
     @staticmethod
     def validate_ranges(df: pd.DataFrame, grouping: list[str]) -> None:
-        """Validate grouping columns and finite non-negative ranges.
+        """Kiem tra cot phan nhom, ma va range_pct huu han, khong am.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
-            grouping: Grouping column names required for aggregation.
+            df: DataFrame dau vao.
+            grouping: Cac cot phan nhom.
         Tra ve:
             None.
         Ngoai le:
-            ProjectError: If schema, missing values, or range fail.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         required = [*grouping, "range_pct"]
         validate_columns(df, required, "Analysis input")
@@ -161,16 +169,15 @@ class RangeAnalyzer:
             raise ProjectError("Analysis input: invalid range_pct")
 
     def per_ticker(self, df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
-        """Compute level-1 session median and count per ticker.
+        """Tinh trung vi phien va so phien cua tung ma (cap 1).
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
-            by: Unique grouping columns excluding reserved names.
+            df: DataFrame dau vao.
+            by: Cac cot tong hop.
         Tra ve:
-            DataFrame with group keys, `ticker`, `median_pct`,
-            and `so_phien`.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If grouping columns or ranges are invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         if (
             not isinstance(by, list)
@@ -181,7 +188,7 @@ class RangeAnalyzer:
         ):
             raise ProjectError("Analysis input: invalid grouping columns")
         keys = [*by, "ticker"]
-        # Avoid copying df.attrs metadata during groupby aggregation.
+        # Khong sao chep metadata df.attrs khi tong hop groupby.
         sessions = pd.DataFrame(df, copy=False)
         self.validate_ranges(sessions, keys)
         return sessions.groupby(keys, as_index=False, observed=True).agg(
@@ -193,16 +200,15 @@ class RangeAnalyzer:
     def summarize_tickers(
         tickers: pd.DataFrame, by: list[str]
     ) -> pd.DataFrame:
-        """Aggregate equal-weight group medians and quartiles.
+        """Tinh trung vi va hai tu phan vi tren cac trung vi theo ma (cap 2).
 
         Tham so:
-            tickers: Per-ticker summary table from `per_ticker`.
-            by: Grouping columns retained in the output table.
+            tickers: Gia tri tickers theo hop dong cua ham.
+            by: Cac cot tong hop.
         Tra ve:
-            Table with `so_ma`, `so_phien`, `median_pct`, `q1_pct`,
-            and `q3_pct`.
+            DataFrame ket qua.
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         groups = tickers.groupby(by, as_index=False, observed=True)
         return groups.agg(
@@ -214,43 +220,70 @@ class RangeAnalyzer:
         )
 
     def summarize(self, df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
-        """Summarize two-level descriptive stats by specified columns.
+        """Tong hop thong ke hai cap theo cac cot phan nhom.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
-            by: Unique non-empty list of grouping column names.
+            df: DataFrame dau vao.
+            by: Cac cot tong hop.
         Tra ve:
-            Group-level summary DataFrame.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If grouping columns or input data are invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         return self.summarize_tickers(self.per_ticker(df, by), by)
 
     def group_levels(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Summarize both finance groups across each exchange.
+        """Tong hop nhom Ca hai va Chi mot tren tung san.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
+            df: DataFrame dau vao.
         Tra ve:
-            Summary DataFrame grouped by `market` and `group`.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If invalid group labels or missing cols exist.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
+        self.validate_classification(df)
         levels = self.summarize(df, MARKET_GROUP)
         if not levels["group"].isin(FINANCE_GROUPS).all():
             raise ProjectError("Analysis input: invalid group label")
         return levels
 
     @staticmethod
-    def differences(levels: pd.DataFrame) -> pd.DataFrame:
-        """Compute signed group gap `ca_hai - chi_mot` per market.
+    def validate_classification(df: pd.DataFrame) -> None:
+        """Kiem tra moi ma chi thuoc mot san va mot nhom phan nganh.
 
         Tham so:
-            levels: Market-group summary table with `median_pct`.
+            df: DataFrame phien giao dich sau lam sach.
         Tra ve:
-            Wide table with `market`, `ca_hai`, `chi_mot`, `chenh_dpt`.
-        Ngoai le:
             None.
+        Ngoai le:
+            ProjectError: Nhan nhom, san hoac nhom con mau thuan.
+        """
+        keys = ["ticker", "market", "group"]
+        if "subgroup" in df:
+            keys.append("subgroup")
+        RangeAnalyzer.validate_ranges(df, keys)
+        labels = df[keys].drop_duplicates()
+        if labels["ticker"].duplicated().any():
+            raise ProjectError("Analysis input: conflicting classifications for a ticker")
+        if not labels["group"].isin(FINANCE_GROUPS).all():
+            raise ProjectError("Analysis input: invalid group label")
+        if "subgroup" in labels:
+            expected = labels["subgroup"].map({"ca_hai": "ca_hai", "chi_mendeley": "chi_mot",
+                                                "chi_hugging_face": "chi_mot"})
+            if not expected.eq(labels["group"]).all():
+                raise ProjectError("Analysis input: inconsistent group and subgroup")
+
+    @staticmethod
+    def differences(levels: pd.DataFrame) -> pd.DataFrame:
+        """Tinh hieu co dau Ca hai tru Chi mot tren tung san.
+
+        Tham so:
+            levels: Bang trung vi theo san va nhom.
+        Tra ve:
+            DataFrame ket qua.
+        Ngoai le:
+            Khong co ngoai le rieng.
         """
         wide = levels.pivot(
             index="market", columns="group", values="median_pct"
@@ -260,14 +293,14 @@ class RangeAnalyzer:
         return wide.reset_index()
 
     def answer(self, df: pd.DataFrame) -> dict[str, object]:
-        """Compute signed market gaps and find largest absolute gap.
+        """Tinh hieu nhom theo san va tim hieu tuyet doi lon nhat.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
+            df: DataFrame dau vao.
         Tra ve:
-            JSON-safe dictionary answering the research question.
+            dict[str, object].
         Ngoai le:
-            ProjectError: If no market has both comparison groups.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         gaps = self.differences(self.group_levels(df))
         valid = gaps.dropna(subset=["chenh_dpt"])
@@ -289,14 +322,14 @@ class RangeAnalyzer:
         return answers
 
     def largest_gap_market(self, df: pd.DataFrame) -> str:
-        """Return the market code with the largest absolute group gap.
+        """Tim san co tri tuyet doi chenh lech nhom lon nhat.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
+            df: DataFrame dau vao.
         Tra ve:
-            Exchange code string with maximum absolute gap.
+            Chuoi.
         Ngoai le:
-            ProjectError: If no market contains both comparison groups.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         gaps = self.differences(self.group_levels(df))
         valid = gaps.dropna(subset=["chenh_dpt"])
@@ -307,15 +340,16 @@ class RangeAnalyzer:
         return str(valid_idx["chenh_dpt"].abs().idxmax())
 
     def sensitivity(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Compare ticker-equal, pooled-session, and cutoff gaps.
+        """So sanh hieu nhom theo trung vi hai cap, gop phien va nguong so phien.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
+            df: DataFrame dau vao.
         Tra ve:
-            Sensitivity table across weighting and session cutoffs.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If range values or group labels are invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
+        self.validate_classification(df)
         sessions = pd.DataFrame(df, copy=False)
         tickers = self.per_ticker(sessions, MARKET_GROUP)
         if not tickers["group"].isin(FINANCE_GROUPS).all():
@@ -349,6 +383,7 @@ class RangeAnalyzer:
         Ngoai le:
             ProjectError: Khi cot `date` hoac cac cot bat buoc khong hop le.
         """
+        self.validate_classification(df)
         sessions = pd.DataFrame(df, copy=False)
         self.validate_ranges(sessions, ["date", "market", "group", "ticker"])
         if not sessions["group"].isin(FINANCE_GROUPS).all():

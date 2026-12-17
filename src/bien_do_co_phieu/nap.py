@@ -1,4 +1,4 @@
-"""Ingest ZIP price archives, CSV catalogs, and REST API pages."""
+"""Nap gia ZIP, danh muc CSV va cac trang REST API."""
 from pathlib import Path
 import pandas as pd
 
@@ -8,20 +8,21 @@ from .lop_co_so import DataSource, ProjectError, file_hash, validate_columns
 
 
 class DataLoader:
-    """Dispatch source readers and cross-check API against pinned CSV.
-
-    Tham so:
-        config: Validated input settings.
-        sources: Optional source readers.
-    Tra ve:
-        DataLoader instance.
-    Ngoai le:
-        KeyError: Missing source settings.
-    """
+    """Dieu phoi bo doc nguon va doi chieu API voi CSV co dinh."""
 
     def __init__(
         self, config: dict, sources: dict[str, DataSource] | None = None
     ) -> None:
+        """Khoi tao cau hinh va cac bo doc nguon co the thay the.
+
+        Tham so:
+            config: Dict cau hinh.
+            sources: Cac bo doc nguon tuy chon.
+        Tra ve:
+            None.
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         self.config = config
         self.sources = sources if sources is not None else {
             "gia": ZipPriceSource(config),
@@ -30,14 +31,14 @@ class DataLoader:
         }
 
     def read(self, input_path: str | Path) -> pd.DataFrame:
-        """Read a single source or all three sources in a raw folder.
+        """Dieu phoi doc mot tep hoac ca ba nguon trong thu muc raw.
 
         Tham so:
-            input_path: Path to source file, API dir, or raw dir.
+            input_path: Duong dan nguon dau vao.
         Tra ve:
-            Parsed DataFrame ready for cleaning.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If source or schema is invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         path = Path(input_path)
         ext_map = {".zip": "gia", ".csv": "mendeley", ".json": "api"}
@@ -51,15 +52,15 @@ class DataLoader:
     def verify_api_reference(
         self, api_df: pd.DataFrame, raw_dir: Path | None
     ) -> None:
-        """Compare reconstructed API rows against the pinned CSV snapshot.
+        """Doi chieu noi dung API da dung lai voi snapshot CSV.
 
         Tham so:
-            api_df: DataFrame reconstructed from API pages.
-            raw_dir: Optional custom raw directory override.
+            api_df: DataFrame danh muc API.
+            raw_dir: Thu muc du lieu tho.
         Tra ve:
             None.
         Ngoai le:
-            ProjectError: If reference CSV cannot be read or mismatches.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         ref_path = Path(self.config["api"]["doi_chieu"])
         if raw_dir is not None:
@@ -78,14 +79,14 @@ class DataLoader:
             ) from exc
 
     def verify_snapshot(self) -> dict[str, str]:
-        """Check the byte count and SHA-256 of every committed local input.
+        """Kiem tra dung luong va SHA-256 tung tep nguon trong manifest.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
-            Dictionary of verified paths and SHA-256 values.
+            dict[str, str].
         Ngoai le:
-            ProjectError: Missing files, an LFS pointer, or an invalid snapshot.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         manifest = self.config["tep_nguon"]
         pages = Path(self.config["api"]["duong_dan"])
@@ -113,14 +114,14 @@ class DataLoader:
         return hashes
 
     def read_all(self, raw_dir: Path | None = None) -> pd.DataFrame:
-        """Read all three sources and verify API against reference CSV.
+        """Doc ca ba nguon va doi chieu API voi CSV.
 
         Tham so:
-            raw_dir: Optional directory containing the raw sources.
+            raw_dir: Thu muc du lieu tho.
         Tra ve:
-            Combined ingestion DataFrame across all three sources.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If reading fails or API CSV check mismatches.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         tables = []
         for key in ("gia", "mendeley", "api"):
@@ -136,13 +137,13 @@ class DataLoader:
 
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
-    """Ingest a single source or the full raw data directory.
+    """Nap mot nguon hoac ca thu muc ba nguon tho.
 
     Tham so:
-        duong_dan: Path to a raw source file or raw directory.
+        duong_dan: Duong dan tep hoac thu muc nguon.
     Tra ve:
-        Standardized ingestion DataFrame.
+        DataFrame ket qua.
     Ngoai le:
-        ProjectError: If config, schema, or source data is invalid.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     return DataLoader(load_config()).read(duong_dan)

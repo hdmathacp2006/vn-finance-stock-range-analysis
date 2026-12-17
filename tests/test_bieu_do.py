@@ -52,7 +52,9 @@ def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
     )
     df.loc[df["subgroup"] == "ca_hai", "industry"] = "Trung gian tín dụng"
     out_dir = tmp_path / "charts"
-    paths = ve_bieu_do(df, out_dir)
+    config = load_config()
+    config["phan_tich"]["bat_hoc_may"] = True
+    paths = ChartRenderer(RangeAnalyzer(config)).render(df, out_dir)
     expected = [
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
@@ -268,13 +270,14 @@ def test_chay_cli_tat_ca_va_loi(
     }
     assert set(summary) == expected_keys
     assert summary["so_dong_sach"] == 24
-    assert len(summary["hinh"]) == 4
+    assert len(summary["hinh"]) == 3
     assert len(summary["bang"]) == 15
     assert "ket_qua/bang/so_sanh_danh_muc.csv" in summary["bang"]
-    assert "ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv" in summary["bang"]
+    assert "ket_qua/bang/b13_do_nhay_hai_danh_muc.csv" in summary["bang"]
+    assert "ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv" not in summary["bang"]
     assert "chenh_nguon_dpt_hose" in summary["ket_qua"]
     assert "so_ma_uu_tien_ra" in summary["ket_qua"]
-    assert "ml_roc_auc_uu_tien_ra" in summary["ket_qua"]
+    assert "ml_roc_auc_uu_tien_ra" not in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
     chart_line = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()[-1]
@@ -336,3 +339,38 @@ def test_snapshot_detects_same_size_corruption(tmp_path, monkeypatch, capsys):
     archive.write_bytes(bytes([content[0] ^ 1]) + content[1:])
     assert cli_main(["--giai-doan", "nap"]) != 0
     assert "SHA-256 mismatch" in capsys.readouterr().err
+
+
+def test_optional_ml_and_stale_outputs(tmp_path, monkeypatch):
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    cfg = load_config()
+    cfg["phan_tich"]["bat_hoc_may"] = True
+    Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    assert cli_main(["--giai-doan", "tat-ca"]) == 0
+    summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
+    assert len(summary["bang"]) == 18 and len(summary["hinh"]) == 4
+    assert "ml_roc_auc_uu_tien_ra" in summary["ket_qua"]
+    cfg["phan_tich"]["bat_hoc_may"] = False
+    Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    assert cli_main(["--giai-doan", "phan-tich"]) == 0
+    summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
+    assert len(summary["bang"]) == 15 and not summary["hinh"]
+    assert "ml_roc_auc_uu_tien_ra" not in summary["ket_qua"]
+    assert not Path("ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv").exists()
+    assert not Path("ket_qua/hinh/h4_hoi_quy_ra_soat.png").exists()
+    assert cli_main(["--giai-doan", "nap"]) == 0
+    summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
+    assert summary["so_dong_sach"] == 0 and not summary["ket_qua"]
+    assert not summary["hinh"] and not summary["bang"]
+
+
+def test_changed_manifest_invalidates_interim(tmp_path, monkeypatch):
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert cli_main(["--giai-doan", "nap"]) == 0
+    cfg = load_config()
+    name = next(iter(cfg["tep_nguon"]))
+    cfg["tep_nguon"][name]["sha256"] = "0" * 64
+    Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    assert cli_main(["--giai-doan", "lam-sach"]) == 1

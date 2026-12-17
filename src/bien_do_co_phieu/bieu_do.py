@@ -301,9 +301,9 @@ class ChartRenderer:
         figures = catalog_figures(
             baseline, sensitivity, self.analyzer.market_labels
         )
-        if has_labels:
+        if has_labels and self.analyzer.settings.get("bat_hoc_may", False):
             modeler = ExplanatoryModeler(self.analyzer)
-            if modeler.has_review_groups(df):
+            if modeler.can_model_review(df):
                 reg = modeler.controlled_review_regression(df)
                 figures.append(self.review_regression_figure(reg))
         return [

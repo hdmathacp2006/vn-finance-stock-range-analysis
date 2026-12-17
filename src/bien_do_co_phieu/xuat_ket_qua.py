@@ -8,12 +8,13 @@ import pandas as pd
 
 from .lop_co_so import (
     ProjectError,
+    analysis_hash,
     file_hash,
     read_json_mapping,
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import ExplanatoryModeler, RangeAnalyzer
+from .phan_tich import ExplanatoryModeler, RangeAnalyzer, ReportChecks
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -26,6 +27,102 @@ SOURCE_LABELS = (
     ("mendeley", "Danh muc co phieu lich su (Mendeley)", "csv"),
     ("api", "Danh muc phan nganh REST API (Hugging Face)", "json_paginated"),
 )
+
+AUDIT_NAMES = ("b5_khoa_khong_khop.csv", "b6_phien_bi_loai.csv")
+ANALYSIS_NAMES = (
+    "b1_tong_hop_theo_san_nhom.csv", "b2_chenh_lech_theo_san.csv",
+    "b3_tong_hop_nhom_con.csv", "b4_do_nhay_trong_so_nguong.csv",
+    "b7_trung_vi_theo_ma.csv", "b8_theo_quy.csv", "b9_bo_tung_ma.csv",
+    "b10_hoi_quy_kiem_soat_ra_soat.csv", "b11_phan_loai_uu_tien_ra.csv",
+    "b12_xep_hang_ra_soat_ml.csv", "b13_do_nhay_hai_danh_muc.csv",
+    "b14_hai_danh_muc_theo_quy.csv", "b15_bo_tung_ma_hai_danh_muc.csv",
+    "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv",
+)
+CHART_NAMES = ("h1_so_sanh_danh_muc.png", "h2_giao_va_bat_dong.png",
+               "h3_do_nhay_danh_muc.png", "h4_hoi_quy_ra_soat.png",
+               "h1_muc.png", "h2_do_nhay.png")
+
+
+def invalidate_outputs(config: dict, stage: str) -> None:
+    """Vo hieu hoa dau ra thuoc cac giai doan phu thuoc, khong cham du lieu tho.
+
+    Tham so:
+        config: Cau hinh pipeline.
+        stage: Giai doan sap ghi ket qua moi.
+    Tra ve:
+        None.
+    Ngoai le:
+        OSError: Khi khong the xoa tep dau ra cu.
+    """
+    out = config["dau_ra"]
+    paths = [Path(out["tom_tat"])]
+    if stage == "nap":
+        paths.append(Path(out["thong_tin_nap"]))
+    if stage in {"nap", "lam-sach"}:
+        paths += [Path(out["thong_tin_sach"]), Path(out["sach"])]
+        paths += [Path(out["bang"]) / name for name in AUDIT_NAMES]
+    if stage in {"nap", "lam-sach", "phan-tich"}:
+        paths.append(Path(out["thong_tin_phan_tich"]))
+        paths += [Path(out["bang"]) / name for name in ANALYSIS_NAMES]
+    paths.append(Path(out["thong_tin_bieu_do"]))
+    paths += [Path(out["hinh"]) / name for name in CHART_NAMES]
+    for path in paths:
+        path.unlink(missing_ok=True)
+
+
+def write_stage_receipt(config: dict, stage: str, paths: list[Path], metrics: dict | None = None) -> None:
+    """Ghi metadata chung minh cac tep ket qua cung thuoc mau va cau hinh hien tai.
+
+    Tham so:
+        config: Cau hinh pipeline.
+        stage: Ten metadata phan tich hoac bieu do.
+        paths: Danh sach tep dau ra da ghi thanh cong.
+        metrics: Cac chi so tra loi cau hoi, neu co.
+    Tra ve:
+        None.
+    Ngoai le:
+        ProjectError: Khi ghi metadata that bai.
+        OSError: Khi khong the doc tep de tinh SHA-256.
+    """
+    clean_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_sach"]))
+    write_json_mapping(Path(config["dau_ra"][stage]), {
+        "sha256_sach": clean_meta["sha256_sach"],
+        "sha256_phan_tich": analysis_hash(config),
+        "tep": {path.as_posix(): file_hash(path) for path in paths},
+        "ket_qua": metrics or {},
+    })
+
+
+def valid_stage_receipt(config: dict, stage: str, clean_meta: dict) -> dict:
+    """Chi tra ve metadata co cung mau, quy tac va cac tep dung SHA-256.
+
+    Tham so:
+        config: Cau hinh pipeline.
+        stage: Ten metadata can kiem tra.
+        clean_meta: Metadata cua bang sach da xac minh.
+    Tra ve:
+        Dict metadata hop le hoac dict rong neu khong con tuong thich.
+    Ngoai le:
+        ProjectError: Metadata JSON khong doc duoc.
+    """
+    if not clean_meta:
+        return {}
+    receipt = read_json_mapping(Path(config["dau_ra"][stage]))
+    if (receipt.get("sha256_sach") != clean_meta.get("sha256_sach")
+            or receipt.get("sha256_phan_tich") != analysis_hash(config)):
+        return {}
+    files = receipt.get("tep")
+    folder = Path(config["dau_ra"]["bang" if stage == "thong_tin_phan_tich" else "hinh"])
+    allowed = ANALYSIS_NAMES if stage == "thong_tin_phan_tich" else CHART_NAMES
+    if not isinstance(files, dict) or not files:
+        return {}
+    for name, digest in files.items():
+        path = Path(name)
+        if path.parent != folder or path.name not in allowed or not path.is_file():
+            return {}
+        if file_hash(path) != digest:
+            return {}
+    return receipt
 
 
 def build_stage_logger(
@@ -177,22 +274,32 @@ def export_analysis_tables(
         "market",
         "group",
     ]
+    levels = analyzer.group_levels(clean_df)
+    gaps = analyzer.differences(levels)
     tables: dict[str, pd.DataFrame] = {
-        "b1_tong_hop_theo_san_nhom.csv": analyzer.summarize(
-            clean_df, ["market", "group"]
-        ),
-        "b2_chenh_lech_theo_san.csv": analyzer.differences(
-            analyzer.group_levels(clean_df)
-        ),
+        "b1_tong_hop_theo_san_nhom.csv": levels,
+        "b2_chenh_lech_theo_san.csv": gaps,
         "b4_do_nhay_trong_so_nguong.csv": analyzer.sensitivity(clean_df),
         "b7_trung_vi_theo_ma.csv": analyzer.per_ticker(clean_df, ticker_cols),
         "b8_theo_quy.csv": analyzer.quarterly_summary(clean_df),
-        "b9_bo_tung_ma.csv": analyzer.leave_one_out(clean_df),
     }
+    if gaps["chenh_dpt"].notna().any():
+        tables["b9_bo_tung_ma.csv"] = analyzer.leave_one_out(clean_df)
+    else:
+        tables["b9_bo_tung_ma.csv"] = pd.DataFrame(columns=[
+            "market", "nhan_san", "ticker", "group", "median_ma_pct", "so_phien",
+            "chenh_goc_dpt", "chenh_moi_dpt", "thay_doi_dpt", "giu_nguyen_dau",
+        ])
     if has_sub:
         tables["b3_tong_hop_nhom_con.csv"] = analyzer.summarize(
             clean_df, ["market", "subgroup"]
         )
+        checks = ReportChecks(analyzer.config["doi_chieu"])
+        tables["b13_do_nhay_hai_danh_muc.csv"] = checks.weighting_sensitivity(
+            clean_df, analyzer.thresholds
+        )
+        tables["b14_hai_danh_muc_theo_quy.csv"] = checks.quarterly_catalogs(clean_df)
+        tables["b15_bo_tung_ma_hai_danh_muc.csv"] = checks.leave_one_out_catalogs(clean_df)
     if (
         modeler is not None
         and {"industry", "sector"}.issubset(clean_df)
@@ -233,16 +340,23 @@ def build_summary_payload(
     Ngoai le:
         ProjectError: Khi doc cac tep metadata JSON truoc do bi loi.
     """
-    existing = read_json_mapping(Path(config["dau_ra"]["tom_tat"]))
     nap_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_nap"]))
     clean_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_sach"]))
-    raw_rows = nap_meta.get(
-        "so_dong_tho",
-        clean_meta.get("so_dong_tho", existing.get("so_dong_tho", 0)),
-    )
-    clean_stats = existing.get("thong_ke_lam_sach", DEFAULT_CLEAN_STATS)
-    hinh_dir = Path(config["dau_ra"]["hinh"])
-    bang_dir = Path(config["dau_ra"]["bang"])
+    if nap_meta.get("sha256_quy_tac") != rules_hash(config):
+        nap_meta = {}
+    clean_path = Path(config["dau_ra"]["sach"])
+    if (not nap_meta or not clean_path.is_file()
+            or clean_meta.get("sha256_quy_tac") != rules_hash(config)
+            or clean_meta.get("sha256_tiep_nhan") != nap_meta.get("sha256_tiep_nhan")
+            or clean_meta.get("sha256_sach") != file_hash(clean_path)):
+        clean_meta = {}
+    analysis = valid_stage_receipt(config, "thong_tin_phan_tich", clean_meta)
+    charts = valid_stage_receipt(config, "thong_tin_bieu_do", clean_meta)
+    audit = []
+    for i, name in enumerate(AUDIT_NAMES, start=5):
+        path = Path(config["dau_ra"]["bang"]) / name
+        if clean_meta and path.is_file() and file_hash(path) == clean_meta.get(f"sha256_b{i}"):
+            audit.append(path.as_posix())
     return {
         "nhom": str(config.get("nhom", "")),
         "thanh_vien": list(config.get("thanh_vien", [])),
@@ -255,24 +369,12 @@ def build_summary_payload(
             }
             for key, label, kind in SOURCE_LABELS
         ],
-        "so_dong_tho": int(raw_rows),
-        "so_dong_sach": int(
-            clean_meta.get("so_dong_sach", existing.get("so_dong_sach", 0))
-        ),
-        "thong_ke_lam_sach": clean_meta.get("thong_ke_lam_sach", clean_stats),
-        "ket_qua": (
-            ket_qua if ket_qua is not None else existing.get("ket_qua", {})
-        ),
-        "hinh": (
-            sorted(p.as_posix() for p in hinh_dir.glob("*.png"))
-            if hinh_dir.exists()
-            else existing.get("hinh", [])
-        ),
-        "bang": (
-            sorted(p.as_posix() for p in bang_dir.glob("*.csv"))
-            if bang_dir.exists()
-            else existing.get("bang", [])
-        ),
+        "so_dong_tho": int(nap_meta.get("so_dong_tho", 0)),
+        "so_dong_sach": int(clean_meta.get("so_dong_sach", 0)),
+        "thong_ke_lam_sach": clean_meta.get("thong_ke_lam_sach", DEFAULT_CLEAN_STATS),
+        "ket_qua": analysis.get("ket_qua", {}),
+        "hinh": sorted(charts.get("tep", {})),
+        "bang": sorted([*audit, *analysis.get("tep", {})]),
         "seed": int(config["seed"]),
         "phien_ban_python": platform.python_version(),
         "thoi_gian_chay_giay": round(float(elapsed_sec), 3),

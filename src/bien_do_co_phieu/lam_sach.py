@@ -1,3 +1,4 @@
+"""Dieu phoi lam sach, ghep nguon va tinh bien do phien."""
 from collections.abc import Callable
 
 import pandas as pd
@@ -25,27 +26,18 @@ from .lop_co_so import CleaningLog, ProjectError, validate_columns
 
 
 class LamSachDuLieu:
-    """Coordinate the stock data cleaning pipeline.
-
-    Tham so:
-        log: Per-run audit counters.
-        rules: Classification and date rules.
-    Tra ve:
-        LamSachDuLieu instance.
-    Ngoai le:
-        None.
-    """
+    """Dieu phoi tach nguon, lam sach, ghep va tinh bien do."""
 
     def __init__(self, log: CleaningLog, rules: CatalogRules) -> None:
-        """Initialize the data cleaning object.
+        """Khoi tao bo lam sach bang composition voi log va rules.
 
         Tham so:
-            log: Object responsible for managing the cleaning log.
-            rules: Object responsible for stock filtering rules.
+            log: Doi tuong CleaningLog.
+            rules: Doi tuong CatalogRules.
         Tra ve:
             None.
         Ngoai le:
-            No custom exceptions.
+            Khong co ngoai le rieng.
         """
 
         self.log = log
@@ -54,16 +46,16 @@ class LamSachDuLieu:
     def normalize_column(
         self, table: pd.DataFrame, column: str, uppercase: bool = False
     ) -> None:
-        """Normalize a data column and log the changes.
+        """Chuan hoa cot du lieu va ghi so gia tri thay doi.
 
         Tham so:
-            table: DataFrame to normalize.
-            column: Name of the column to normalize.
-            uppercase: Whether to convert text to uppercase.
+            table: DataFrame can xu ly.
+            column: Cot can xu ly.
+            uppercase: Co chuyen sang chu hoa.
         Tra ve:
-            None. The input DataFrame is modified in place.
+            None.
         Ngoai le:
-            KeyError: If the column is missing.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         before = table[column].copy()
@@ -78,15 +70,15 @@ class LamSachDuLieu:
         self.log.record_defect("danh_muc_chuan_hoa", change_count)
 
     def process_data_types(self, prices: pd.DataFrame) -> pd.DataFrame:
-        """Convert data types and record the number of invalid values.
+        """Ep kieu gia va ngay, ghi so o moi bi loi.
 
         Tham so:
-            prices: DataFrame containing trading prices.
+            prices: DataFrame gia.
         Tra ve:
-            A price DataFrame with converted data types.
+            DataFrame ket qua.
         Ngoai le:
-            KeyError: If a required column is missing.
-            ProjectError: If the configuration is invalid.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         columns = ["date", "open", "high", "low", "close", "volume"]
@@ -103,17 +95,17 @@ class LamSachDuLieu:
     def process_missing_data(
         self, table: pd.DataFrame, columns: list[str], step_name: str
     ) -> pd.DataFrame:
-        """Remove rows with missing required values and log the results.
+        """Loai dong thieu cot bat buoc va ghi so dem.
 
         Tham so:
-            table: DataFrame to process.
-            columns: List of columns that must not contain missing values.
-            step_name: Name of the step to record in the log.
+            table: DataFrame can xu ly.
+            columns: Danh sach cot can kiem tra.
+            step_name: Ten moc xu ly.
         Tra ve:
-            A DataFrame with rows missing required values removed.
+            DataFrame ket qua.
         Ngoai le:
-            KeyError: If a required column is missing.
-            ProjectError: If a required column contains only missing values.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         table = handle_missing_data(table, columns)
@@ -125,16 +117,16 @@ class LamSachDuLieu:
     def process_duplicates(
         self, table: pd.DataFrame, columns: list[str], step_name: str
     ) -> pd.DataFrame:
-        """Remove duplicate and conflicting records and log the results.
+        """Loai dong trung va khoa xung dot, ghi so dem.
 
         Tham so:
-            table: DataFrame to process.
-            columns: List of columns defining the key.
-            step_name: Name of the step to record in the log.
+            table: DataFrame can xu ly.
+            columns: Danh sach cot can kiem tra.
+            step_name: Ten moc xu ly.
         Tra ve:
-            A DataFrame with duplicate and conflicting records removed.
+            DataFrame ket qua.
         Ngoai le:
-            KeyError: If a key column is missing.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         before = len(table)
@@ -158,18 +150,18 @@ class LamSachDuLieu:
         removal_reason: str,
         step_name: str,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Filter the data and record the removed rows.
+        """Loc bang theo quy tac va ghi lai dong bi loai.
 
         Tham so:
-            table: DataFrame to filter.
-            filter_func: Filtering function that preserves the original index.
-            removal_reason: Reason for removing trading rows.
-            step_name: Name of the step to record in the log.
+            table: DataFrame can xu ly.
+            filter_func: Ham loc DataFrame.
+            removal_reason: Nhan ly do loai.
+            step_name: Ten moc xu ly.
         Tra ve:
-            A tuple containing the filtered DataFrame and the removed rows.
+            tuple[pd.DataFrame, pd.DataFrame].
         Ngoai le:
-            KeyError: If a column required by the filtering function is missing.
-            TypeError: If filter_func cannot be called correctly.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         original_table = table.copy()
@@ -183,14 +175,14 @@ class LamSachDuLieu:
         return filtered_table, removed_rows
 
     def get_statistics(self, after: pd.DataFrame) -> dict[str, int]:
-        """Read and validate the cleaning statistics keys.
+        """Doc va kiem tra cac khoa thong ke lam sach.
 
         Tham so:
-            after: DataFrame after cleaning.
+            after: Du lieu sau xu ly.
         Tra ve:
-            A copy of the cleaning statistics dictionary.
+            dict[str, int].
         Ngoai le:
-            ProjectError: If statistics or required statistics keys are missing.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
         if "cleaning_stats" not in after.attrs:
@@ -208,14 +200,14 @@ class LamSachDuLieu:
     def prepare_sources(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        """Normalize each source before enforcing its unique key.
+        """Chuan hoa tung nguon truoc khi kiem tra khoa duy nhat.
 
         Tham so:
-            df: Combined source records.
+            df: DataFrame dau vao.
         Tra ve:
-            Price, catalog and API tables, in that order.
+            Tuple ba DataFrame.
         Ngoai le:
-            ProjectError: Invalid source data.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         log = self.log
         # Buoc 1: Tach nguon
@@ -270,6 +262,11 @@ class LamSachDuLieu:
 
         # Buoc 4: Xu ly du lieu thieu
         prices = self.process_missing_data(prices, price_columns, "gia_sau_xu_ly_thieu")
+        # Ham cong khai lam_sach cung phai tuan thu cua so ngay cau hinh.
+        prices = prices.loc[prices["date"].between(
+            self.rules.start_date, self.rules.end_date, inclusive="left"
+        )].copy()
+        log.record_step("gia_sau_loc_ngay", len(prices))
         catalog = self.process_missing_data(
             catalog, ["ticker"], "mendeley_sau_xu_ly_thieu"
         )
@@ -289,26 +286,26 @@ class LamSachDuLieu:
         return prices, catalog, api
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Clean and merge stock data from three sources.
+        """Chay quy trinh lam sach, ghep, loc va tinh bien do phien.
 
         Tham so:
-            df: Combined DataFrame containing prices, Mendeley, and API data.
+            df: DataFrame dau vao.
         Tra ve:
-            A cleaned DataFrame with source labels and the row count after
-            each step recorded in attrs["cleaning_steps"].
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If the configuration or data is invalid.
-            KeyError: If a required column or configuration key is missing.
-            pd.errors.MergeError: If a catalog key is not unique.
-            AttributeError: If a column does not support string operations.
-            TypeError: If values do not support arithmetic or comparison operations.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            pd.errors.MergeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            AttributeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         validate_columns(df, ["nguon", "ticker"], "Du lieu dau vao")
 
-        # Khoi tao nhat ky
+        # Khoi tao nhat ky cho moi lan goi, ke ca khi tai su dung doi tuong.
+        self.log.reset()
         log = self.log
         log.record_step("du_lieu_ban_dau", len(df))
-        # Out-of-window diagnostics belong to ingestion only.
+        # Chi buoc nap ghi khuyet tat cua phien nam ngoai khoang ngay.
 
         prices, catalog, api = self.prepare_sources(df)
         # Buoc 6: Ghep du lieu
@@ -349,6 +346,8 @@ class LamSachDuLieu:
         removed_rows = removed_rows[["ticker", "date", "ly_do"]]
         # Buoc 10: Tinh bien do
         table = calculate_price_range(table)
+        if table.empty:
+            raise ProjectError("Khong con phien giao dich hop le sau khi lam sach.")
         log.record_step("sau_tinh_bien_do", len(table))
 
         # Buoc 11: Chon cac cot dau ra
@@ -380,16 +379,16 @@ class LamSachDuLieu:
 
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """Clean and merge stock data.
+    """Lam sach va ghep ba nguon du lieu.
 
     Tham so:
-        df: Combined DataFrame from three sources.
+        df: DataFrame dau vao.
     Tra ve:
-        A cleaned DataFrame with source labels and statistics stored in attrs.
+        DataFrame ket qua.
     Ngoai le:
-        ProjectError: If the data or configuration is invalid.
-        KeyError: If a required column or configuration key is missing.
-        pd.errors.MergeError: If a catalog key is not unique.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        pd.errors.MergeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
 
     config = load_config()["phan_tich"]
@@ -401,16 +400,16 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
-    """Retrieve statistics recorded during data cleaning.
+    """Lay so dem kiem toan cua qua trinh lam sach.
 
     Tham so:
-        truoc: DataFrame before cleaning, retained for the required public interface.
-        sau: DataFrame after cleaning.
+        truoc: DataFrame truoc lam sach.
+        sau: DataFrame sau lam sach.
     Tra ve:
-        A dictionary containing counts for the four types of data defects.
+        dict[str, int].
     Ngoai le:
-        ProjectError: If statistics are missing or the configuration is invalid.
-        KeyError: If a required configuration key is missing.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
 
     config = load_config()["phan_tich"]

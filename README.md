@@ -31,6 +31,8 @@ cd vn-finance-stock-range-analysis
 git lfs pull
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe chay.py --giai-doan tat-ca
 ```
 
@@ -38,7 +40,7 @@ Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng p
 
 `nap.py` đọc dữ liệu từ máy, xác minh kích thước và SHA-256 của cả 17 tệp theo [cấu hình][manifest], rồi đối chiếu các trang API với CSV. Nếu ZIP giá vẫn chỉ là con trỏ Git LFS, chạy lại `git lfs pull`. Giảng viên cho phép đưa bộ dữ liệu gốc vào commit. Thư mục sinh kết quả và môi trường ảo vẫn được bỏ qua.
 
-Bản bàn giao nằm trên nhánh chính của kho GitHub. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
+Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
 ## Cau truc thu muc
 
@@ -55,8 +57,8 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 15 bảng CSV (12 bảng mô tả/đối chiếu và 3 bảng học máy)
-|   |-- hinh/            # 4 biểu đồ PNG
+|   |-- bang/            # 15 bảng CSV mô tả/đối chiếu (18 khi bật học máy)
+|   |-- hinh/            # 3 biểu đồ PNG (4 khi bật học máy)
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
@@ -78,7 +80,7 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Lệnh ch�
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
 | `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy kiểm soát OLS/Ridge và phân loại ưu tiên rà soát bằng Logistic Regression. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục và biểu đồ hồi quy kiểm soát. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục; biểu đồ hồi quy là tùy chọn. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
@@ -107,12 +109,16 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 **Quyết định rà soát.** Bắt đầu từ 63/85 mã chỉ Hugging Face xếp vào tài chính nhưng mang một trong hai nhãn bất động sản theo Mendeley Data. Đối chiếu báo cáo thường niên và cơ cấu doanh thu trước khi chốt nhãn. `ma_can_ra_soat.csv` ghi cả hai nhãn của 88 mã bất đồng. Khi tạm để riêng 63 mã, kết quả theo Hugging Face trên HOSE giảm từ 3,99% xuống 3,83%, trên HNX tăng từ 4,96% lên 5,06% và trên UPCoM tăng từ 4,12% lên 4,49%. Bảng `do_nhay_danh_muc.csv` ghi cỡ mẫu trước/sau.
 
-**Phân tích học máy kiểm chứng nhóm ưu tiên rà soát (`b10`–`b12`, H4).** Sau khi kiểm soát số phiên (`log_so_phien`), khối lượng (`log_volume`) và mức giá (`log_close`; tương quan giá–biên độ r = −0,6261), mô hình Ridge (`R² CV Ridge = 0,4115`) cho thấy 43/83 mã bất động sản trên HOSE có biên độ cao hơn phần còn lại **+0,6354 điểm phần trăm** (so với OLS chưa kiểm soát `+0,2278` và OLS có kiểm soát `+0,7063`); trên HNX và UPCoM chênh lệch sau kiểm soát còn **+0,0908** và **−0,2228** điểm phần trăm. Mô hình `LogisticRegression` (5-fold Stratified CV) đạt `ROC-AUC = 0,6531` (`Balanced Accuracy = 0,6422`) khi nhận diện 63 mã ưu tiên rà (`uu_tien_ra`) và `ROC-AUC = 0,6399` khi phân biệt 88 mã bất đồng (`la_bat_dong`). Bảng `b12_xep_hang_ra_soat_ml.csv` xếp hạng 88 mã bất đồng theo xác suất ngoài mẫu (`xac_suat_ml`).
+**Kiểm độ nhạy trực tiếp hai danh mục.** B13 so sánh cách tính theo mã, gộp phiên và ngưỡng 20/60 phiên; HOSE giữ khoảng cách tuyệt đối lớn nhất ở bốn kịch bản. B14 theo quý cho thấy HOSE âm cả sáu quý; UPCoM đổi dấu từ 2022Q2. B15 bỏ từng mã: cả 84/84 lần trên HOSE và 25/25 lần trên UPCoM vẫn có hiệu âm. Không dùng B2/B4/B8/B9 (nhóm Cả hai — Chỉ một) thay cho so sánh danh mục; đó là phép bổ trợ.
+
+**Phần mở rộng tùy chọn.** Mặc định `bat_hoc_may: false` để phần chính tập trung thống kê mô tả. Nếu muốn khảo sát thêm, sửa thành `true` trong YAML rồi chạy lại `phan-tich` và `bieu-do`; khi đủ điều kiện mô hình sẽ sinh B10–B12 và H4. Kết quả ML không phải bằng chứng nhãn đúng/sai, không phải dự báo giá.
+
+**Kiểm tính nhất quán.** Metadata trung gian gắn mẫu sạch với manifest, quy tắc và SHA-256; đầu ra phân tích và biểu đồ được xác minh theo cấu hình và hash từng tệp trước khi đưa vào JSON. Chạy lại giai đoạn trước sẽ vô hiệu hóa đầu ra phụ thuộc cũ. Với bảng sạch còn hợp lệ, đổi riêng tham số độ nhạy hoặc ML chỉ cần chạy lại phân tích rồi vẽ.
 
 **Giới hạn.** Hai danh mục được ghi nhận ở hai thời điểm khác nhau. Kết quả mô tả biên độ giá trong phiên của các mã ghép được, cùng nhãn sàn và đủ dữ liệu. Phép tạm để riêng dùng để kiểm độ nhạy, chưa xác nhận danh mục nào đúng hoặc dự báo sinh lời.
 
 ## Moi truong
 
-Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
+Kiểm tra trên Windows 11 với Python 3.12.5. Dùng XeLaTeX (hoặc LuaLaTeX) trong `tai_lieu/` để biên dịch hai lần `BAO_CAO.tex` và `SLIDE.tex` sau khi chạy pipeline. Nếu có thêm `background.png`, báo cáo tự sử dụng ảnh nền mờ; thiếu ảnh nền không làm lỗi biên dịch. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
 
 [manifest]: cau_hinh.yaml

@@ -29,8 +29,11 @@ from src.bien_do_co_phieu.xuat_ket_qua import (
     build_stage_logger,
     build_summary_payload,
     export_analysis_tables,
+    invalidate_outputs,
     read_interim_table,
+    valid_stage_receipt,
     write_clean_outputs,
+    write_stage_receipt,
 )
 
 STAGES = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
@@ -145,6 +148,7 @@ class PipelineRunner:
         hashes = self.loader.verify_snapshot()
         raw_df = self.loader.read_all()
         self.logger.info("local=%d | SHA-256 OK", len(hashes))
+        invalidate_outputs(self.config, "nap")
         self.write_interim(raw_df)
         raw_rows = int(raw_df.attrs.get("so_dong_tho", len(raw_df)))
         meta = {
@@ -203,11 +207,15 @@ class PipelineRunner:
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         raw_df, nap_meta = read_interim_table(self.config)
         clean_df = self.clean_table(raw_df)
+        invalidate_outputs(self.config, "lam-sach")
         write_clean_outputs(
             self.config, clean_df, nap_meta | {"so_dong_nap": len(raw_df)}
         )
-        note = "Chuan hoa, ghep ticker, loc cung san, loai OHLC/volume loi"
-        self.log_stage("lam-sach", start_ts, len(raw_df), len(clean_df), note)
+        steps = clean_df.attrs["cleaning_steps"]
+        note = (f"Phien gia: {steps['bang_gia']} | Mendeley: {steps['bang_mendeley']} | "
+                f"API: {steps['bang_api']} | Sau ghep: {steps['sau_ghep']} | "
+                "Loai trung, thieu, gia/volume loi, loc nganh va san")
+        self.log_stage("lam-sach", start_ts, steps["bang_gia"], len(clean_df), note)
         return clean_df
 
     def load_clean_table(self) -> pd.DataFrame:
@@ -227,11 +235,18 @@ class PipelineRunner:
             )
         try:
             meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
+            nap_meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_nap"]))
             if meta.get("sha256_sach") != file_hash(clean_path) or meta.get(
                 "sha256_quy_tac"
-            ) != rules_hash(self.config):
+            ) != rules_hash(self.config) or not nap_meta or (
+                meta.get("sha256_tiep_nhan") != nap_meta.get("sha256_tiep_nhan")
+                or nap_meta.get("sha256_quy_tac") != rules_hash(self.config)
+            ):
                 raise ProjectError("Clean data or rules changed; run 'lam-sach' again.")
-            return pd.read_csv(clean_path)
+            return pd.read_csv(clean_path, dtype={
+                key: "string" for key in ("ticker", "date", "market", "group", "subgroup",
+                                          "industry", "sector")
+            }, keep_default_na=False)
         except (OSError, pd.errors.ParserError) as exc:
             raise ProjectError(
                 f"{clean_path}: failed to read clean CSV ({exc})"
@@ -249,11 +264,13 @@ class PipelineRunner:
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
+        invalidate_outputs(self.config, "phan-tich")
+        bang_dir = Path(self.config["dau_ra"]["bang"])
         tables = export_analysis_tables(
             clean_df,
-            Path(self.config["dau_ra"]["bang"]),
+            bang_dir,
             self.analyzer,
-            self.modeler,
+            self.modeler if self.analyzer.settings.get("bat_hoc_may", False) else None,
         )
         checks = ReportChecks(self.config["doi_chieu"])
         ket_qua = checks.write(clean_df)
@@ -265,7 +282,12 @@ class PipelineRunner:
                     clean_df, reg=tables[reg_key], cls_df=tables[cls_key]
                 )
             )
-        note = "So sanh danh muc, ma bat dong, do nhay va hoc may"
+        paths = [bang_dir / name for name in tables]
+        paths.extend(bang_dir / name for name in (
+            "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv"
+        ))
+        write_stage_receipt(self.config, "thong_tin_phan_tich", paths, ket_qua)
+        note = "So sanh danh muc, ma bat dong, do nhay; hoc may tuy chon"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
@@ -282,8 +304,15 @@ class PipelineRunner:
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
+        meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
+        if valid_stage_receipt(self.config, "thong_tin_phan_tich", meta):
+            invalidate_outputs(self.config, "bieu-do")
+        else:
+            # Khong de bang phan tich cu ton tai khi quy tac da thay doi.
+            invalidate_outputs(self.config, "phan-tich")
         hinh_dir = Path(self.config["dau_ra"]["hinh"])
         paths = self.renderer.render(clean_df, hinh_dir)
+        write_stage_receipt(self.config, "thong_tin_bieu_do", paths)
         row_count = len(clean_df)
         self.log_stage(
             "bieu-do",
@@ -328,6 +357,7 @@ class PipelineRunner:
         if stage not in STAGES:
             raise ProjectError(f"Unknown stage: {stage!r}")
         t0 = time.perf_counter()
+        self.logger.info("bat_dau_lan_chay=%s | yeu_cau=%s", datetime.now().isoformat(), stage)
         ket_qua: dict[str, object] | None = None
         steps = (
             ("nap", "lam-sach", "phan-tich", "bieu-do")

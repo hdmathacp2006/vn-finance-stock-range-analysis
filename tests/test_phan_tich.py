@@ -194,7 +194,7 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
 
 
 def load_sample() -> pd.DataFrame:
-    """Read the clean fixture for descriptive and model checks."""
+    """Doc bang sach mau de kiem thu thong ke va mo hinh."""
     return pd.read_csv(Path("tests/du_lieu_mau/phien_sach_mau.csv"))
 
 
@@ -374,3 +374,33 @@ def test_explanatory_modeler_hoi_quy_va_phan_loai_ra_soat() -> None:
         bad_cfg["phan_tich"]["ridge_alpha"] = bad_alpha
         with pytest.raises(ProjectError, match="ridge_alpha"):
             ExplanatoryModeler(RangeAnalyzer(bad_cfg))
+
+
+def test_conflicting_classification_and_missing_labels():
+    analyzer = RangeAnalyzer(load_config())
+    df = labeled_sample()
+    conflicting = pd.concat([df, df.iloc[[0]].assign(group="chi_mot")], ignore_index=True)
+    with pytest.raises(ProjectError, match="conflicting classifications"):
+        analyzer.group_levels(conflicting)
+    with pytest.raises(ProjectError, match="missing label"):
+        ReportChecks(load_config()["doi_chieu"]).tables(df.assign(industry=pd.NA))
+
+
+def test_catalog_robustness_hand_calculated():
+    df = pd.DataFrame({"ticker": ["A", "A", "B", "C"], "market": ["HOSE"] * 4,
+                       "subgroup": ["ca_hai", "ca_hai", "chi_mendeley", "chi_hugging_face"],
+                       "range_pct": [1., 5., 7., 11.],
+                       "date": ["2021-07-01", "2021-07-02", "2021-07-01", "2021-07-01"]})
+    checks = ReportChecks(load_config()["doi_chieu"])
+    table = checks.weighting_sensitivity(df, [2, 3]).set_index(["kich_ban", "nguong_phien"])
+    assert table.loc[("theo_ma", 0), "chenh_nguon_dpt"] == -2
+    assert table.loc[("gop_phien", 0), "chenh_nguon_dpt"] == 0
+    assert table.loc[("nguong_phien", 2), "chenh_nguon_dpt"] == 0
+    assert pd.isna(table.loc[("nguong_phien", 3), "chenh_nguon_dpt"])
+    quarter = checks.quarterly_catalogs(df)
+    assert quarter.iloc[0]["quarter"] == "2021Q3"
+    assert quarter.iloc[0]["chenh_nguon_dpt"] == -2
+    loo = checks.leave_one_out_catalogs(df).set_index("ticker")
+    assert loo.loc["A", "chenh_moi_dpt"] == -4
+    assert loo.loc["B", "chenh_moi_dpt"] == -4
+    assert loo.loc["C", "chenh_moi_dpt"] == 2

@@ -1,4 +1,4 @@
-"""Two-level range analysis, sensitivity, quarterly, and LOO checks."""
+"""Thong ke bien do hai cap, do nhay theo quy va leave-one-out."""
 import pandas as pd
 
 from .cau_hinh import load_config

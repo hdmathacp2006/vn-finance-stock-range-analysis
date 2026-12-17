@@ -1,4 +1,4 @@
-"""Shared base types, exceptions, and audit logging utilities."""
+"""Cac kieu co so, ngoai le va tien ich kiem toan dung chung."""
 import hashlib
 import json
 from abc import ABC, abstractmethod
@@ -10,61 +10,49 @@ import pandas as pd
 
 
 class ProjectError(Exception):
-    """Domain error for invalid data, config, or analysis state.
-
-    Tham so:
-        args: Error message and context.
-    Tra ve:
-        ProjectError instance.
-    Ngoai le:
-        None.
-    """
+    """Ngoai le nghiep vu khi cau hinh, du lieu hoac trang thai phan tich sai."""
 
 
 class DataSource(ABC):
-    """Abstract interface for raw data source readers.
-
-    Tham so:
-        None.
-    Tra ve:
-        DataSource instance.
-    Ngoai le:
-        TypeError: Cannot instantiate the abstract reader.
-    """
+    """Giao dien abstract cho cac lop doc nguon tho."""
 
     @abstractmethod
     def read(self, file_path: Path) -> pd.DataFrame:
-        """Read input data into a DataFrame without writing files.
+        """Doc dau vao thanh DataFrame, khong ghi tep.
 
         Tham so:
-            file_path: Path to the input file or directory.
+            file_path: Duong dan tep dau vao.
         Tra ve:
-            Parsed DataFrame with standardized column names.
+            DataFrame ket qua.
         Ngoai le:
-            ProjectError: If file, schema, or values are invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
 
 
 class CleaningLog:
-    """Track ordered milestones and the four defect counters.
-
-    Tham so:
-        None.
-    Tra ve:
-        CleaningLog instance.
-    Ngoai le:
-        None.
-    """
+    """Theo doi cac moc xu ly va bon bo dem khuyet tat."""
 
     def __init__(self) -> None:
-        """Initialize empty step counts and four defect counters.
+        """Khoi tao cac moc xu ly va bon bo dem rong.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
             None.
         Ngoai le:
+            Khong co ngoai le rieng.
+        """
+        self.reset()
+
+    def reset(self) -> None:
+        """Dat lai bo dem va cac moc xu ly cho mot lan lam sach moi.
+
+        Tham so:
+            Khong co (None).
+        Tra ve:
             None.
+        Ngoai le:
+            Khong co.
         """
         self._steps: dict[str, int] = {}
         self._defects: dict[str, int] = dict(
@@ -76,15 +64,15 @@ class CleaningLog:
 
     @staticmethod
     def parse_non_negative(count: int, label: str) -> int:
-        """Validate and convert a counter value to a non-negative int.
+        """Kiem tra va chuyen bo dem thanh int khong am.
 
         Tham so:
-            count: Raw numeric count to validate.
-            label: Context label used in error messages.
+            count: So dem can ghi.
+            label: Nhan mo ta gia tri.
         Tra ve:
-            Validated non-negative integer.
+            So nguyen.
         Ngoai le:
-            ProjectError: If `count` is a bool, non-integer, or < 0.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         if isinstance(count, bool):
             raise ProjectError(f"CleaningLog: boolean count at {label!r}")
@@ -102,40 +90,40 @@ class CleaningLog:
 
     @property
     def steps(self) -> dict[str, int]:
-        """Return a defensive copy of recorded pipeline milestones.
+        """Tra ve ban sao cac moc xu ly da ghi.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
-            Dictionary mapping milestone names to row counts.
+            dict[str, int].
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         return self._steps.copy()
 
     @property
     def stats(self) -> dict[str, int]:
-        """Return a defensive copy of the four defect counters.
+        """Tra ve ban sao bon bo dem chat luong.
 
         Tham so:
-            None.
+            Khong co.
         Tra ve:
-            Dictionary mapping defect keys to integer counts.
+            dict[str, int].
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         return self._defects.copy()
 
     def record_defect(self, category: str, count: int) -> None:
-        """Accumulate processed items into a declared defect counter.
+        """Cong don so khuyet tat vao bo dem da khai bao.
 
         Tham so:
-            category: Declared defect counter key.
-            count: Non-negative count of cells, rows, or symbols.
+            category: Ten bo dem khuyet tat.
+            count: So dem can ghi.
         Tra ve:
             None.
         Ngoai le:
-            ProjectError: If `category` is unknown or `count` invalid.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         if category not in self._defects:
             raise ProjectError(
@@ -144,24 +132,40 @@ class CleaningLog:
         self._defects[category] += self.parse_non_negative(count, category)
 
     def record_step(self, step_name: str, count: int) -> None:
-        """Record a non-negative count at a named pipeline milestone.
+        """Ghi so dong khong am tai mot moc xu ly.
 
         Tham so:
-            step_name: Milestone identifier.
-            count: Non-negative integer count at the milestone.
+            step_name: Ten moc xu ly.
+            count: So dem can ghi.
         Tra ve:
             None.
         Ngoai le:
-            ProjectError: If `count` is invalid or negative.
+            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
         """
         self._steps[step_name] = self.parse_non_negative(count, step_name)
 
     def __len__(self) -> int:
-        """Return the number of recorded pipeline milestones."""
+        """Tra ve so muc dang duoc doi tuong quan ly.
+
+        Tham so:
+            Khong co.
+        Tra ve:
+            So nguyen.
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         return len(self._steps)
 
     def __repr__(self) -> str:
-        """Return an unambiguous string representation of the log."""
+        """Tra ve chuoi bieu dien doi tuong phuc vu debug.
+
+        Tham so:
+            Khong co.
+        Tra ve:
+            Chuoi.
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         return f"{type(self).__name__}({len(self)} steps, {self.stats!r})"
 
 
@@ -170,16 +174,16 @@ def validate_columns(
     required_cols: Iterable[str],
     source_name: str,
 ) -> None:
-    """Verify that a DataFrame is non-empty and has required columns.
+    """Kiem tra DataFrame khong rong va co du cot bat buoc.
 
     Tham so:
-        df: DataFrame to validate.
-        required_cols: Iterable of required column names.
-        source_name: Source label included in error messages.
+        df: DataFrame dau vao.
+        required_cols: Cac cot bat buoc.
+        source_name: Ten nguon de bao loi.
     Tra ve:
         None.
     Ngoai le:
-        ProjectError: If columns are missing or DataFrame is empty.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     missing = set(required_cols).difference(df.columns)
     if missing:
@@ -192,15 +196,15 @@ def validate_columns(
 def order_markets(
     present: Iterable[str], configured: Iterable[str]
 ) -> list[str]:
-    """Order observed market codes using configured priority order.
+    """Sap xep ma san quan sat duoc theo thu tu cau hinh.
 
     Tham so:
-        present: Iterable of market codes observed in the data.
-        configured: Ordered iterable of preferred market codes.
+        present: Cac ma san co trong mau.
+        configured: Thu tu ma san cau hinh.
     Tra ve:
-        Ordered list of unique market codes.
+        list[str].
     Ngoai le:
-        None.
+        Khong co ngoai le rieng.
     """
     present_set = {str(m) for m in present}
     ordered = [str(m) for m in configured if str(m) in present_set]
@@ -209,14 +213,14 @@ def order_markets(
 
 
 def read_json_mapping(path: Path) -> dict:
-    """Read a JSON object mapping if present, else return empty dict.
+    """Doc JSON object; tra dict rong neu tep chua ton tai.
 
     Tham so:
-        path: Path to the JSON file.
+        path: Duong dan tep JSON hoac tep can kiem.
     Tra ve:
-        Parsed dictionary, or empty dictionary if absent.
+        Dict ket qua.
     Ngoai le:
-        ProjectError: If the JSON file is unreadable or not a dict.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     if not path.exists():
         return {}
@@ -230,15 +234,15 @@ def read_json_mapping(path: Path) -> dict:
 
 
 def write_json_mapping(path: Path, payload: dict) -> None:
-    """Write a dictionary to UTF-8 JSON with two-space indentation.
+    """Ghi dict thanh JSON UTF-8 voi indent hai dau cach.
 
     Tham so:
-        path: Destination JSON file path.
-        payload: Dictionary object to serialize.
+        path: Duong dan tep JSON hoac tep can kiem.
+        payload: Dict noi dung JSON.
     Tra ve:
         None.
     Ngoai le:
-        ProjectError: If writing the JSON file fails.
+        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -251,33 +255,48 @@ def write_json_mapping(path: Path, payload: dict) -> None:
 
 
 def file_hash(path: Path) -> str:
-    """Return a SHA-256 digest without loading the price archive into memory.
+    """Tinh SHA-256 cua tep ma khong tai toan bo ZIP vao bo nho.
 
     Tham so:
-        path: Input file.
+        path: Duong dan tep JSON hoac tep can kiem.
     Tra ve:
-        Lowercase hexadecimal digest.
+        Chuoi.
     Ngoai le:
-        OSError: Cannot open input.
+        OSError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def rules_hash(config: dict) -> str:
-    """Identify only settings that affect the shared clean sample.
+    """Tinh SHA-256 cua cac quy tac anh huong den mau sach.
 
     Tham so:
-        config: Validated pipeline settings.
+        config: Dict cau hinh.
     Tra ve:
-        Stable SHA-256 digest.
+        Chuoi.
     Ngoai le:
-        KeyError: Missing configuration section.
+        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
     """
-    rules = {key: config[key] for key in ("gia", "mendeley", "api")}
+    rules = {key: config[key] for key in ("gia", "mendeley", "api", "tep_nguon")}
     rules["phan_tich"] = {
         key: value
         for key, value in config["phan_tich"].items()
-        if key not in {"nguong_phien", "nhan_thi_truong", "ridge_alpha"}
+        if key not in {"nguong_phien", "nhan_thi_truong", "ridge_alpha", "bat_hoc_may"}
     }
     return hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
+
+
+def analysis_hash(config: dict) -> str:
+    """Tinh SHA-256 cho cac quy tac anh huong den ket qua phan tich va bieu do.
+
+    Tham so:
+        config: Cau hinh da kiem tra.
+    Tra ve:
+        Chuoi SHA-256 dang hex.
+    Ngoai le:
+        KeyError: Khi thieu muc cau hinh.
+    """
+    settings = {"rules": rules_hash(config), "analysis": config["phan_tich"],
+                "priority": config["doi_chieu"]["nhan_uu_tien"], "seed": config["seed"]}
+    return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
