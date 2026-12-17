@@ -353,7 +353,9 @@ class RangeAnalyzer:
         self.validate_ranges(sessions, ["date", "market", "group", "ticker"])
         if not sessions["group"].isin(FINANCE_GROUPS).all():
             raise ProjectError("Analysis input: invalid group label")
-        dates = pd.to_datetime(sessions["date"], format="ISO8601", errors="coerce")
+        dates = pd.to_datetime(
+            sessions["date"], format="ISO8601", errors="coerce"
+        )
         if bool(dates.isna().any()):
             raise ProjectError("quarterly_summary: invalid date values")
         with_q = sessions.assign(
@@ -410,6 +412,8 @@ class RangeAnalyzer:
             ProjectError: If target market lacks both comparison groups.
         """
         sessions = pd.DataFrame(df, copy=False)
+        if market is not None:
+            validate_columns(sessions, ["market"], "leave_one_out")
         target = market if market is not None else self.largest_gap_market(df)
         sub_df = sessions[sessions["market"] == target]
         if sub_df.empty:

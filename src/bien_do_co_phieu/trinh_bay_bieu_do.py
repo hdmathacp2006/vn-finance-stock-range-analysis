@@ -65,6 +65,7 @@ def style_axes(
             clip_on=False,
         )
 
+
 def style_legend(ax: Axes, loc: str = "best", ncol: int = 1) -> None:
     """Render a clean bordered legend on the axes.
 
@@ -87,6 +88,31 @@ def style_legend(ax: Axes, loc: str = "best", ncol: int = 1) -> None:
         fontsize=8.5,
     )
     leg.get_frame().set_linewidth(0.8)
+
+
+def range_subtitle(
+    medians: pd.DataFrame, market_labels: dict[str, str]
+) -> str:
+    """Build a data-driven subtitle for the market range chart.
+
+    Tham so:
+        medians: Pivoted table of group medians indexed by market.
+        market_labels: Mapping from internal market codes to labels.
+    Tra ve:
+        Subtitle string naming the largest-gap market when available.
+    Ngoai le:
+        None.
+    """
+    gaps = (medians["ca_hai"] - medians["chi_mot"]).dropna()
+    if gaps.empty:
+        return "Trung vị hai cấp (%): so sánh hai nhóm theo thị trường"
+    top_mkt = str(gaps.abs().idxmax())
+    top_lbl = market_labels.get(top_mkt, top_mkt)
+    return (
+        "Trung vị hai cấp (%): chênh lệch tuyệt đối "
+        f"lớn nhất tại {top_lbl}"
+    )
+
 
 def annotate_range_gaps(
     ax: Axes, positions: np.ndarray, medians: pd.DataFrame
@@ -137,6 +163,7 @@ def annotate_range_gaps(
                 "linewidth": 0.8,
             },
         )
+
 
 def annotate_focal_series(
     ax: Axes, xs: list[int], ys: np.ndarray
@@ -277,13 +304,13 @@ def distribution_figure(analyzer: RangeAnalyzer, df: pd.DataFrame) -> Figure:
     )
     ax.set_xticks([1.0, 2.0], ["Cả hai nguồn", "Chỉ một nguồn"])
     ax.set_xlim(0.45, 2.68)
-    ax.set_ylim(bottom=0)
     ax.margins(y=0.16)
+    ax.set_ylim(bottom=0)
     style_axes(
         ax,
         f"Phân bố biên độ từng mã tại sàn chênh nhất ({label})",
         "Mỗi điểm là trung vị một mã cổ phiếu; "
-        "nhóm Chỉ một nguồn phân tán rộng hơn rõ rệt",
+        "hộp biểu diễn Q1–Q3 và trung vị",
         f"Nhóm phân ngành tại sàn {label}",
         "Trung vị biên độ theo mã (%)",
     )

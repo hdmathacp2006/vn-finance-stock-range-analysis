@@ -13,6 +13,7 @@ from .trinh_bay_bieu_do import (
     COLORS,
     annotate_focal_series,
     annotate_range_gaps,
+    range_subtitle,
     style_axes,
     style_legend,
 )
@@ -159,13 +160,12 @@ class ChartRenderer:
         self.style_axes(
             ax,
             "Biên độ trong phiên theo thị trường và nhóm phân ngành",
-            "Trung vị hai cấp (%): nhóm Cả hai nguồn luôn thấp hơn "
-            "Chỉ một nguồn, mạnh nhất tại UPCoM",
+            range_subtitle(medians, self.analyzer.market_labels),
             "Thị trường",
             "Biên độ điển hình (%)",
         )
-        ax.set_ylim(bottom=0)
         ax.margins(y=0.30)
+        ax.set_ylim(bottom=0)
         self.style_legend(ax, loc="upper left")
         return fig
 
@@ -214,8 +214,7 @@ class ChartRenderer:
         self.style_axes(
             ax,
             "Độ nhạy chênh lệch theo cách tổng hợp và ngưỡng số phiên",
-            "Cả hai − Chỉ một (đpt): giữ dấu âm ở mọi kịch bản; "
-            "gộp phiên làm co mạnh chênh lệch UPCoM",
+            "Cả hai − Chỉ một (đpt): so sánh theo cách tổng hợp và ngưỡng số phiên",
             "Thị trường (chỉ vẽ cột khi đủ cả hai nhóm)",
             "Cả hai − Chỉ một (điểm phần trăm)",
         )
