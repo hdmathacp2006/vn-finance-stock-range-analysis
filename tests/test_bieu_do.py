@@ -1,4 +1,4 @@
-"""Tests for charts, quarterly/LOO analysis, ML pipelines, and CLI."""
+"""Kiem thu (tests) cho bieu do, so sanh danh muc, mo hinh ML va CLI."""
 import json
 import sys
 from pathlib import Path
@@ -30,7 +30,7 @@ SAMPLE_CLEAN = Path("tests/du_lieu_mau/phien_sach_mau.csv")
 
 
 def load_sample() -> pd.DataFrame:
-    """Read the deterministic sample clean dataset for offline tests."""
+    """Doc bo du lieu mau sach co dinh de chay kiem thu offline."""
     return pd.read_csv(SAMPLE_CLEAN)
 
 
@@ -46,14 +46,18 @@ def test_public_package_exports() -> None:
         assert callable(fn)
 
 
-def test_ve_bieu_do_tao_ba_tep_png(tmp_path: Path) -> None:
-    df = load_sample().assign(industry='Bất động sản', sector='Finance')
+def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
+    df = load_sample().assign(
+        industry="Bất động sản", sector="Finance"
+    )
+    df.loc[df["subgroup"] == "ca_hai", "industry"] = "Trung gian tín dụng"
     out_dir = tmp_path / "charts"
     paths = ve_bieu_do(df, out_dir)
     expected = [
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
+        "h4_hoi_quy_ra_soat.png",
     ]
     assert [p.name for p in paths] == expected
     for path in paths:
@@ -62,7 +66,7 @@ def test_ve_bieu_do_tao_ba_tep_png(tmp_path: Path) -> None:
         raw_bytes = path.read_bytes()
         assert len(raw_bytes) > 0
         assert raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    assert len(list(out_dir.iterdir())) == 3
+    assert len(list(out_dir.iterdir())) == 4
 
 
 def test_ve_bieu_do_tai_lap_hai_lan(tmp_path: Path) -> None:
@@ -88,11 +92,15 @@ def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
     with pytest.raises(ProjectError, match="range_pct"):
         ve_bieu_do(all_na, tmp_path / "all_na")
 
+    no_review = df.assign(industry="Ban le", sector="Finance")
+    paths_3 = ve_bieu_do(no_review, tmp_path / "no_review")
+    assert len(paths_3) == 3
+
 
 def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
     renderer = ChartRenderer(analyzer, dpi=180)
-    assert len(renderer) == 3
+    assert len(renderer) == 4
     assert renderer.dpi == 180
     assert "dpi=180" in repr(renderer)
     assert renderer == renderer
@@ -103,7 +111,7 @@ def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
 
 
 def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
-    """Create an isolated mini workspace for offline CLI testing."""
+    """Tao thu muc du lieu mini co lap de kiem thu CLI offline."""
     cfg = load_config()
     cfg["nhom"] = "07"
     cfg["thanh_vien"] = ["24120001", "24120002", "24120003", "24120004"]
@@ -138,7 +146,7 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
         ind = (
             fin_ind
             if grp == "ca_hai" or subgrp == "chi_mendeley"
-            else "Ban le"
+            else "Bất động sản"
         )
         sec = (
             "Finance"
@@ -209,7 +217,7 @@ def test_chay_cli_tat_ca_voi_dinh_dang_ngay_khac(
 def test_chay_cli_lam_sach_dung_cau_hinh_duoc_chon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Apply the requested industry mapping consistently across CLI stages."""
+    """Ap dung nhat quan anh xa nganh duoc chon qua cac giai doan CLI."""
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
 
@@ -260,11 +268,13 @@ def test_chay_cli_tat_ca_va_loi(
     }
     assert set(summary) == expected_keys
     assert summary["so_dong_sach"] == 24
-    assert len(summary["hinh"]) == 3
-    assert len(summary["bang"]) == 12
+    assert len(summary["hinh"]) == 4
+    assert len(summary["bang"]) == 15
     assert "ket_qua/bang/so_sanh_danh_muc.csv" in summary["bang"]
+    assert "ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv" in summary["bang"]
     assert "chenh_nguon_dpt_hose" in summary["ket_qua"]
     assert "so_ma_uu_tien_ra" in summary["ket_qua"]
+    assert "ml_roc_auc_uu_tien_ra" in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
     chart_line = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()[-1]
@@ -279,10 +289,11 @@ def test_chay_cli_tat_ca_va_loi(
     )
     assert err_code != 0
 
+
 def test_phan_tich_tu_choi_csv_sach_bi_sua(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A modified clean table must not be used for analysis or charts."""
+    """Khong cho phep dung tep CSV sach da bi sua cho phan tich va bieu do."""
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     for stage in ("nap", "lam-sach"):

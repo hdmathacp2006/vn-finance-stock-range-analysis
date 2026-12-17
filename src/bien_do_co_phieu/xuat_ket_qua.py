@@ -1,4 +1,4 @@
-"""Log pipeline stages and export their artifacts."""
+"""Ghi nhat ky (logging) cac giai doan va xuat tep ket qua cua pipeline."""
 
 import logging
 import platform
@@ -13,7 +13,7 @@ from .lop_co_so import (
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import RangeAnalyzer
+from .phan_tich import ExplanatoryModeler, RangeAnalyzer
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -31,15 +31,15 @@ SOURCE_LABELS = (
 def build_stage_logger(
     log_path: Path, logger_name: str
 ) -> tuple[logging.Logger, logging.FileHandler]:
-    """Configure a UTF-8 file logger for pipeline stage audits.
+    """Cau hinh file logger UTF-8 de kiem toan cac giai doan pipeline.
 
     Tham so:
-        log_path: Destination log file path.
-        logger_name: Unique logger name string.
+        log_path: Path tep log dau ra.
+        logger_name: Chuoi ten logger duy nhat.
     Tra ve:
-        Tuple of configured Logger and FileHandler.
+        Tuple gom Logger va FileHandler da cau hinh.
     Ngoai le:
-        OSError: If log directory or file cannot be created.
+        OSError: Khi khong the tao thu muc hoac mo tep log.
     """
     log_path.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger(logger_name)
@@ -56,14 +56,14 @@ def build_stage_logger(
 
 
 def read_interim_table(config: dict) -> tuple[pd.DataFrame, dict]:
-    """Read interim gzip CSV table and ingestion metadata JSON.
+    """Doc bang CSV nen gzip tam thoi va metadata JSON cua buoc nap du lieu.
 
     Tham so:
-        config: Validated project configuration dictionary.
+        config: Dict cau hinh du an da duoc kiem tra hop le.
     Tra ve:
         Tuple `(raw_df_with_attrs, nap_metadata_dict)`.
     Ngoai le:
-        ProjectError: If the interim file is missing or unreadable.
+        ProjectError: Khi tep tam thoi bi thieu, sai hash hoac khong doc duoc.
     """
     in_csv = Path(config["dau_ra"]["tiep_nhan"])
     if not in_csv.exists():
@@ -85,14 +85,14 @@ def read_interim_table(config: dict) -> tuple[pd.DataFrame, dict]:
 def build_audit_tables(
     clean_df: pd.DataFrame,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Build unmatched-ticker and rejected-session audit tables.
+    """Tao hai bang kiem toan ma khong khop (b5) va phien bi loai (b6).
 
     Tham so:
-        clean_df: Cleaned DataFrame returned by `lam_sach`.
+        clean_df: DataFrame da lam sach tra ve tu buoc `lam_sach`.
     Tra ve:
-        Tuple `(b5_unmatched, b6_rejected)` of DataFrames.
+        Tuple `(b5_unmatched, b6_rejected)` gom hai DataFrame.
     Ngoai le:
-        None.
+        Khong co (None).
     """
     b5 = pd.DataFrame(
         clean_df.attrs.get("ma_khong_khop", []),
@@ -110,16 +110,16 @@ def write_clean_outputs(
     clean_df: pd.DataFrame,
     nap_meta: dict,
 ) -> None:
-    """Persist cleaned dataset, b5/b6 audits, and cleaning metadata.
+    """Luu bo du lieu sach, hai bang kiem toan b5/b6 va metadata lam sach.
 
     Tham so:
-        config: Validated project configuration dictionary.
-        clean_df: Cleaned DataFrame with validated cleaning counters.
-        nap_meta: Ingestion metadata including the input row count.
+        config: Dict cau hinh du an da kiem tra hop le.
+        clean_df: DataFrame da lam sach co cac bo dem thong ke hop le.
+        nap_meta: Metadata buoc nap gom tong so dong dau vao.
     Tra ve:
-        None.
+        Khong co (None).
     Ngoai le:
-        ProjectError: If writing CSV or JSON outputs fails.
+        ProjectError: Khi ghi tep CSV hoac JSON bi loi.
     """
     out_clean = Path(config["dau_ra"]["sach"])
     out_clean.parent.mkdir(parents=True, exist_ok=True)
@@ -157,17 +157,19 @@ def export_analysis_tables(
     clean_df: pd.DataFrame,
     bang_dir: Path,
     analyzer: RangeAnalyzer,
+    modeler: ExplanatoryModeler | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Export descriptive and sensitivity tables to CSV.
+    """Xuat cac bang thong ke mo ta, do nhay va ket qua ML ra tep CSV.
 
     Tham so:
-        clean_df: Cleaned session-level stock DataFrame.
-        bang_dir: Output directory for CSV tables.
-        analyzer: RangeAnalyzer instance.
+        clean_df: DataFrame phien giao dich da lam sach.
+        bang_dir: Path thu muc luu cac tep bang CSV.
+        analyzer: Doi tuong RangeAnalyzer.
+        modeler: Doi tuong ExplanatoryModeler cho cac bang ML (tuy chon).
     Tra ve:
-        Mapping of output CSV filenames to exported DataFrames.
+        Dict anh xa tu ten tep CSV sang DataFrame da xuat.
     Ngoai le:
-        ProjectError: If analysis or CSV export fails.
+        ProjectError: Khi phan tich hoac ghi tep CSV bi loi.
     """
     bang_dir.mkdir(parents=True, exist_ok=True)
     has_sub = "subgroup" in clean_df.columns
@@ -191,6 +193,20 @@ def export_analysis_tables(
         tables["b3_tong_hop_nhom_con.csv"] = analyzer.summarize(
             clean_df, ["market", "subgroup"]
         )
+    if (
+        modeler is not None
+        and {"industry", "sector"}.issubset(clean_df)
+        and modeler.can_model_review(clean_df)
+    ):
+        tables["b10_hoi_quy_kiem_soat_ra_soat.csv"] = (
+            modeler.controlled_review_regression(clean_df)
+        )
+        tables["b11_phan_loai_uu_tien_ra.csv"] = (
+            modeler.classify_review_priority(clean_df)
+        )
+        tables["b12_xep_hang_ra_soat_ml.csv"] = (
+            modeler.score_disagreements(clean_df)
+        )
     try:
         for fname, frame in tables.items():
             frame.to_csv(bang_dir / fname, index=False)
@@ -206,16 +222,16 @@ def build_summary_payload(
     elapsed_sec: float,
     ket_qua: dict[str, object] | None = None,
 ) -> dict[str, object]:
-    """Assemble the UTF-8 `tom_tat.json` payload matching section 5.4.
+    """Tong hop noi dung UTF-8 cho `tom_tat.json` dung chuan muc 5.4.
 
     Tham so:
-        config: Validated configuration dictionary.
-        elapsed_sec: Total runtime in seconds for this invocation.
-        ket_qua: Optional newly computed answer dictionary.
+        config: Dict cau hinh da kiem tra hop le.
+        elapsed_sec: Tong thoi gian chay tinh bang giay cho lan goi nay.
+        ket_qua: Dict ket qua tra loi moi tinh duoc (tuy chon).
     Tra ve:
-        Complete JSON-serializable summary payload dictionary.
+        Dict payload day du san sang serialize ra JSON.
     Ngoai le:
-        ProjectError: If reading existing metadata JSON files fails.
+        ProjectError: Khi doc cac tep metadata JSON truoc do bi loi.
     """
     existing = read_json_mapping(Path(config["dau_ra"]["tom_tat"]))
     nap_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_nap"]))

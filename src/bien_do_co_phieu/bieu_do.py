@@ -1,4 +1,4 @@
-"""Render descriptive catalog comparison charts to PNG."""
+"""Ve va xuat cac bieu do mo ta so sanh danh muc ra dinh dang PNG."""
 from pathlib import Path
 
 import numpy as np
@@ -7,13 +7,18 @@ from matplotlib.figure import Figure
 
 from .cau_hinh import load_config
 from .lop_co_so import ProjectError, order_markets
-from .phan_tich import FINANCE_GROUPS, RangeAnalyzer, ReportChecks
+from .phan_tich import (
+    FINANCE_GROUPS,
+    ExplanatoryModeler,
+    RangeAnalyzer,
+    ReportChecks,
+)
 from .trinh_bay_bieu_do import (
-    catalog_figures,
     COLORS,
-    annotate_focal_series,
     annotate_range_gaps,
+    catalog_figures,
     range_subtitle,
+    review_regression_figure,
     style_axes,
     style_legend,
 )
@@ -23,33 +28,34 @@ SCENARIO_COLORS = ["#0F766E", "#D97706", "#2563EB", "#64748B", "#7C3AED"]
 
 
 class ChartRenderer:
-    """Create PNG charts from RangeAnalyzer.
+    """Tao cac bieu do PNG tu doi tuong RangeAnalyzer.
 
     Tham so:
-        analyzer: Shared range analyzer.
-        dpi: PNG resolution, at least 150.
+        analyzer: Doi tuong RangeAnalyzer dung chung.
+        dpi: Do phan giai anh PNG (toi thieu 150).
     Tra ve:
-        ChartRenderer instance.
+        Thuc the ChartRenderer da khoi tao.
     Ngoai le:
-        ProjectError: Invalid analyzer or resolution.
+        ProjectError: Khi analyzer hoac gia tri dpi khong hop le.
     """
 
     CHART_FILES = (
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
+        "h4_hoi_quy_ra_soat.png",
     )
 
     def __init__(self, analyzer: RangeAnalyzer, dpi: int = 180) -> None:
-        """Initialize renderer via composition with RangeAnalyzer.
+        """Khoi tao bo ve bieu do qua thanh phan (composition) voi RangeAnalyzer.
 
         Tham so:
-            analyzer: RangeAnalyzer providing stats and configuration.
-            dpi: PNG export resolution in DPI (must be >= 150).
+            analyzer: RangeAnalyzer cung cap thong ke va cau hinh.
+            dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
         Tra ve:
-            None.
+            Khong co (None).
         Ngoai le:
-            ProjectError: If `analyzer` or `dpi` is invalid.
+            ProjectError: Khi `analyzer` hoac `dpi` khong hop le.
         """
         if not isinstance(analyzer, RangeAnalyzer):
             raise ProjectError("ChartRenderer: invalid RangeAnalyzer")
@@ -62,50 +68,50 @@ class ChartRenderer:
     def from_config_path(
         cls, config_path: str | Path = "cau_hinh.yaml", dpi: int = 180
     ) -> "ChartRenderer":
-        """Create a ChartRenderer directly from a YAML config file.
+        """Tao ChartRenderer truc tiep tu tep cau hinh YAML.
 
         Tham so:
-            config_path: Relative path to the YAML configuration file.
-            dpi: PNG export resolution in DPI (must be >= 150).
+            config_path: Duong dan tuong doi den tep cau hinh YAML.
+            dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
         Tra ve:
-            Initialized ChartRenderer instance.
+            Thuc the ChartRenderer da khoi tao.
         Ngoai le:
-            ProjectError: If configuration or `dpi` is invalid.
+            ProjectError: Khi cau hinh hoac `dpi` khong hop le.
         """
         return cls(RangeAnalyzer(load_config(config_path)), dpi=dpi)
 
     @property
     def dpi(self) -> int:
-        """Return the configured PNG export resolution in DPI.
+        """Tra ve do phan giai xuat PNG da cau hinh theo don vi DPI.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            Integer resolution in dots per inch.
+            So nguyen bieu thi do phan giai (dots per inch).
         Ngoai le:
-            None.
+            Khong co (None).
         """
         return self._dpi
 
     def __repr__(self) -> str:
-        """Return an unambiguous string representation."""
+        """Tra ve chuoi bieu dien ro rang cua doi tuong ChartRenderer."""
         return (
             f"{type(self).__name__}(dpi={self.dpi}, charts={len(self)})"
         )
 
     def __len__(self) -> int:
-        """Return the maximum number of charts produced by render."""
+        """Tra ve so luong bieu do toi da duoc tao boi ham render."""
         return len(self.CHART_FILES)
 
     def market_labels(self, markets: pd.Index | list[str]) -> list[str]:
-        """Map internal market codes to display labels.
+        """Anh xa ma san noi bo sang nhan hien thi tren bieu do.
 
         Tham so:
-            markets: Sequence or Index of internal market codes.
+            markets: Day hoac Index chua cac ma san giao dich noi bo.
         Tra ve:
-            Display labels in the same order as `markets`.
+            Danh sach nhan hien thi theo dung thu tu cua `markets`.
         Ngoai le:
-            None.
+            Khong co (None).
         """
         labels = self.analyzer.market_labels
         return [labels.get(str(code), str(code)) for code in markets]
@@ -113,17 +119,16 @@ class ChartRenderer:
     style_axes = staticmethod(style_axes)
     style_legend = staticmethod(style_legend)
     annotate_range_gaps = staticmethod(annotate_range_gaps)
-    annotate_focal_series = staticmethod(annotate_focal_series)
 
     def range_figure(self, levels: pd.DataFrame) -> Figure:
-        """Plot group medians by market with y-axis starting at zero.
+        """Ve trung vi cac nhom theo san voi truc tung bat dau tu 0.
 
         Tham so:
-            levels: Summary table from `RangeAnalyzer.group_levels`.
+            levels: Bang tong hop tu `RangeAnalyzer.group_levels`.
         Tra ve:
-            Matplotlib Figure comparing both groups across markets.
+            Matplotlib Figure so sanh hai nhom tren tung san giao dich.
         Ngoai le:
-            None.
+            Khong co (None).
         """
         raw_medians = levels.pivot(
             index="market", columns="group", values="median_pct"
@@ -170,14 +175,14 @@ class ChartRenderer:
         return fig
 
     def sensitivity_figure(self, gaps: pd.DataFrame) -> Figure:
-        """Plot signed group gaps across weighting and cutoff scenarios.
+        """Ve chenh lech co dau cua hai nhom qua cac kich ban trong so va nguong phien.
 
         Tham so:
-            gaps: Sensitivity table from `RangeAnalyzer.sensitivity`.
+            gaps: Bang do nhay tu `RangeAnalyzer.sensitivity`.
         Tra ve:
-            Matplotlib Figure showing sensitivity across scenarios.
+            Matplotlib Figure bieu dien do nhay qua tung kich ban.
         Ngoai le:
-            None.
+            Khong co (None).
         """
         fig = Figure(
             figsize=(8.6, 5.0), layout="constrained", facecolor="#FFF"
@@ -229,16 +234,16 @@ class ChartRenderer:
         return fig
 
     def save(self, fig: Figure, output: Path, filename: str) -> Path:
-        """Save a Matplotlib figure as a PNG file into `output`.
+        """Luu mot bieu do Matplotlib Figure thanh tep PNG trong thu muc `output`.
 
         Tham so:
-            fig: Matplotlib Figure instance to save.
-            output: Destination directory Path.
-            filename: Output PNG filename.
+            fig: Doi tuong Matplotlib Figure can luu.
+            output: Path thu muc dich de luu anh.
+            filename: Ten tep anh PNG dau ra.
         Tra ve:
-            Path to the written PNG file.
+            Path den tep PNG da ghi thanh cong.
         Ngoai le:
-            ProjectError: If the path is a symlink or cannot be written.
+            ProjectError: Khi duong dan la symlink hoac khong the ghi tep.
         """
         path = output / filename
         try:
@@ -250,32 +255,61 @@ class ChartRenderer:
             raise ProjectError(f"{path}: cannot save chart ({exc})") from exc
         return path
 
-    def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
-        """Validate data and save charts into `output`.
+    def review_regression_figure(self, reg: pd.DataFrame) -> Figure:
+        """Ve bieu do chenh lech nhom ra soat theo OLS va Ridge tren tung san.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
-            output: Destination directory Path.
+            reg: Bang ket qua hoi quy tu `controlled_review_regression`.
         Tra ve:
-            List of Paths to the generated PNG chart files.
+            Matplotlib Figure so sanh chenh lech OLS va Ridge.
         Ngoai le:
-            ProjectError: If validation fails or writing images fails.
+            KeyError: Khi thieu cac cot ket qua hoi quy bat buoc.
+        """
+        alpha_val = float(self.analyzer.settings.get("ridge_alpha", 1.0))
+        return review_regression_figure(reg, alpha_val)
+
+    def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
+        """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
+
+        Tham so:
+            df: DataFrame phien giao dich da lam sach.
+            output: Path thu muc dich luu anh.
+        Tra ve:
+            Danh sach Path den cac tep PNG da tao.
+        Ngoai le:
+            ProjectError: Khi kiem tra du lieu hoac ghi anh that bai.
         """
         if "subgroup" not in df:
             levels = self.analyzer.group_levels(df)
             gaps = self.analyzer.sensitivity(df)
             return [
                 self.save(self.range_figure(levels), output, "h1_muc.png"),
-                self.save(self.sensitivity_figure(gaps), output, "h2_do_nhay.png"),
+                self.save(
+                    self.sensitivity_figure(gaps), output, "h2_do_nhay.png"
+                ),
             ]
-        checks = ReportChecks(self.analyzer.config["doi_chieu"])
-        if {"industry", "sector"}.issubset(df):
+        doi_chieu = self.analyzer.config.get("doi_chieu")
+        if not isinstance(doi_chieu, dict):
+            raise ProjectError("ChartRenderer: missing 'doi_chieu' config")
+        checks = ReportChecks(doi_chieu)
+        has_labels = {"industry", "sector"}.issubset(df)
+        if has_labels:
             baseline, _, sensitivity = checks.tables(df)
         else:
             baseline = checks.compare_catalogs(df)
             sensitivity = None
-        figures = catalog_figures(baseline, sensitivity, self.analyzer.market_labels)
-        return [self.save(fig, output, name) for fig, name in zip(figures, self.CHART_FILES)]
+        figures = catalog_figures(
+            baseline, sensitivity, self.analyzer.market_labels
+        )
+        if has_labels:
+            modeler = ExplanatoryModeler(self.analyzer)
+            if modeler.has_review_groups(df):
+                reg = modeler.controlled_review_regression(df)
+                figures.append(self.review_regression_figure(reg))
+        return [
+            self.save(fig, output, name)
+            for fig, name in zip(figures, self.CHART_FILES)
+        ]
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:

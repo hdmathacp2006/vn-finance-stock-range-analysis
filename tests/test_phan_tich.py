@@ -18,6 +18,7 @@ from src.bien_do_co_phieu.lop_co_so import (
     write_json_mapping,
 )
 from src.bien_do_co_phieu.phan_tich import (
+    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
     tong_hop,
@@ -237,6 +238,8 @@ def test_leave_one_out_nhom_mot_ma() -> None:
     assert len(loo) == 2
     assert loo["chenh_moi_dpt"].isna().all()
     assert not loo["giu_nguyen_dau"].any()
+    with pytest.raises(ProjectError, match="market"):
+        analyzer.leave_one_out(df.drop(columns="market"), market="UPCOM")
 
 
 def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
@@ -257,8 +260,6 @@ def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
     )
     with pytest.raises(ProjectError, match="nguong_phien"):
         load_config(dup_path)
-
-
 
     assert order_markets(["UPCOM", "HOSE", "EXTRA"], ["HOSE", "HNX"]) == [
         "HOSE",
@@ -288,3 +289,88 @@ def test_tra_loi_cau_hoi_tam_tach_nhom_uu_tien() -> None:
     assert result["hf_pct_sau_ra_hose"] == 3.0
     assert result["mendeley_pct_hose"] == 4.0
     pd.testing.assert_frame_equal(rows, original)
+
+
+def labeled_sample() -> pd.DataFrame:
+    """Gan nhan nganh (industry) va linh vuc (sector) vao du lieu mau de test."""
+    df = load_sample()
+    is_hf_only = df["subgroup"] == "chi_hugging_face"
+    return df.assign(
+        industry=is_hf_only.map(
+            {True: "Bất động sản", False: "Trung gian tín dụng"}
+        ),
+        sector=(df["subgroup"] != "chi_mendeley").map(
+            {True: "Finance", False: "Retail"}
+        ),
+    )
+
+
+def test_explanatory_modeler_hoi_quy_va_phan_loai_ra_soat() -> None:
+    import warnings
+
+    df = labeled_sample()
+    analyzer = RangeAnalyzer.from_config_path()
+    modeler = ExplanatoryModeler(analyzer)
+    assert modeler.ridge_alpha > 0.0
+    assert "ridge_alpha=" in repr(modeler)
+
+    reg1 = modeler.controlled_review_regression(df)
+    reg2 = modeler.controlled_review_regression(df)
+    pd.testing.assert_frame_equal(reg1, reg2)
+    assert set(reg1["market"]) == {"HNX", "UPCOM"}
+    for col in (
+        "chenh_ols_khong_kiem_soat_dpt",
+        "chenh_ols_co_kiem_soat_dpt",
+        "chenh_ridge_co_kiem_soat_dpt",
+        "tuong_quan_gia_bien_do",
+    ):
+        assert reg1[col].notna().all()
+
+    cls1 = modeler.classify_review_priority(df)
+    cls2 = modeler.classify_review_priority(df)
+    pd.testing.assert_frame_equal(cls1, cls2)
+    assert list(cls1["muc_tieu"]) == ["uu_tien_ra", "la_bat_dong"]
+    assert cls1["roc_auc_tb"].between(0.0, 1.0).all()
+
+    ranked = modeler.score_disagreements(df)
+    assert len(ranked) == 6
+    assert ranked["xac_suat_ml"].between(0.0, 1.0).all()
+    assert ranked["uu_tien_ra"].iloc[:3].eq(1).all()
+
+    summary = modeler.summary_metrics(df, reg=reg1, cls_df=cls1)
+    assert {"ml_roc_auc_uu_tien_ra", "ml_r2_cv_ridge"} <= set(summary)
+    assert "ml_ridge_uu_tien_ra_hnx" in summary
+
+    minimal = df.drop(columns=["volume", "close", "open"])
+    reg_min = modeler.controlled_review_regression(minimal)
+    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
+    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
+
+    small4 = df[df["market"] == "HNX"].copy()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        reg4 = modeler.controlled_review_regression(small4)
+        feats_const = modeler.build_ticker_features(df.assign(range_pct=2.0))
+        corr_const = modeler.compute_price_correlation(feats_const)
+    assert reg4["r2_cv_ridge"].notna().all()
+    assert pd.isna(corr_const)
+    assert not caught
+
+    inf_df = df.assign(
+        volume=df["volume"].astype(float), close=df["close"].astype(float)
+    )
+    inf_df.loc[0, ["volume", "close"]] = float("inf")
+    assert modeler.controlled_review_regression(inf_df)["r2_cv_ridge"].notna().all()
+    assert modeler.classify_review_priority(inf_df)["roc_auc_tb"].between(0.0, 1.0).all()
+
+    too_few = df[df["ticker"].isin(["HDB", "VCB", "AAV"])]
+    with pytest.raises(ProjectError, match="at least 2 tickers"):
+        modeler.classify_review_priority(too_few)
+    with pytest.raises(ProjectError, match="no market"):
+        modeler.controlled_review_regression(df[df["market"] == "HOSE"])
+
+    for bad_alpha in (-1.0, float("nan"), float("inf"), True):
+        bad_cfg = load_config()
+        bad_cfg["phan_tich"]["ridge_alpha"] = bad_alpha
+        with pytest.raises(ProjectError, match="ridge_alpha"):
+            ExplanatoryModeler(RangeAnalyzer(bad_cfg))

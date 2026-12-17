@@ -340,14 +340,14 @@ class RangeAnalyzer:
         return pd.concat(scenarios, ignore_index=True)
 
     def quarterly_summary(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Compute quarterly two-level medians and signed gaps.
+        """Tinh trung vi hai cap va chenh lech co dau theo tung quy.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame with `date`.
+            df: DataFrame phien giao dich da lam sach co cot `date`.
         Tra ve:
-            DataFrame of quarterly group medians and signed gaps.
+            DataFrame gom trung vi hai nhom va chenh lech co dau theo quy.
         Ngoai le:
-            ProjectError: If `date` or required columns are invalid.
+            ProjectError: Khi cot `date` hoac cac cot bat buoc khong hop le.
         """
         sessions = pd.DataFrame(df, copy=False)
         self.validate_ranges(sessions, ["date", "market", "group", "ticker"])
@@ -401,15 +401,15 @@ class RangeAnalyzer:
     def leave_one_out(
         self, df: pd.DataFrame, market: str | None = None
     ) -> pd.DataFrame:
-        """Assess gap stability when omitting one ticker at a time.
+        """Danh gia do on dinh cua chenh lech khi bo lan luot tung ma co phieu.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
-            market: Optional target market; defaults to largest gap.
+            df: DataFrame phien giao dich da lam sach.
+            market: Ma san muc tieu tuy chon; mac dinh lay san chenh lech lon nhat.
         Tra ve:
-            DataFrame showing new gap and shift after dropping ticker.
+            DataFrame the hien chenh lech moi va muc thay doi khi bo tung ma.
         Ngoai le:
-            ProjectError: If target market lacks both comparison groups.
+            ProjectError: Khi san muc tieu thieu mot trong hai nhom so sanh.
         """
         sessions = pd.DataFrame(df, copy=False)
         if market is not None:
@@ -449,18 +449,18 @@ class RangeAnalyzer:
         base_gap: float,
         ticker_row: pd.Series,
     ) -> dict[str, object]:
-        """Compute one leave-one-out sensitivity row.
+        """Tinh mot dong ket qua phan tich do nhay leave-one-out cho mot ma.
 
         Tham so:
-            sub_df: Cleaned sessions filtered to `market`.
-            market: Exchange code string.
-            label: Exchange display label string.
-            base_gap: Baseline signed gap of `market`.
-            ticker_row: Single ticker summary row to omit.
+            sub_df: DataFrame cac phien da lam sach loc rieng cho `market`.
+            market: Chuoi ma san giao dich.
+            label: Chuoi nhan hien thi cua san giao dich.
+            base_gap: Chenh lech co dau goc cua `market`.
+            ticker_row: Dong thong ke tong hop cua mot ma can bo qua.
         Tra ve:
-            Dictionary describing gap change when omitting ticker.
+            Dict mo ta su thay doi chenh lech khi bo ma co phieu nay.
         Ngoai le:
-            None.
+            Khong co (None).
         """
         ticker = str(ticker_row["ticker"])
         remain = sub_df[sub_df["ticker"] != ticker]

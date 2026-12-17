@@ -1,4 +1,5 @@
 """Load and validate project config using relative paths."""
+import math
 from datetime import date
 from pathlib import Path
 
@@ -125,6 +126,25 @@ def validate_api_page_size(api_cfg: dict) -> None:
         raise ValueError("kich_thuoc_trang must be between 1 and 100")
 
 
+def validate_optional_analysis_params(analysis: dict) -> None:
+    """Kiem tra tham so L2 regularization tuy chon Ridge trong `phan_tich`.
+
+    Tham so:
+        analysis: Dict cau hinh `phan_tich` da duoc parse.
+    Tra ve:
+        Khong co (None).
+    Ngoai le:
+        ValueError: Khi `ridge_alpha` khong phai so huu han duong (> 0).
+    """
+    if "ridge_alpha" not in analysis:
+        return
+    val = analysis["ridge_alpha"]
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError("ridge_alpha must be a number")
+    if not math.isfinite(val) or float(val) <= 0.0:
+        raise ValueError("ridge_alpha must be a finite number > 0")
+
+
 def validate_analysis_and_api(config: dict) -> None:
     """Validate date window, analysis options, and API page size.
 
@@ -138,6 +158,7 @@ def validate_analysis_and_api(config: dict) -> None:
     analysis = config["phan_tich"]
     validate_date_and_markets(analysis)
     validate_sector_and_thresholds(analysis)
+    validate_optional_analysis_params(analysis)
     validate_api_page_size(config["api"])
 
 
@@ -222,7 +243,12 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
             digest = entry.get("sha256")
             if entry["bytes"] < 1 or not isinstance(digest, str) or len(digest) != 64:
                 raise ValueError(f"Invalid size or SHA-256 for {name}")
-        review = config.get("doi_chieu", {}).get("nhan_uu_tien")
+        doi_chieu = config.get("doi_chieu")
+        review = (
+            doi_chieu.get("nhan_uu_tien")
+            if isinstance(doi_chieu, dict)
+            else None
+        )
         if not isinstance(review, list) or not review or any(
             not isinstance(label, str) or not label.strip() for label in review
         ):

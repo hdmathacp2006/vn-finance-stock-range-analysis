@@ -278,6 +278,6 @@ def rules_hash(config: dict) -> str:
     rules["phan_tich"] = {
         key: value
         for key, value in config["phan_tich"].items()
-        if key not in {"nguong_phien", "nhan_thi_truong"}
+        if key not in {"nguong_phien", "nhan_thi_truong", "ridge_alpha"}
     }
     return hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()

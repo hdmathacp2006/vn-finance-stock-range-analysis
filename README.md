@@ -55,8 +55,8 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 12 bảng CSV
-|   |-- hinh/            # 3 biểu đồ PNG
+|   |-- bang/            # 15 bảng CSV (12 bảng mô tả/đối chiếu và 3 bảng học máy)
+|   |-- hinh/            # 4 biểu đồ PNG
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
@@ -77,7 +77,8 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Lệnh ch�
 | `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục. |
+| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy kiểm soát OLS/Ridge và phân loại ưu tiên rà soát bằng Logistic Regression. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục và biểu đồ hồi quy kiểm soát. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
@@ -106,10 +107,12 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 **Quyết định rà soát.** Bắt đầu từ 63/85 mã chỉ Hugging Face xếp vào tài chính nhưng mang một trong hai nhãn bất động sản theo Mendeley Data. Đối chiếu báo cáo thường niên và cơ cấu doanh thu trước khi chốt nhãn. `ma_can_ra_soat.csv` ghi cả hai nhãn của 88 mã bất đồng. Khi tạm để riêng 63 mã, kết quả theo Hugging Face trên HOSE giảm từ 3,99% xuống 3,83%, trên HNX tăng từ 4,96% lên 5,06% và trên UPCoM tăng từ 4,12% lên 4,49%. Bảng `do_nhay_danh_muc.csv` ghi cỡ mẫu trước/sau.
 
+**Phân tích học máy kiểm chứng nhóm ưu tiên rà soát (`b10`–`b12`, H4).** Sau khi kiểm soát số phiên (`log_so_phien`), khối lượng (`log_volume`) và mức giá (`log_close`; tương quan giá–biên độ r = −0,6261), mô hình Ridge (`R² CV Ridge = 0,4115`) cho thấy 43/83 mã bất động sản trên HOSE có biên độ cao hơn phần còn lại **+0,6354 điểm phần trăm** (so với OLS chưa kiểm soát `+0,2278` và OLS có kiểm soát `+0,7063`); trên HNX và UPCoM chênh lệch sau kiểm soát còn **+0,0908** và **−0,2228** điểm phần trăm. Mô hình `LogisticRegression` (5-fold Stratified CV) đạt `ROC-AUC = 0,6531` (`Balanced Accuracy = 0,6422`) khi nhận diện 63 mã ưu tiên rà (`uu_tien_ra`) và `ROC-AUC = 0,6399` khi phân biệt 88 mã bất đồng (`la_bat_dong`). Bảng `b12_xep_hang_ra_soat_ml.csv` xếp hạng 88 mã bất đồng theo xác suất ngoài mẫu (`xac_suat_ml`).
+
 **Giới hạn.** Hai danh mục được ghi nhận ở hai thời điểm khác nhau. Kết quả mô tả biên độ giá trong phiên của các mã ghép được, cùng nhãn sàn và đủ dữ liệu. Phép tạm để riêng dùng để kiểm độ nhạy, chưa xác nhận danh mục nào đúng hoặc dự báo sinh lời.
 
 ## Moi truong
 
-Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
+Nhóm đã kiểm tra trên Windows 11 với Python 3.12.5. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
 
 [manifest]: cau_hinh.yaml

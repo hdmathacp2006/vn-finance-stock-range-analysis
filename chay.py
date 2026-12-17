@@ -1,4 +1,4 @@
-"""CLI entrypoint and pipeline orchestrator for stock range analysis."""
+"""Diem vao CLI va bo dieu phoi pipeline phan tich bien do gia co phieu."""
 
 import argparse
 import sys
@@ -21,6 +21,7 @@ from src.bien_do_co_phieu.lop_co_so import (
 )
 from src.bien_do_co_phieu.nap import DataLoader
 from src.bien_do_co_phieu.phan_tich import (
+    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -36,44 +37,45 @@ STAGES = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
 
 class PipelineRunner:
-    """Coordinate ingestion, cleaning, analysis, charts, and logging.
+    """Dieu phoi cac giai doan nap, lam sach, phan tich, ve bieu do va ghi log.
 
     Tham so:
-        config_path: Relative YAML path.
+        config_path: Duong dan tuong doi den tep cau hinh YAML.
     Tra ve:
-        PipelineRunner instance.
+        Thuc the PipelineRunner da khoi tao.
     Ngoai le:
-        ProjectError: Invalid configuration.
-        OSError: Cannot open log.
+        ProjectError: Khi cau hinh khong hop le.
+        OSError: Khi khong the mo tep log.
     """
 
     def __init__(self, config_path: str | Path = "cau_hinh.yaml") -> None:
-        """Initialize pipeline components from a YAML config file.
+        """Khoi tao cac thanh phan cua pipeline tu tep cau hinh YAML.
 
         Tham so:
-            config_path: Relative path to the YAML configuration file.
+            config_path: Duong dan tuong doi den tep cau hinh YAML.
         Tra ve:
-            None.
+            Khong co (None).
         Ngoai le:
-            ProjectError: If the configuration file is invalid.
+            ProjectError: Khi tep cau hinh khong hop le.
         """
         self.config_path = Path(config_path)
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.analyzer = RangeAnalyzer(self.config)
+        self.modeler = ExplanatoryModeler(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
         self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
 
     def close(self) -> None:
-        """Close and detach the file log handler cleanly.
+        """Dong va go bo FileHandler khoi logger mot cach an toan.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            None.
+            Khong co (None).
         Ngoai le:
-            None.
+            Khong co (None).
         """
         self.logger.removeHandler(self._handler)
         self._handler.close()
@@ -86,18 +88,18 @@ class PipelineRunner:
         rows_out: int,
         reason: str,
     ) -> None:
-        """Write standardized stage audit metrics to the log file.
+        """Ghi cac chi so kiem toan chuan cua giai doan vao tep nhat ky.
 
         Tham so:
-            stage: Stage identifier string.
-            start_ts: Timestamp when the stage began.
-            rows_in: Number of rows entering the stage.
-            rows_out: Number of rows or artifacts produced.
-            reason: Short description of stage filtering or action.
+            stage: Chuoi dinh danh ten giai doan.
+            start_ts: Moc thoi gian khi bat dau giai doan.
+            rows_in: So dong dau vao cua giai doan.
+            rows_out: So dong hoac tep dau ra duoc tao.
+            reason: Mo ta ngan ngon tac vu hoac ly do loc du lieu.
         Tra ve:
-            None.
+            Khong co (None).
         Ngoai le:
-            None.
+            Khong co (None).
         """
         dropped = max(0, rows_in - rows_out)
         self.logger.info(
@@ -111,14 +113,14 @@ class PipelineRunner:
         )
 
     def write_interim(self, raw_df: pd.DataFrame) -> None:
-        """Write the combined raw table as gzip CSV.
+        """Ghi bang du lieu tho da ghep ra tep CSV nen gzip.
 
         Tham so:
-            raw_df: Combined raw DataFrame across all three sources.
+            raw_df: DataFrame du lieu tho ghep tu ca ba nguon.
         Tra ve:
-            None.
+            Khong co (None).
         Ngoai le:
-            ProjectError: If the interim file cannot be written.
+            ProjectError: Khi khong the ghi tep CSV tam thoi.
         """
         out_csv = Path(self.config["dau_ra"]["tiep_nhan"])
         out_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -130,14 +132,14 @@ class PipelineRunner:
             ) from exc
 
     def run_ingest(self) -> pd.DataFrame:
-        """Execute raw data ingestion and write interim files.
+        """Thuc thi buoc nap du lieu tho va ghi cac tep trung gian.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            Combined raw DataFrame across all three sources.
+            DataFrame du lieu tho da ghep tu ca ba nguon.
         Ngoai le:
-            ProjectError: If raw data or output writing fails.
+            ProjectError: Khi du lieu tho hoac viec ghi tep bi loi.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         hashes = self.loader.verify_snapshot()
@@ -161,14 +163,14 @@ class PipelineRunner:
         return raw_df
 
     def clean_table(self, raw_df: pd.DataFrame) -> pd.DataFrame:
-        """Run `lam_sach` and wrap unexpected errors in `ProjectError`.
+        """Chay `LamSachDuLieu` va boc cac loi phat sinh trong `ProjectError`.
 
         Tham so:
-            raw_df: Combined raw DataFrame read from the interim file.
+            raw_df: DataFrame du lieu tho doc tu tep trung gian.
         Tra ve:
-            Cleaned DataFrame.
+            DataFrame da duoc lam sach.
         Ngoai le:
-            ProjectError: If cleaning fails.
+            ProjectError: Khi qua trinh lam sach that bai.
         """
         analysis = self.config["phan_tich"]
         rules = CatalogRules(analysis)
@@ -189,14 +191,14 @@ class PipelineRunner:
         return clean_df
 
     def run_clean(self) -> pd.DataFrame:
-        """Execute cleaning stage and write clean data and audits.
+        """Thuc thi giai doan lam sach va ghi du lieu sach cung bang kiem toan.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            Cleaned DataFrame written to `dau_ra.sach`.
+            DataFrame da lam sach duoc ghi tai `dau_ra.sach`.
         Ngoai le:
-            ProjectError: If interim data is missing or fails.
+            ProjectError: Khi thieu du lieu trung gian hoac lam sach loi.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         raw_df, nap_meta = read_interim_table(self.config)
@@ -209,14 +211,14 @@ class PipelineRunner:
         return clean_df
 
     def load_clean_table(self) -> pd.DataFrame:
-        """Load the cleaned CSV table from `dau_ra.sach`.
+        """Doc bang CSV da lam sach tu `dau_ra.sach` va kiem tra SHA-256.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            Cleaned DataFrame loaded from CSV.
+            DataFrame da lam sach doc tu tep CSV.
         Ngoai le:
-            ProjectError: If the clean CSV is missing or unreadable.
+            ProjectError: Khi tep CSV sach bi thieu, sai hash hoac loi doc.
         """
         clean_path = Path(self.config["dau_ra"]["sach"])
         if not clean_path.exists():
@@ -236,38 +238,47 @@ class PipelineRunner:
             ) from exc
 
     def run_analyze(self) -> dict[str, object]:
-        """Execute descriptive catalog comparisons.
+        """Thuc thi so sanh danh muc, thong ke mo ta va mo hinh ML.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            Dictionary of key summary metrics for `tom_tat.json`.
+            Dict cac chi so tong hop chinh de ghi vao `tom_tat.json`.
         Ngoai le:
-            ProjectError: If clean data is missing or analysis fails.
+            ProjectError: Khi thieu du lieu sach hoac phan tich that bai.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
-        export_analysis_tables(
+        tables = export_analysis_tables(
             clean_df,
             Path(self.config["dau_ra"]["bang"]),
             self.analyzer,
+            self.modeler,
         )
         checks = ReportChecks(self.config["doi_chieu"])
         ket_qua = checks.write(clean_df)
-        note = "So sanh danh muc, ma bat dong va kiem tra do nhay"
+        reg_key = "b10_hoi_quy_kiem_soat_ra_soat.csv"
+        cls_key = "b11_phan_loai_uu_tien_ra.csv"
+        if reg_key in tables and cls_key in tables:
+            ket_qua.update(
+                self.modeler.summary_metrics(
+                    clean_df, reg=tables[reg_key], cls_df=tables[cls_key]
+                )
+            )
+        note = "So sanh danh muc, ma bat dong, do nhay va hoc may"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
 
     def run_charts(self) -> list[Path]:
-        """Render PNG charts into `dau_ra.hinh`.
+        """Ve va luu cac bieu do PNG vao thu muc `dau_ra.hinh`.
 
         Tham so:
-            None.
+            Khong co (None).
         Tra ve:
-            List of Paths to the generated PNG chart files.
+            Danh sach Path den cac tep anh PNG da tao.
         Ngoai le:
-            ProjectError: If clean data is missing or rendering fails.
+            ProjectError: Khi thieu du lieu sach hoac ve bieu do that bai.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
@@ -288,15 +299,15 @@ class PipelineRunner:
         elapsed_sec: float,
         ket_qua: dict[str, object] | None = None,
     ) -> Path:
-        """Write or update `ket_qua/tom_tat.json` matching section 5.4.
+        """Ghi hoac cap nhat tep `ket_qua/tom_tat.json` dung chuan muc 5.4.
 
         Tham so:
-            elapsed_sec: Total runtime in seconds for this invocation.
-            ket_qua: Optional newly computed `answer` dictionary.
+            elapsed_sec: Tong thoi gian chay tinh bang giay cho lan goi nay.
+            ket_qua: Dict ket qua phan tich moi tinh (tuy chon).
         Tra ve:
-            Path to the written `tom_tat.json` file.
+            Path den tep `tom_tat.json` da ghi.
         Ngoai le:
-            ProjectError: If reading existing metadata or writing fails.
+            ProjectError: Khi doc metadata cu hoac ghi tep JSON that bai.
         """
         summary_path = Path(self.config["dau_ra"]["tom_tat"])
         payload = build_summary_payload(self.config, elapsed_sec, ket_qua=ket_qua)
@@ -304,15 +315,15 @@ class PipelineRunner:
         return summary_path
 
     def run(self, stage: str) -> None:
-        """Execute one stage or full pipeline and write summary JSON.
+        """Chay mot giai doan cu the hoac toan bo pipeline va ghi `tom_tat.json`.
 
         Tham so:
-            stage: One of `nap`, `lam-sach`, `phan-tich`, `bieu-do`,
-                or `tat-ca`.
+            stage: Mot trong cac gia tri `nap`, `lam-sach`, `phan-tich`,
+                `bieu-do`, hoac `tat-ca`.
         Tra ve:
-            None.
+            Khong co (None).
         Ngoai le:
-            ProjectError: If stage name is unknown or any step fails.
+            ProjectError: Khi ten giai doan khong hop le hoac buoc chay loi.
         """
         if stage not in STAGES:
             raise ProjectError(f"Unknown stage: {stage!r}")
@@ -337,14 +348,14 @@ class PipelineRunner:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Create the command-line argument parser for `chay.py`.
+    """Tao bo phan tich tham so dong lenh (CLI) cho `chay.py`.
 
     Tham so:
-        None.
+        Khong co (None).
     Tra ve:
-        Configured `argparse.ArgumentParser` instance.
+        Doi tuong `argparse.ArgumentParser` da cau hinh.
     Ngoai le:
-        None.
+        Khong co (None).
     """
     parser = argparse.ArgumentParser(
         description=("Chay quy trinh phan tich bien do gia co phieu tai chinh.")
@@ -364,14 +375,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse CLI arguments, run requested stage, and handle errors.
+    """Doc tham so CLI, chay giai doan duoc yeu cau va xu ly ngoai le.
 
     Tham so:
-        argv: Optional argument list; defaults to `sys.argv[1:]`.
+        argv: Danh sach tham so tuy chon; mac dinh lay tu `sys.argv[1:]`.
     Tra ve:
-        Process exit code (`0` on success, `1` on failure).
+        Ma thoat tien trinh (`0` neu thanh cong, `1` neu that bai).
     Ngoai le:
-        None.
+        Khong co (None).
     """
     parser = build_parser()
     args = parser.parse_args(argv)
