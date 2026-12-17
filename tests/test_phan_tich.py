@@ -18,7 +18,6 @@ from src.bien_do_co_phieu.lop_co_so import (
     write_json_mapping,
 )
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
     tong_hop,
@@ -90,27 +89,24 @@ def test_tong_hop_invalid_grouping(
         tong_hop(sessions, columns)
 
 
-def test_tra_loi_cau_hoi_signed_and_absolute(sessions: pd.DataFrame) -> None:
-    result = tra_loi_cau_hoi(sessions)
-    assert result == {
-        "chenh_dpt_hose": -3.0,
-        "san_chenh_lon_nhat": "HOSE",
-        "do_lon_chenh_dpt": 3.0,
-    }
+def test_tra_loi_cau_hoi_signed_and_absolute() -> None:
+    frame = pd.DataFrame({
+        "ticker": ["A", "A", "B", "C"], "market": ["HOSE"] * 4,
+        "subgroup": ["ca_hai", "ca_hai", "chi_mendeley", "chi_hugging_face"],
+        "range_pct": [1.0, 3.0, 4.0, 8.0],
+    })
+    result = tra_loi_cau_hoi(frame)
+    assert result["chenh_nguon_dpt_hose"] == -2.0
+    assert result["so_ma_chung_hose"] == 1
     json.dumps(result, allow_nan=False)
 
 
-def test_tra_loi_cau_hoi_without_comparable_market(
-    sessions: pd.DataFrame,
-) -> None:
-    with pytest.raises(ProjectError, match="both groups"):
-        tra_loi_cau_hoi(sessions.query("group == 'ca_hai'"))
-
-
-def test_tra_loi_cau_hoi_tied_markets(sessions: pd.DataFrame) -> None:
-    upcom = sessions.query("market == 'HOSE'").assign(market="UPCOM")
-    result = tra_loi_cau_hoi(pd.concat([upcom, sessions], ignore_index=True))
-    assert result["san_chenh_lon_nhat"] == "HOSE, UPCoM"
+def test_tra_loi_cau_hoi_without_comparable_market(sessions: pd.DataFrame) -> None:
+    frame = sessions.assign(subgroup="chi_mendeley")
+    result = tra_loi_cau_hoi(frame)
+    assert result["chenh_nguon_dpt_hose"] == "khong_du_du_lieu"
+    with pytest.raises(ProjectError, match="subgroup"):
+        tra_loi_cau_hoi(frame.drop(columns="subgroup"))
 
 
 def test_sensitivity_cutoff_and_pooled_sessions(
@@ -186,7 +182,8 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
     })
     row = ReportChecks.compare_catalogs(data).iloc[0]
     assert row.so_ma_hf == 0 and pd.isna(row.chenh_nguon_dpt)
-    assert ReportChecks.compare_catalogs(data.iloc[:0]).empty
+    with pytest.raises(ProjectError, match='empty table'):
+        ReportChecks.compare_catalogs(data.iloc[:0])
     with pytest.raises(ProjectError):
         ReportChecks.compare_catalogs(pd.concat([data, data.assign(subgroup="ca_hai")]))
     with pytest.raises(ProjectError):
@@ -240,8 +237,6 @@ def test_leave_one_out_nhom_mot_ma() -> None:
     assert len(loo) == 2
     assert loo["chenh_moi_dpt"].isna().all()
     assert not loo["giu_nguyen_dau"].any()
-    with pytest.raises(ProjectError, match="market"):
-        analyzer.leave_one_out(df.drop(columns="market"), market="UPCOM")
 
 
 def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
@@ -263,14 +258,7 @@ def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
     with pytest.raises(ProjectError, match="nguong_phien"):
         load_config(dup_path)
 
-    cfg_alpha = load_config()
-    cfg_alpha["phan_tich"]["ridge_alpha"] = 0
-    alpha_path = tmp_path / "bad_alpha.yaml"
-    alpha_path.write_text(
-        yaml.safe_dump(cfg_alpha, allow_unicode=True), encoding="utf-8"
-    )
-    with pytest.raises(ProjectError, match="ridge_alpha"):
-        load_config(alpha_path)
+
 
     assert order_markets(["UPCOM", "HOSE", "EXTRA"], ["HOSE", "HNX"]) == [
         "HOSE",
@@ -283,61 +271,20 @@ def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
     assert read_json_mapping(json_path) == {"ok": 1}
 
 
-def test_explanatory_modeler_hoi_quy_va_phan_loai() -> None:
-    df = load_sample()
-    analyzer = RangeAnalyzer.from_config_path()
-    modeler = ExplanatoryModeler(analyzer)
-    assert modeler.ridge_alpha > 0.0
-    assert "ridge_alpha=" in repr(modeler)
-
-    reg1 = modeler.controlled_gap_regression(df)
-    reg2 = modeler.controlled_gap_regression(df)
-    pd.testing.assert_frame_equal(reg1, reg2)
-    assert set(reg1["market"]) == {"HOSE", "HNX", "UPCOM"}
-    for col in (
-        "chenh_ols_khong_kiem_soat_dpt",
-        "chenh_ols_co_kiem_soat_dpt",
-        "chenh_ridge_co_kiem_soat_dpt",
-        "tuong_quan_gia_bien_do",
-    ):
-        assert reg1[col].notna().all()
-
-    cls1 = modeler.classify_group_behavior(df)
-    cls2 = modeler.classify_group_behavior(df)
-    pd.testing.assert_frame_equal(cls1, cls2)
-    assert list(cls1["mo_hinh"]) == ["LogisticRegression"]
-    assert 0.0 <= float(cls1.iloc[0]["roc_auc_tb"]) <= 1.0
-
-    summary = modeler.summary_metrics(df, "UPCOM")
-    assert set(summary) == {
-        "ols_khong_kiem_soat_san_lon_nhat_dpt",
-        "ols_co_kiem_soat_san_lon_nhat_dpt",
-        "ridge_co_kiem_soat_san_lon_nhat_dpt",
-        "ml_logistic_roc_auc",
-    }
-
-    minimal = df.drop(columns=["volume", "close", "open"])
-    reg_min = modeler.controlled_gap_regression(minimal)
-    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
-    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
-
-    too_few = df[df["ticker"].isin(["ABB", "BVB", "AAS"])]
-    with pytest.raises(ProjectError, match="at least 2 tickers"):
-        modeler.classify_group_behavior(too_few)
-
-    import warnings
-
-    small4 = df[df["market"] == "UPCOM"].copy()
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        reg4 = modeler.controlled_gap_regression(small4)
-        feats_const = modeler.build_ticker_features(df.assign(range_pct=2.0))
-        corr_const = modeler.compute_price_correlation(feats_const)
-    assert reg4["r2_cv_ridge"].notna().all()
-    assert pd.isna(corr_const)
-    assert not caught
-
-    bad_cfg = load_config()
-    bad_cfg["phan_tich"]["ridge_alpha"] = -1.0
-    with pytest.raises(ProjectError, match="ridge_alpha"):
-        ExplanatoryModeler(RangeAnalyzer(bad_cfg))
+def test_tra_loi_cau_hoi_tam_tach_nhom_uu_tien() -> None:
+    rows = pd.DataFrame({
+        "ticker": ["A", "B", "C"],
+        "market": ["HOSE"] * 3,
+        "subgroup": ["ca_hai", "chi_hugging_face", "chi_mendeley"],
+        "range_pct": [3.0, 9.0, 5.0],
+        "industry": ["Tài chính", "Bất động sản", "Tài chính"],
+        "sector": ["Finance", "Finance", "Other"],
+    })
+    original = rows.copy()
+    result = tra_loi_cau_hoi(rows)
+    assert result["so_ma_uu_tien_ra"] == 1
+    assert result["so_ma_bat_dong"] == 2
+    assert result["hf_pct_hose"] == 6.0
+    assert result["hf_pct_sau_ra_hose"] == 3.0
+    assert result["mendeley_pct_hose"] == 4.0
+    pd.testing.assert_frame_equal(rows, original)

@@ -13,7 +13,7 @@ from .lop_co_so import (
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import ExplanatoryModeler, RangeAnalyzer
+from .phan_tich import RangeAnalyzer
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -141,7 +141,6 @@ def write_clean_outputs(
         "sha256_quy_tac": nap_meta["sha256_quy_tac"],
         "sha256_tiep_nhan": nap_meta["sha256_tiep_nhan"],
         "sha256_sach": file_hash(out_clean),
-        "industries": clean_df.attrs["industries"],
         "sha256_b5": file_hash(bang_dir / "b5_khoa_khong_khop.csv"),
         "sha256_b6": file_hash(bang_dir / "b6_phien_bi_loai.csv"),
         "so_dong_tho": int(nap_meta.get("so_dong_tho", ingested_rows)),
@@ -158,15 +157,13 @@ def export_analysis_tables(
     clean_df: pd.DataFrame,
     bang_dir: Path,
     analyzer: RangeAnalyzer,
-    modeler: ExplanatoryModeler,
 ) -> dict[str, pd.DataFrame]:
-    """Export descriptive, sensitivity, and ML tables to CSV.
+    """Export descriptive and sensitivity tables to CSV.
 
     Tham so:
         clean_df: Cleaned session-level stock DataFrame.
         bang_dir: Output directory for CSV tables.
         analyzer: RangeAnalyzer instance.
-        modeler: ExplanatoryModeler instance.
     Tra ve:
         Mapping of output CSV filenames to exported DataFrames.
     Ngoai le:
@@ -189,10 +186,6 @@ def export_analysis_tables(
         "b7_trung_vi_theo_ma.csv": analyzer.per_ticker(clean_df, ticker_cols),
         "b8_theo_quy.csv": analyzer.quarterly_summary(clean_df),
         "b9_bo_tung_ma.csv": analyzer.leave_one_out(clean_df),
-        "b10_hoi_quy_kiem_soat.csv": modeler.controlled_gap_regression(
-            clean_df
-        ),
-        "b11_phan_loai_hanh_vi.csv": modeler.classify_group_behavior(clean_df),
     }
     if has_sub:
         tables["b3_tong_hop_nhom_con.csv"] = analyzer.summarize(

@@ -222,6 +222,8 @@ def merge_data(
         validate="many_to_one",  # Nhiều phiên ứng với một mã
     )
 
+    if len(table) != len(prices):
+        raise ProjectError("So dong thay doi sau khi ghep Mendeley.")
     # Ghép API
     table = table.merge(api, on="ticker", how="left", validate="many_to_one")
 

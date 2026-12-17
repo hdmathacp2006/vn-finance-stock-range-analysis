@@ -108,25 +108,6 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
         raise ValueError("sector_tai_chinh must be a non-empty string")
 
 
-def validate_optional_analysis_params(analysis: dict) -> None:
-    """Validate optional Ridge regularization parameter in `phan_tich`.
-
-    Tham so:
-        analysis: Parsed `phan_tich` configuration dictionary.
-    Tra ve:
-        None.
-    Ngoai le:
-        ValueError: If `ridge_alpha` is not a positive number.
-    """
-    if "ridge_alpha" not in analysis:
-        return
-    val = analysis["ridge_alpha"]
-    if isinstance(val, bool) or not isinstance(val, (int, float)):
-        raise ValueError("ridge_alpha must be a number")
-    if float(val) <= 0.0:
-        raise ValueError("ridge_alpha must be > 0")
-
-
 def validate_api_page_size(api_cfg: dict) -> None:
     """Validate REST API pagination page size between 1 and 100.
 
@@ -157,7 +138,6 @@ def validate_analysis_and_api(config: dict) -> None:
     analysis = config["phan_tich"]
     validate_date_and_markets(analysis)
     validate_sector_and_thresholds(analysis)
-    validate_optional_analysis_params(analysis)
     validate_api_page_size(config["api"])
 
 
@@ -228,15 +208,25 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
         with Path(config_path).open(encoding="utf-8") as handle:
             config = yaml.safe_load(handle)
         validate_sections(config)
-        settings = config.get("nguon_du_lieu", {})
-        if not isinstance(settings, dict) or settings.get("che_do", "local") not in (
-            "auto", "local", "drive"
+        files = config.get("tep_nguon")
+        if not isinstance(files, dict) or not files:
+            raise ValueError("tep_nguon must contain the local snapshot")
+        for name, entry in files.items():
+            path = Path(name)
+            if path.anchor or ".." in path.parts or path.as_posix() != name:
+                raise ValueError(f"Invalid manifest path: {name}")
+            if path.parts[:2] not in (("data", "raw"), ("data", "external")):
+                raise ValueError(f"Source path must be in raw or external: {name}")
+            if not isinstance(entry, dict) or type(entry.get("bytes")) is not int:
+                raise ValueError(f"Invalid byte count for {name}")
+            digest = entry.get("sha256")
+            if entry["bytes"] < 1 or not isinstance(digest, str) or len(digest) != 64:
+                raise ValueError(f"Invalid size or SHA-256 for {name}")
+        review = config.get("doi_chieu", {}).get("nhan_uu_tien")
+        if not isinstance(review, list) or not review or any(
+            not isinstance(label, str) or not label.strip() for label in review
         ):
-            raise ValueError("nguon_du_lieu.che_do must be auto, local or drive")
-        if settings.get("che_do") in ("auto", "drive") and not isinstance(
-            config.get("drive"), dict
-        ):
-            raise ValueError("Missing drive settings")
+            raise ValueError("doi_chieu.nhan_uu_tien must contain non-empty labels")
         validate_paths(config)
         return config
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:

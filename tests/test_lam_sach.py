@@ -83,7 +83,7 @@ def test_lam_sach_binh_thuong() -> None:
     df = build_sample_data()
     cleaned = lam_sach(df)
 
-    assert cleaned.shape == (1, 11)
+    assert cleaned.shape == (1, 13)
     assert cleaned.iloc[0]["ticker"] == "VCB"
     assert cleaned.iloc[0]["market"] == "HOSE"
     assert cleaned.iloc[0]["group"] == "ca_hai"
