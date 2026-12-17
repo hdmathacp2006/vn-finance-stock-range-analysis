@@ -1,4 +1,5 @@
 """Dieu phoi lam sach, ghep nguon va tinh bien do phien."""
+import hashlib
 from collections.abc import Callable
 
 import pandas as pd
@@ -26,7 +27,18 @@ from .lop_co_so import CleaningLog, ProjectError, validate_columns
 
 
 class LamSachDuLieu:
-    """Dieu phoi tach nguon, lam sach, ghep va tinh bien do."""
+    """Dieu phoi tach nguon, lam sach, ghep va tinh bien do.
+
+    Tham so:
+        log: CleaningLog ghi nhan cac moc va so dem.
+        rules: CatalogRules loc phien va phan nganh.
+
+    Tra ve:
+        Doi tuong LamSachDuLieu.
+
+    Ngoai le:
+        ProjectError: Du lieu thieu cot hoac khong con phien hop le.
+    """
 
     def __init__(self, log: CleaningLog, rules: CatalogRules) -> None:
         """Khoi tao bo lam sach bang composition voi log va rules.
@@ -34,8 +46,10 @@ class LamSachDuLieu:
         Tham so:
             log: Doi tuong CleaningLog.
             rules: Doi tuong CatalogRules.
+
         Tra ve:
             None.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -52,10 +66,12 @@ class LamSachDuLieu:
             table: DataFrame can xu ly.
             column: Cot can xu ly.
             uppercase: Co chuyen sang chu hoa.
+
         Tra ve:
             None.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
 
         before = table[column].copy()
@@ -74,11 +90,13 @@ class LamSachDuLieu:
 
         Tham so:
             prices: DataFrame gia.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+            ProjectError: So dem loi ep kieu khong hop le.
         """
 
         columns = ["date", "open", "high", "low", "close", "volume"]
@@ -101,11 +119,13 @@ class LamSachDuLieu:
             table: DataFrame can xu ly.
             columns: Danh sach cot can kiem tra.
             step_name: Ten moc xu ly.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+            ProjectError: Cot bat buoc khong co gia tri nao.
         """
 
         table = handle_missing_data(table, columns)
@@ -123,10 +143,12 @@ class LamSachDuLieu:
             table: DataFrame can xu ly.
             columns: Danh sach cot can kiem tra.
             step_name: Ten moc xu ly.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
 
         before = len(table)
@@ -157,11 +179,13 @@ class LamSachDuLieu:
             filter_func: Ham loc DataFrame.
             removal_reason: Nhan ly do loai.
             step_name: Ten moc xu ly.
+
         Tra ve:
             tuple[pd.DataFrame, pd.DataFrame].
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+            TypeError: Kieu du lieu khong phu hop phep bien doi.
         """
 
         original_table = table.copy()
@@ -174,17 +198,34 @@ class LamSachDuLieu:
         self.log.record_step(step_name, len(filtered_table))
         return filtered_table, removed_rows
 
-    def get_statistics(self, after: pd.DataFrame) -> dict[str, int]:
+    @staticmethod
+    def _fingerprint(frame: pd.DataFrame) -> str:
+        """Nhan dien cau truc, thu tu va noi dung bang, khong phu thuoc attrs."""
+        schema = tuple(zip(frame.columns, frame.dtypes.astype(str)))
+        digest = hashlib.sha256(repr(schema).encode())
+        digest.update(pd.util.hash_pandas_object(frame, index=True).values.tobytes())
+        return digest.hexdigest()
+
+    def get_statistics(self, before: pd.DataFrame, after: pd.DataFrame) -> dict[str, int]:
         """Doc va kiem tra cac khoa thong ke lam sach.
 
         Tham so:
-            after: Du lieu sau xu ly.
+            before: Bang nguon cua lan lam sach.
+            after: Bang sach con nguyen attrs.
+
         Tra ve:
-            dict[str, int].
+            Bon bo dem khuyet tat cua dung cap bang.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Sai cap bang, thieu attrs hoac bo dem khong hop le.
         """
 
+        validate_columns(before, ["nguon", "ticker"], "Bang truoc lam sach")
+        validate_columns(after, ["ticker", "date", "range_pct"], "Bang sau lam sach")
+        if after.attrs.get("source_digest") != self._fingerprint(before):
+            raise ProjectError("Bang truoc khong khop voi nguon da lam sach.")
+        if after.attrs.get("clean_digest") != self._fingerprint(after):
+            raise ProjectError("Bang sach da thay doi hoac mat metadata.")
         if "cleaning_stats" not in after.attrs:
             raise ProjectError("Khong tim thay thong ke lam sach.")
 
@@ -204,10 +245,12 @@ class LamSachDuLieu:
 
         Tham so:
             df: DataFrame dau vao.
+
         Tra ve:
             Tuple ba DataFrame.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu nguon hoac cot khoa bat buoc.
         """
         log = self.log
         # Buoc 1: Tach nguon
@@ -290,14 +333,16 @@ class LamSachDuLieu:
 
         Tham so:
             df: DataFrame dau vao.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            pd.errors.MergeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            AttributeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Nguon sai, khoa loi hoac khong con phien hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+            pd.errors.MergeError: Khoa ticker ben danh muc khong duy nhat.
+            AttributeError: Doi tuong khong ho tro thao tac tren cot.
+            TypeError: Kieu du lieu khong phu hop phep bien doi.
         """
         validate_columns(df, ["nguon", "ticker"], "Du lieu dau vao")
 
@@ -369,6 +414,8 @@ class LamSachDuLieu:
         table = table[output_columns].copy()
 
         # Luu nhat ky lam sach
+        table.attrs["source_digest"] = self._fingerprint(df)
+        table.attrs["clean_digest"] = self._fingerprint(table)
         table.attrs["cleaning_steps"] = log.steps
         table.attrs["cleaning_stats"] = log.stats
         table.attrs["ma_khong_khop"] = unmatched_tickers.to_dict(
@@ -383,12 +430,14 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
 
     Tham so:
         df: DataFrame dau vao.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        pd.errors.MergeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Thieu nguon, cot bat buoc hoac khong con phien hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        pd.errors.MergeError: Khoa ticker ben danh muc khong duy nhat.
     """
 
     config = load_config()["phan_tich"]
@@ -403,13 +452,15 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
     """Lay so dem kiem toan cua qua trinh lam sach.
 
     Tham so:
-        truoc: DataFrame truoc lam sach.
-        sau: DataFrame sau lam sach.
+        truoc: DataFrame goc khong thay doi noi dung hay thu tu.
+        sau: Ket qua lam_sach(truoc) con giu attrs, chua luu va doc lai CSV.
+
     Tra ve:
         dict[str, int].
+
     Ngoai le:
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Hai bang khong khop, mat attrs hoac bo dem sai.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
 
     config = load_config()["phan_tich"]
@@ -418,4 +469,4 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
     cleaner = LamSachDuLieu(log, rules)
 
-    return cleaner.get_statistics(sau)
+    return cleaner.get_statistics(truoc, sau)

@@ -16,11 +16,11 @@
 | --- | --- | --- | --- | --- |
 | `ticker` | Chuỗi (`string`) | Không có | Mã cổ phiếu đã chuẩn hóa | Không rỗng, viết hoa, xuất hiện trong cả hai danh mục. |
 | `date` | Ngày (`datetime`) | Ngày | Ngày giao dịch | Định dạng `YYYY-MM-DD`, từ `2021-07-01` đến `2022-12-31`. |
-| `open` | Số | VND (*) | Giá mở cửa trong phiên | `open > 0` và `low <= open <= high`. |
-| `high` | Số | VND (*) | Giá cao nhất trong phiên | `high > 0` và `high >= max(open, low, close)`. |
-| `low` | Số | VND (*) | Giá thấp nhất trong phiên | `low > 0` và `low <= min(open, high, close)`. |
-| `close` | Số | VND (*) | Giá đóng cửa trong phiên | `close > 0` và `low <= close <= high`. |
-| `volume` | Số | Cổ phiếu (*) | Khối lượng giao dịch trong phiên | `volume > 0`. |
+| `open` | Số | Thang giá gốc (*) | Giá mở cửa trong phiên | `open > 0` và `low <= open <= high`. |
+| `high` | Số | Thang giá gốc (*) | Giá cao nhất trong phiên | `high > 0` và `high >= max(open, low, close)`. |
+| `low` | Số | Thang giá gốc (*) | Giá thấp nhất trong phiên | `low > 0` và `low <= min(open, high, close)`. |
+| `close` | Số | Thang giá gốc (*) | Giá đóng cửa trong phiên | `close > 0` và `low <= close <= high`. |
+| `volume` | Số | Đơn vị khối lượng gốc (*) | Khối lượng giao dịch trong phiên | `volume > 0`. |
 | `market` | Chuỗi (`string`) | Không có | Sàn giao dịch thống nhất giữa hai danh mục | `HOSE`, `HNX`, `UPCOM`. |
 | `group` | Chuỗi (`string`) | Không có | Nhóm phân loại tài chính | `ca_hai`, `chi_mot`. |
 | `subgroup` | Chuỗi (`string`) | Không có | Nhóm phân loại tài chính chi tiết | `ca_hai`, `chi_mendeley`, `chi_hugging_face`. |
@@ -30,7 +30,7 @@
 
 **Lưu ý:** Kiểu dữ liệu trong bảng là kiểu logic sau làm sạch; tệp CSV không lưu kiểu dữ liệu Pandas. Các cột giá và khối lượng được chuyển sang kiểu số, không ép một kiểu số cụ thể. Nhãn `UPCOM` được dùng trong dữ liệu sạch; khi trình bày có thể hiển thị `UPCoM`.
 
-(*) Đơn vị VND và cổ phiếu được ghi theo đặc tả của nhóm. Mã làm sạch giữ nguyên thang đo của nguồn Kaggle, không thực hiện quy đổi. Cần đối chiếu đơn vị thực tế của bộ dữ liệu Kaggle v2 trước khi sử dụng các giá trị tuyệt đối.
+(*) CSV không nêu hệ số quy đổi tiền hoặc lô giao dịch. Giữ nguyên đơn vị gốc của Kaggle cho OHLC và volume. Chỉ dùng volume để lọc phiên dương. Khi nhân cả ba giá với cùng một hệ số dương, tỷ số (high − low)/open không đổi. Không dùng các giá trị này để suy ra giá trị giao dịch bằng VND.
 
 ## 3. Ý nghĩa các nhãn phân loại
 
@@ -53,7 +53,7 @@ Ví dụ minh họa: mã AAV ngày 01/07/2021 có `open = 13297`, `high = 13381`
 
 ## 5. Lược đồ dữ liệu đầu vào
 
-Nguồn, bản chốt, kích thước và SHA-256 từng tệp có trong [manifest dữ liệu](../data/raw/CACH_LAY_DU_LIEU.md). Dưới đây là tên cột đúng như trong snapshot.
+Nguồn, bản chốt, kích thước và SHA-256 từng tệp có trong [manifest dữ liệu](../cau_hinh.yaml). Dưới đây là tên cột đúng như trong snapshot.
 
 ### Bảng giá OHLCV trong ZIP Kaggle v2
 
@@ -147,6 +147,6 @@ Bảng sạch giữ hai cột nhãn phân ngành dạng chuỗi sau chuẩn hóa
 | B14 `b14_hai_danh_muc_theo_quy.csv` | Các cột so sánh danh mục ở mục 8; `quarter` là quý YYYYQ1–YYYYQ4. |
 | B15 `b15_bo_tung_ma_hai_danh_muc.csv` | Một dòng mỗi mã được bỏ; `market`, `ticker`, `subgroup`; `chenh_goc_dpt`, `chenh_moi_dpt`, `thay_doi_dpt` = mới trừ gốc; `so_ma_mendeley_sau`, `so_ma_hf_sau`; `giu_nguyen_dau` là Boolean (trống nếu không so được). |
 
-B10–B12 và H4 thuộc phần ML tùy chọn, chỉ sinh khi bật `bat_hoc_may` và có đủ mẫu. B10 lưu hệ số hồi quy chưa/có kiểm soát; B11 lưu chỉ số đánh giá phân loại CV; B12 lưu xác suất ngoài mẫu và thứ hạng. Không dùng xác suất này làm nhãn ngành chuẩn.
+B10–B12 là ký hiệu của thử nghiệm cũ. Bản mô tả hiện hành không tạo ba bảng đó. Các bảng B13–B15 giữ nguyên tên để đối chiếu giữa các phiên bản.
 
 Metadata `thong_tin_nap.json`, `thong_tin_sach.json`, `thong_tin_phan_tich.json`, `thong_tin_bieu_do.json` nằm trong `data/interim/`; lưu hash đầu vào/cấu hình, mẫu, tệp đầu ra tương ứng để ngăn trộn kết quả khác lần chạy.

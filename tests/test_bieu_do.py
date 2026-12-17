@@ -1,4 +1,4 @@
-"""Kiem thu (tests) cho bieu do, so sanh danh muc, mo hinh ML va CLI."""
+"""Kiem thu (tests) cho bieu do, so sanh danh muc va CLI."""
 import json
 import sys
 from pathlib import Path
@@ -46,20 +46,18 @@ def test_public_package_exports() -> None:
         assert callable(fn)
 
 
-def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
+def test_ve_bieu_do_tao_ba_tep_png(tmp_path: Path) -> None:
     df = load_sample().assign(
         industry="Bất động sản", sector="Finance"
     )
     df.loc[df["subgroup"] == "ca_hai", "industry"] = "Trung gian tín dụng"
     out_dir = tmp_path / "charts"
     config = load_config()
-    config["phan_tich"]["bat_hoc_may"] = True
     paths = ChartRenderer(RangeAnalyzer(config)).render(df, out_dir)
     expected = [
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
-        "h4_hoi_quy_ra_soat.png",
     ]
     assert [p.name for p in paths] == expected
     for path in paths:
@@ -68,7 +66,7 @@ def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
         raw_bytes = path.read_bytes()
         assert len(raw_bytes) > 0
         assert raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    assert len(list(out_dir.iterdir())) == 4
+    assert len(list(out_dir.iterdir())) == 3
 
 
 def test_ve_bieu_do_tai_lap_hai_lan(tmp_path: Path) -> None:
@@ -102,7 +100,7 @@ def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
 def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
     renderer = ChartRenderer(analyzer, dpi=180)
-    assert len(renderer) == 4
+    assert len(renderer) == 3
     assert renderer.dpi == 180
     assert "dpi=180" in repr(renderer)
     assert renderer == renderer
@@ -341,17 +339,12 @@ def test_snapshot_detects_same_size_corruption(tmp_path, monkeypatch, capsys):
     assert "SHA-256 mismatch" in capsys.readouterr().err
 
 
-def test_optional_ml_and_stale_outputs(tmp_path, monkeypatch):
+def test_cli_doi_nguong_vo_hieu_hoa_ket_qua_cu(tmp_path, monkeypatch):
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     cfg = load_config()
-    cfg["phan_tich"]["bat_hoc_may"] = True
-    Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
     assert cli_main(["--giai-doan", "tat-ca"]) == 0
-    summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
-    assert len(summary["bang"]) == 18 and len(summary["hinh"]) == 4
-    assert "ml_roc_auc_uu_tien_ra" in summary["ket_qua"]
-    cfg["phan_tich"]["bat_hoc_may"] = False
+    cfg["phan_tich"]["nguong_phien"] = [2, 100]
     Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
     assert cli_main(["--giai-doan", "phan-tich"]) == 0
     summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
@@ -374,3 +367,15 @@ def test_changed_manifest_invalidates_interim(tmp_path, monkeypatch):
     cfg["tep_nguon"][name]["sha256"] = "0" * 64
     Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     assert cli_main(["--giai-doan", "lam-sach"]) == 1
+
+
+def test_cli_tat_ca_ghi_nhat_ky_moi(tmp_path, monkeypatch) -> None:
+    build_mini_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    path = Path(load_config()["dau_ra"]["log"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("OLD_LOG_TOKEN", encoding="utf8")
+    assert cli_main(["--giai-doan", "tat-ca"]) == 0
+    log = path.read_text(encoding="utf8")
+    assert "OLD_LOG_TOKEN" not in log
+    assert log.count("giai_doan=") == 4

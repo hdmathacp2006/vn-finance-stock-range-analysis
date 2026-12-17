@@ -24,17 +24,29 @@ RESERVED_COLS = frozenset(
 
 
 class RangeAnalyzer:
-    """Tinh thong ke mo ta hai cap, chenh lech va cac bang do nhay."""
+    """Tinh thong ke mo ta hai cap, chenh lech va cac bang do nhay.
+
+    Tham so:
+        config: Quy tac phan tich, nhan san, nguong phien va seed.
+
+    Tra ve:
+        Doi tuong RangeAnalyzer.
+
+    Ngoai le:
+        ProjectError: Thieu tham so phan tich hoac seed sai kieu.
+    """
 
     def __init__(self, config: dict) -> None:
         """Luu cau hinh phan tich da kiem tra va seed.
 
         Tham so:
             config: Dict cau hinh.
+
         Tra ve:
             None.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Cau hinh thieu quy tac hoac sai kieu.
         """
         if not isinstance(config, dict) or "phan_tich" not in config:
             raise ProjectError("RangeAnalyzer: missing 'phan_tich' config")
@@ -53,10 +65,12 @@ class RangeAnalyzer:
 
         Tham so:
             config_path: Duong dan tep YAML.
+
         Tra ve:
             'RangeAnalyzer'.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khong doc duoc cau hinh YAML.
         """
         return cls(load_config(config_path))
 
@@ -66,8 +80,10 @@ class RangeAnalyzer:
 
         Tham so:
             Khong co.
+
         Tra ve:
             list[str].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -79,8 +95,10 @@ class RangeAnalyzer:
 
         Tham so:
             Khong co.
+
         Tra ve:
             list[int].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -92,8 +110,10 @@ class RangeAnalyzer:
 
         Tham so:
             Khong co.
+
         Tra ve:
             dict[str, str].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -104,8 +124,10 @@ class RangeAnalyzer:
 
         Tham so:
             Khong co.
+
         Tra ve:
             Chuoi.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -119,8 +141,10 @@ class RangeAnalyzer:
 
         Tham so:
             other: Doi tuong can so sanh.
+
         Tra ve:
             Boolean.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -135,10 +159,12 @@ class RangeAnalyzer:
         Tham so:
             df: DataFrame dau vao.
             grouping: Cac cot phan nhom.
+
         Tra ve:
             None.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu khoa nhom, bien do am hoac khong huu han.
         """
         required = [*grouping, "range_pct"]
         validate_columns(df, required, "Analysis input")
@@ -174,10 +200,12 @@ class RangeAnalyzer:
         Tham so:
             df: DataFrame dau vao.
             by: Cac cot tong hop.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khoa nhom trung, bi cam hoac bien do sai.
         """
         if (
             not isinstance(by, list)
@@ -203,10 +231,12 @@ class RangeAnalyzer:
         """Tinh trung vi va hai tu phan vi tren cac trung vi theo ma (cap 2).
 
         Tham so:
-            tickers: Gia tri tickers theo hop dong cua ham.
+            tickers: Bang trung vi va so phien theo ma.
             by: Cac cot tong hop.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -225,10 +255,12 @@ class RangeAnalyzer:
         Tham so:
             df: DataFrame dau vao.
             by: Cac cot tong hop.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Cot nhom hay range_pct khong hop le.
         """
         return self.summarize_tickers(self.per_ticker(df, by), by)
 
@@ -237,10 +269,12 @@ class RangeAnalyzer:
 
         Tham so:
             df: DataFrame dau vao.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Nhan san, nhom hoac bien do khong nhat quan.
         """
         self.validate_classification(df)
         levels = self.summarize(df, MARKET_GROUP)
@@ -254,8 +288,10 @@ class RangeAnalyzer:
 
         Tham so:
             df: DataFrame phien giao dich sau lam sach.
+
         Tra ve:
             None.
+
         Ngoai le:
             ProjectError: Nhan nhom, san hoac nhom con mau thuan.
         """
@@ -280,8 +316,10 @@ class RangeAnalyzer:
 
         Tham so:
             levels: Bang trung vi theo san va nhom.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -297,10 +335,12 @@ class RangeAnalyzer:
 
         Tham so:
             df: DataFrame dau vao.
+
         Tra ve:
             dict[str, object].
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu cot hoac khong the doi chieu nhom va san.
         """
         gaps = self.differences(self.group_levels(df))
         valid = gaps.dropna(subset=["chenh_dpt"])
@@ -326,10 +366,12 @@ class RangeAnalyzer:
 
         Tham so:
             df: DataFrame dau vao.
+
         Tra ve:
             Chuoi.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khong co san du hai nhom de so sanh.
         """
         gaps = self.differences(self.group_levels(df))
         valid = gaps.dropna(subset=["chenh_dpt"])
@@ -344,10 +386,12 @@ class RangeAnalyzer:
 
         Tham so:
             df: DataFrame dau vao.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu nhom, sai nhan hoac bien do khong huu han.
         """
         self.validate_classification(df)
         sessions = pd.DataFrame(df, copy=False)
@@ -378,8 +422,10 @@ class RangeAnalyzer:
 
         Tham so:
             df: DataFrame phien giao dich da lam sach co cot `date`.
+
         Tra ve:
             DataFrame gom trung vi hai nhom va chenh lech co dau theo quy.
+
         Ngoai le:
             ProjectError: Khi cot `date` hoac cac cot bat buoc khong hop le.
         """
@@ -441,8 +487,10 @@ class RangeAnalyzer:
         Tham so:
             df: DataFrame phien giao dich da lam sach.
             market: Ma san muc tieu tuy chon; mac dinh lay san chenh lech lon nhat.
+
         Tra ve:
             DataFrame the hien chenh lech moi va muc thay doi khi bo tung ma.
+
         Ngoai le:
             ProjectError: Khi san muc tieu thieu mot trong hai nhom so sanh.
         """
@@ -492,8 +540,10 @@ class RangeAnalyzer:
             label: Chuoi nhan hien thi cua san giao dich.
             base_gap: Chenh lech co dau goc cua `market`.
             ticker_row: Dong thong ke tong hop cua mot ma can bo qua.
+
         Tra ve:
             Dict mo ta su thay doi chenh lech khi bo ma co phieu nay.
+
         Ngoai le:
             Khong co (None).
         """

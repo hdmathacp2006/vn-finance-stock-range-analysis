@@ -13,11 +13,13 @@ def split_sources(
 
     Tham so:
         df: DataFrame dau vao.
+
     Tra ve:
         Tuple ba DataFrame.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        ProjectError: Nhan nguon khac gia, mendeley, api hoac bi thieu.
     """
     if not df["nguon"].isin(["gia", "mendeley", "api"]).all():
         raise ProjectError("Cot nguon chua nhan khong hop le.")
@@ -34,10 +36,12 @@ def normalize_text(column: pd.Series) -> pd.Series:
 
     Tham so:
         column: Cot can xu ly.
+
     Tra ve:
         Series ket qua.
+
     Ngoai le:
-        AttributeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        AttributeError: Doi tuong khong ho tro thao tac tren cot.
     """
     # chuyen cot thanh kieu str de tranh truong hop ca cot la Nan
     # (python hieu la float)
@@ -54,10 +58,12 @@ def normalize_uppercase(column: pd.Series) -> pd.Series:
 
     Tham so:
         column: Cot can xu ly.
+
     Tra ve:
         Series ket qua.
+
     Ngoai le:
-        AttributeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        AttributeError: Doi tuong khong ho tro thao tac tren cot.
     """
     column = normalize_text(column)  # Chuan hoa chuoi
     column = column.str.upper()  # Chuyen thanh chu hoa
@@ -71,10 +77,12 @@ def count_normalized_values(before: pd.Series, after: pd.Series) -> int:
     Tham so:
         before: Du lieu truoc xu ly.
         after: Du lieu sau xu ly.
+
     Tra ve:
         So nguyen.
+
     Ngoai le:
-        ValueError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ValueError: Hai Series khac chi muc.
     """
     valid = before.notna() & after.notna()
     changed = before[valid] != after[valid]
@@ -87,10 +95,12 @@ def convert_data_types(table: pd.DataFrame, date_format: str) -> pd.DataFrame:
     Tham so:
         table: DataFrame can xu ly.
         date_format: Dinh dang ngay cua nguon.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
     table = table.copy()  # Tranh thay doi bang goc
 
@@ -115,11 +125,13 @@ def handle_missing_data(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame
     Tham so:
         table: DataFrame can xu ly.
         columns: Danh sach cot can kiem tra.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        ProjectError: Mot cot bat buoc thieu toan bo gia tri.
     """
     table = table.replace("", pd.NA)  # Doi chuoi rong thanh NA
 
@@ -138,10 +150,12 @@ def count_missing_values(table: pd.DataFrame, columns: list[str]) -> int:
     Tham so:
         table: DataFrame can xu ly.
         columns: Danh sach cot can kiem tra.
+
     Tra ve:
         So nguyen.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
     return int(table[columns].isna().sum().sum())
 
@@ -152,17 +166,18 @@ def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     Tham so:
         table: DataFrame can xu ly.
         columns: Danh sach cot can kiem tra.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
     # Loai cac ban ghi trung hoan toan
     table = table.drop_duplicates(keep="first")
 
     # Loai toan bo cac ban ghi trung khoa con lai
-    # Bo sung trong truong hop co xung dot khoa, tai ko co nguon nao
-    # dang tin cay thi nen xoa ca 2
+    # Neu hai gia tri khac nhau cung khoa, khong tu y chon mot ban.
     table = table.drop_duplicates(subset=columns, keep=False)
 
     return table
@@ -177,17 +192,19 @@ def find_unmatched_tickers(
         prices: DataFrame gia.
         catalog: DataFrame danh muc Mendeley.
         api: DataFrame danh muc API.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
     # lay rieng mot cot duoi dang dataFrame, xuat hien 1 lan
     # Khong can copy vi drop_duplicates tra ve
     # mot DataFrame moi
     table = prices[["ticker"]].drop_duplicates()
 
-    # isin: kiem tra ma ko co o nguon danh muc
+    # isin: kiem tra ma khong co o nguon danh muc
     table["thieu_mendeley"] = ~table["ticker"].isin(catalog["ticker"])
     table["thieu_api"] = ~table["ticker"].isin(api["ticker"])
 
@@ -205,12 +222,14 @@ def merge_data(
         prices: DataFrame gia.
         catalog: DataFrame danh muc Mendeley.
         api: DataFrame danh muc API.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        pd.errors.MergeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        pd.errors.MergeError: Khoa ticker ben danh muc khong duy nhat.
+        ProjectError: So phien thay doi sau khi ghep trai.
     """
     # Lay nhieu cot nen dung [[]]
     prices = prices[["ticker", "date", "open", "high", "low", "close", "volume"]]
@@ -230,7 +249,7 @@ def merge_data(
     # Ghep API
     table = table.merge(api, on="ticker", how="left", validate="many_to_one")
 
-    if len(table) != len(prices):  # kiem tra so dong co thay doi ko
+    if len(table) != len(prices):  # kiem tra so dong co thay doi khong
         raise ProjectError("So dong thay doi sau khi ghep.")
     return table
 
@@ -240,11 +259,13 @@ def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
 
     Tham so:
         table: DataFrame can xu ly.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        TypeError: Kieu du lieu khong phu hop phep bien doi.
     """
     # Dieu kien 1: Khoi luong giao dich phai duong.
     valid_volume = table["volume"] > 0
@@ -280,11 +301,13 @@ def calculate_price_range(table: pd.DataFrame) -> pd.DataFrame:
 
     Tham so:
         table: DataFrame can xu ly.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-        TypeError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        TypeError: Kieu du lieu khong phu hop phep bien doi.
     """
     table = table.copy()
 
@@ -302,13 +325,15 @@ def collect_removed_rows(
         before: Du lieu truoc xu ly.
         after: Du lieu sau xu ly.
         reason: Ly do loai phien.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
         Khong co ngoai le rieng.
     """
     # lay cac index cua truoc roi kiem tra cac index o sau co trong
-    # truoc ko roi nghich dao lai de lay nhung cai bi xoa theo index
+    # truoc khong roi nghich dao lai de lay nhung cai bi xoa theo index
     condition = ~before.index.isin(after.index)
     table = before[condition].copy()
     table["ly_do"] = reason
@@ -317,17 +342,29 @@ def collect_removed_rows(
 
 
 class CatalogRules:
-    """Quan ly quy tac loc san, nhan nganh va phan nhom tai chinh theo cau hinh."""
+    """Quan ly quy tac loc san, nhan nganh va phan nhom tai chinh theo cau hinh.
+
+    Tham so:
+        config: Quy tac chon san, khoang ngay va nhan tai chinh.
+
+    Tra ve:
+        Doi tuong CatalogRules.
+
+    Ngoai le:
+        KeyError: Thieu khoa quy tac bat buoc.
+    """
 
     def __init__(self, config: dict) -> None:
         """Luu nhan tai chinh, san va khoang ngay tu cau hinh.
 
         Tham so:
             config: Dict cau hinh.
+
         Tra ve:
             None.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
 
         self.date_format = config["dinh_dang_ngay"]
@@ -342,20 +379,22 @@ class CatalogRules:
 
         Tham so:
             table: DataFrame can xu ly.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
 
         table = table.replace("", pd.NA)  # Xu ly chuoi rong
-        # Dk1 : Cung san
+        # Hai danh muc phai ghi cung san.
         same_market = table["market_history"] == table["market_api"]
 
-        # DK2 : San Hop Le
+        # Chi giu san trong cau hinh.
         valid_market = table["market_history"].isin(self.markets)
 
-        # DK3 : du thong tin nganh
+        # Ca hai nguon deu phai co nhan nganh.
         has_industry = table["industry"].notna() & table["sector"].notna()
 
         condition = same_market & valid_market & has_industry
@@ -366,15 +405,17 @@ class CatalogRules:
 
         Tham so:
             table: DataFrame can xu ly.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
 
         table = table.copy()
 
-        # kiem tra co phieu co thuoc tai chinh ko
+        # kiem tra co phieu co thuoc tai chinh khong
         finance_mendeley = table["industry"].isin(self.finance_industries)
         finance_api = table["sector"] == self.finance_sector
         # Mendeley co nhieu nhan tai chinh, API dung nhan Finance.
@@ -399,6 +440,6 @@ class CatalogRules:
         table.loc[mendeley_only, "subgroup"] = "chi_mendeley"
         table.loc[api_only, "subgroup"] = "chi_hugging_face"
 
-        table["market"] = table["market_history"]  # lay = bang["market_api"] cung dc
+        table["market"] = table["market_history"]  # lay = bang["market_api"] cung cho ket qua nhu nhau
 
-        return table.dropna(subset=["group"])  # loai nhung dong ko co trong bang
+        return table.dropna(subset=["group"])  # loai nhung dong khong co trong bang

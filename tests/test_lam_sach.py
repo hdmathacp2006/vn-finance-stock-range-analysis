@@ -1,4 +1,4 @@
-"""Unit and boundary tests for data cleaning and defect statistics."""
+"""Kiem thu lam sach va thong ke khuyet tat."""
 
 import sys
 from pathlib import Path
@@ -192,7 +192,7 @@ def test_lam_sach_loai_gia_tri_vo_han(cot: str) -> None:
 
 
 def test_xung_dot_khoa_va_trung_hoan_toan() -> None:
-    """One identical repeat and two conflicting values are removed separately."""
+    """Dem rieng mot dong lap va hai dong xung dot."""
     base = build_sample_data()
     first = base.iloc[[0]]
     later = first.assign(date="2022-01-05")
@@ -228,3 +228,27 @@ def test_lam_sach_window_and_empty_result():
     outside.loc[outside["nguon"].eq("gia"), "date"] = "2020-01-01"
     with pytest.raises(ProjectError, match="Khong con phien"):
         lam_sach(outside)
+
+
+def test_thong_ke_lam_sach_sai_cap_bang() -> None:
+    raw = build_sample_data()
+    clean = lam_sach(raw)
+    with pytest.raises(ProjectError, match="Bang truoc"):
+        thong_ke_lam_sach(raw.assign(high="200"), clean)
+    with pytest.raises(ProjectError, match="Bang sach"):
+        thong_ke_lam_sach(raw, clean.assign(range_pct=0.0))
+
+
+def test_lam_sach_ma_na_khong_phai_gia_tri_thieu() -> None:
+    result = lam_sach(build_sample_data().assign(ticker="NA"))
+    assert result["ticker"].tolist() == ["NA"]
+
+
+def test_lam_sach_lap_du_lieu_va_doi_thang_gia() -> None:
+    raw = build_sample_data()
+    for col in ["open", "high", "low", "close"]:
+        raw.loc[0, col] = str(int(raw.loc[0, col]) * 1000)
+    raw = pd.concat([raw, raw], ignore_index=True)
+    result = lam_sach(raw)
+    assert result["range_pct"].tolist() == [20.0]
+    assert thong_ke_lam_sach(raw, result)["ban_ghi_trung"] == 3

@@ -8,7 +8,18 @@ from .lop_co_so import DataSource, ProjectError, file_hash, validate_columns
 
 
 class DataLoader:
-    """Dieu phoi bo doc nguon va doi chieu API voi CSV co dinh."""
+    """Dieu phoi bo doc nguon va doi chieu API voi CSV co dinh.
+
+    Tham so:
+        config: Cau hinh duong dan va anh xa cot.
+        sources: Dict cac bo doc thay the, neu can.
+
+    Tra ve:
+        Doi tuong DataLoader.
+
+    Ngoai le:
+        ProjectError: Tep dau vao thieu hoac khong khop snapshot.
+    """
 
     def __init__(
         self, config: dict, sources: dict[str, DataSource] | None = None
@@ -18,8 +29,10 @@ class DataLoader:
         Tham so:
             config: Dict cau hinh.
             sources: Cac bo doc nguon tuy chon.
+
         Tra ve:
             None.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -35,10 +48,12 @@ class DataLoader:
 
         Tham so:
             input_path: Duong dan nguon dau vao.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Tep khong doc duoc hoac khong dung luoc do nguon.
         """
         path = Path(input_path)
         ext_map = {".zip": "gia", ".csv": "mendeley", ".json": "api"}
@@ -57,10 +72,12 @@ class DataLoader:
         Tham so:
             api_df: DataFrame danh muc API.
             raw_dir: Thu muc du lieu tho.
+
         Tra ve:
             None.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Snapshot API khac CSV doi chieu.
         """
         ref_path = Path(self.config["api"]["doi_chieu"])
         if raw_dir is not None:
@@ -83,10 +100,12 @@ class DataLoader:
 
         Tham so:
             Khong co.
+
         Tra ve:
             dict[str, str].
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Tep thieu, sai kich thuoc hoac sai SHA-256.
         """
         manifest = self.config["tep_nguon"]
         pages = Path(self.config["api"]["duong_dan"])
@@ -96,7 +115,9 @@ class DataLoader:
         expected = {Path(name) for name in manifest}
         missing = sorted(path.as_posix() for path in expected if not path.is_file())
         if missing:
-            raise ProjectError(f"Missing input: {', '.join(missing)}. Run git lfs pull after clone.")
+            raise ProjectError(
+                f"Missing input: {', '.join(missing)}. Run git lfs pull after clone."
+            )
         if files != expected:
             raise ProjectError("Input file list differs from tep_nguon in cau_hinh.yaml")
         hashes = {}
@@ -104,7 +125,9 @@ class DataLoader:
             path = Path(name)
             try:
                 if path.stat().st_size != entry["bytes"]:
-                    raise ProjectError(f"{name}: invalid size. Run git lfs pull if still a pointer.")
+                    raise ProjectError(
+                        f"{name}: invalid size. Run git lfs pull if still a pointer."
+                    )
                 digest = file_hash(path)
             except OSError as exc:
                 raise ProjectError(f"{name}: cannot verify local input ({exc})") from exc
@@ -118,10 +141,12 @@ class DataLoader:
 
         Tham so:
             raw_dir: Thu muc du lieu tho.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khong doc du ba nguon hoac API khac CSV.
         """
         tables = []
         for key in ("gia", "mendeley", "api"):
@@ -141,9 +166,11 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
 
     Tham so:
         duong_dan: Duong dan tep hoac thu muc nguon.
+
     Tra ve:
         DataFrame ket qua.
+
     Ngoai le:
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Tep thieu, sai luoc do hoac trang API khong day du.
     """
     return DataLoader(load_config()).read(duong_dan)

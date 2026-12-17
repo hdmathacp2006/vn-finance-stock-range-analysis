@@ -1,4 +1,4 @@
-"""Unit and boundary tests for configuration, base types, and ingestion."""
+"""Kiem thu cau hinh, lop co so va nap du lieu."""
 import json
 import sys
 from pathlib import Path

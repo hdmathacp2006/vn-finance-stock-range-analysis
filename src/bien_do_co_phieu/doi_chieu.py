@@ -9,7 +9,17 @@ from .thong_ke import RangeAnalyzer
 
 
 class ReportChecks:
-    """So sanh cac danh muc tren trung vi rieng tung ticker."""
+    """So sanh cac danh muc tren trung vi rieng tung ticker.
+
+    Tham so:
+        settings: Nhan uu tien, thu tu san va thu muc xuat CSV.
+
+    Tra ve:
+        Doi tuong ReportChecks.
+
+    Ngoai le:
+        ProjectError: Thu muc xuat nam ngoai ket_qua.
+    """
 
     SOURCES = {"mendeley": "chi_mendeley", "hf": "chi_hugging_face"}
 
@@ -18,8 +28,10 @@ class ReportChecks:
 
         Tham so:
             settings: Dict tham so cua lop.
+
         Tra ve:
             None.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -35,10 +47,12 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Bien do am, khong huu han hoac nhan ma mau thuan.
         """
         keys = ["market", "ticker", "subgroup"]
         RangeAnalyzer.validate_ranges(clean, keys)
@@ -59,8 +73,10 @@ class ReportChecks:
         Tham so:
             stocks: DataFrame mot dong moi ticker.
             markets: Danh sach ma san can giu trong ket qua.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -79,16 +95,20 @@ class ReportChecks:
         return result.reset_index()
 
     @classmethod
-    def compare_catalogs(cls, clean: pd.DataFrame, markets: list[str] | None = None) -> pd.DataFrame:
+    def compare_catalogs(
+        cls, clean: pd.DataFrame, markets: list[str] | None = None
+    ) -> pd.DataFrame:
         """Tinh trung vi, co mau va chenh lech hai danh muc tren tung san.
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
             markets: Danh sach ma san can giu trong ket qua.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu cot, sai nhom con hoac mot ma thuoc nhieu san.
         """
         stocks = cls.stocks(clean)
         ordered = order_markets(stocks["market"], markets or ["HOSE", "HNX", "UPCOM"])
@@ -100,8 +120,10 @@ class ReportChecks:
 
         Tham so:
             comparison: Bang doi chieu danh muc.
+
         Tra ve:
             dict[str, object].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -117,10 +139,12 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
+
         Tra ve:
             dict[str, object].
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu cot hoac khong the doi chieu nhom va san.
         """
         if not {"industry", "sector"}.intersection(clean):
             return self.summary(self.compare_catalogs(clean, self.markets))
@@ -132,8 +156,10 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
+
         Tra ve:
             None.
+
         Ngoai le:
             ProjectError: Thieu cot, nhan rong hoac nhan mau thuan.
         """
@@ -151,10 +177,12 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
+
         Tra ve:
             Tuple ba DataFrame.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Thieu nhan nganh hoac mot ma co nhieu nhan.
         """
         labels = ["ticker", "industry", "sector"]
         self.validate_labels(clean)
@@ -188,8 +216,10 @@ class ReportChecks:
         Tham so:
             clean: DataFrame phien giao dich.
             thresholds: Nguong so phien toi thieu cho tung ma.
+
         Tra ve:
             DataFrame ket qua va co mau cua moi kich ban theo san.
+
         Ngoai le:
             ProjectError: Du lieu hoac nhom con khong hop le.
         """
@@ -215,8 +245,10 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich co cot date.
+
         Tra ve:
             DataFrame trung vi hai cap va co mau theo quy, san.
+
         Ngoai le:
             ProjectError: Ngay, phien hoac nhan khong hop le.
         """
@@ -238,8 +270,10 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
+
         Tra ve:
             DataFrame chenh lech goc, chenh lech moi va muc thay doi theo ma.
+
         Ngoai le:
             ProjectError: Nhan hoac bien do khong hop le.
         """
@@ -268,11 +302,13 @@ class ReportChecks:
 
         Tham so:
             clean: DataFrame phien giao dich da lam sach.
+
         Tra ve:
             dict[str, object].
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
-            OSError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Khong the doi chieu hai danh muc tren mau da cho.
+            OSError: Khong the truy cap tep hoac thu muc.
         """
         baseline, review, sensitivity = self.tables(clean)
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -291,8 +327,10 @@ class ReportChecks:
             baseline: Bang so sanh truoc khi loai ma.
             review: Bang ma bat dong can ra soat.
             sensitivity: Bang so sanh truoc va sau.
+
         Tra ve:
             dict[str, object].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """

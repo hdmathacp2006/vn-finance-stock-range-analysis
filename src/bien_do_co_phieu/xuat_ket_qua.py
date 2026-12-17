@@ -14,7 +14,7 @@ from .lop_co_so import (
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import ExplanatoryModeler, RangeAnalyzer, ReportChecks
+from .phan_tich import RangeAnalyzer, ReportChecks
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -49,8 +49,10 @@ def invalidate_outputs(config: dict, stage: str) -> None:
     Tham so:
         config: Cau hinh pipeline.
         stage: Giai doan sap ghi ket qua moi.
+
     Tra ve:
         None.
+
     Ngoai le:
         OSError: Khi khong the xoa tep dau ra cu.
     """
@@ -70,7 +72,9 @@ def invalidate_outputs(config: dict, stage: str) -> None:
         path.unlink(missing_ok=True)
 
 
-def write_stage_receipt(config: dict, stage: str, paths: list[Path], metrics: dict | None = None) -> None:
+def write_stage_receipt(
+    config: dict, stage: str, paths: list[Path], metrics: dict | None = None
+) -> None:
     """Ghi metadata chung minh cac tep ket qua cung thuoc mau va cau hinh hien tai.
 
     Tham so:
@@ -78,8 +82,10 @@ def write_stage_receipt(config: dict, stage: str, paths: list[Path], metrics: di
         stage: Ten metadata phan tich hoac bieu do.
         paths: Danh sach tep dau ra da ghi thanh cong.
         metrics: Cac chi so tra loi cau hoi, neu co.
+
     Tra ve:
         None.
+
     Ngoai le:
         ProjectError: Khi ghi metadata that bai.
         OSError: Khi khong the doc tep de tinh SHA-256.
@@ -100,8 +106,10 @@ def valid_stage_receipt(config: dict, stage: str, clean_meta: dict) -> dict:
         config: Cau hinh pipeline.
         stage: Ten metadata can kiem tra.
         clean_meta: Metadata cua bang sach da xac minh.
+
     Tra ve:
         Dict metadata hop le hoac dict rong neu khong con tuong thich.
+
     Ngoai le:
         ProjectError: Metadata JSON khong doc duoc.
     """
@@ -133,8 +141,10 @@ def build_stage_logger(
     Tham so:
         log_path: Path tep log dau ra.
         logger_name: Chuoi ten logger duy nhat.
+
     Tra ve:
         Tuple gom Logger va FileHandler da cau hinh.
+
     Ngoai le:
         OSError: Khi khong the tao thu muc hoac mo tep log.
     """
@@ -157,8 +167,10 @@ def read_interim_table(config: dict) -> tuple[pd.DataFrame, dict]:
 
     Tham so:
         config: Dict cau hinh du an da duoc kiem tra hop le.
+
     Tra ve:
         Tuple `(raw_df_with_attrs, nap_metadata_dict)`.
+
     Ngoai le:
         ProjectError: Khi tep tam thoi bi thieu, sai hash hoac khong doc duoc.
     """
@@ -186,8 +198,10 @@ def build_audit_tables(
 
     Tham so:
         clean_df: DataFrame da lam sach tra ve tu buoc `lam_sach`.
+
     Tra ve:
         Tuple `(b5_unmatched, b6_rejected)` gom hai DataFrame.
+
     Ngoai le:
         Khong co (None).
     """
@@ -213,8 +227,10 @@ def write_clean_outputs(
         config: Dict cau hinh du an da kiem tra hop le.
         clean_df: DataFrame da lam sach co cac bo dem thong ke hop le.
         nap_meta: Metadata buoc nap gom tong so dong dau vao.
+
     Tra ve:
         Khong co (None).
+
     Ngoai le:
         ProjectError: Khi ghi tep CSV hoac JSON bi loi.
     """
@@ -254,17 +270,17 @@ def export_analysis_tables(
     clean_df: pd.DataFrame,
     bang_dir: Path,
     analyzer: RangeAnalyzer,
-    modeler: ExplanatoryModeler | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Xuat cac bang thong ke mo ta, do nhay va ket qua ML ra tep CSV.
+    """Xuat cac bang thong ke mo ta, va do nhay ra tep CSV.
 
     Tham so:
         clean_df: DataFrame phien giao dich da lam sach.
         bang_dir: Path thu muc luu cac tep bang CSV.
         analyzer: Doi tuong RangeAnalyzer.
-        modeler: Doi tuong ExplanatoryModeler cho cac bang ML (tuy chon).
+
     Tra ve:
         Dict anh xa tu ten tep CSV sang DataFrame da xuat.
+
     Ngoai le:
         ProjectError: Khi phan tich hoac ghi tep CSV bi loi.
     """
@@ -300,20 +316,6 @@ def export_analysis_tables(
         )
         tables["b14_hai_danh_muc_theo_quy.csv"] = checks.quarterly_catalogs(clean_df)
         tables["b15_bo_tung_ma_hai_danh_muc.csv"] = checks.leave_one_out_catalogs(clean_df)
-    if (
-        modeler is not None
-        and {"industry", "sector"}.issubset(clean_df)
-        and modeler.can_model_review(clean_df)
-    ):
-        tables["b10_hoi_quy_kiem_soat_ra_soat.csv"] = (
-            modeler.controlled_review_regression(clean_df)
-        )
-        tables["b11_phan_loai_uu_tien_ra.csv"] = (
-            modeler.classify_review_priority(clean_df)
-        )
-        tables["b12_xep_hang_ra_soat_ml.csv"] = (
-            modeler.score_disagreements(clean_df)
-        )
     try:
         for fname, frame in tables.items():
             frame.to_csv(bang_dir / fname, index=False)
@@ -335,8 +337,10 @@ def build_summary_payload(
         config: Dict cau hinh da kiem tra hop le.
         elapsed_sec: Tong thoi gian chay tinh bang giay cho lan goi nay.
         ket_qua: Dict ket qua tra loi moi tinh duoc (tuy chon).
+
     Tra ve:
         Dict payload day du san sang serialize ra JSON.
+
     Ngoai le:
         ProjectError: Khi doc cac tep metadata JSON truoc do bi loi.
     """

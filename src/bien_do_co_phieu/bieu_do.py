@@ -9,7 +9,6 @@ from .cau_hinh import load_config
 from .lop_co_so import ProjectError, order_markets
 from .phan_tich import (
     FINANCE_GROUPS,
-    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -18,7 +17,6 @@ from .trinh_bay_bieu_do import (
     annotate_range_gaps,
     catalog_figures,
     range_subtitle,
-    review_regression_figure,
     style_axes,
     style_legend,
 )
@@ -33,8 +31,10 @@ class ChartRenderer:
     Tham so:
         analyzer: Doi tuong RangeAnalyzer dung chung.
         dpi: Do phan giai anh PNG (toi thieu 150).
+
     Tra ve:
         Thuc the ChartRenderer da khoi tao.
+
     Ngoai le:
         ProjectError: Khi analyzer hoac gia tri dpi khong hop le.
     """
@@ -43,7 +43,6 @@ class ChartRenderer:
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
-        "h4_hoi_quy_ra_soat.png",
     )
 
     def __init__(self, analyzer: RangeAnalyzer, dpi: int = 180) -> None:
@@ -52,8 +51,10 @@ class ChartRenderer:
         Tham so:
             analyzer: RangeAnalyzer cung cap thong ke va cau hinh.
             dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
+
         Tra ve:
             Khong co (None).
+
         Ngoai le:
             ProjectError: Khi `analyzer` hoac `dpi` khong hop le.
         """
@@ -73,8 +74,10 @@ class ChartRenderer:
         Tham so:
             config_path: Duong dan tuong doi den tep cau hinh YAML.
             dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
+
         Tra ve:
             Thuc the ChartRenderer da khoi tao.
+
         Ngoai le:
             ProjectError: Khi cau hinh hoac `dpi` khong hop le.
         """
@@ -86,21 +89,43 @@ class ChartRenderer:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             So nguyen bieu thi do phan giai (dots per inch).
+
         Ngoai le:
             Khong co (None).
         """
         return self._dpi
 
     def __repr__(self) -> str:
-        """Tra ve chuoi bieu dien ro rang cua doi tuong ChartRenderer."""
+        """Tra ve chuoi bieu dien ro rang cua doi tuong ChartRenderer.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta DPI va so hinh.
+
+        Ngoai le:
+            Khong co.
+        """
         return (
             f"{type(self).__name__}(dpi={self.dpi}, charts={len(self)})"
         )
 
     def __len__(self) -> int:
-        """Tra ve so luong bieu do toi da duoc tao boi ham render."""
+        """Tra ve so luong bieu do toi da duoc tao boi ham render.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So tep PNG toi da.
+
+        Ngoai le:
+            Khong co.
+        """
         return len(self.CHART_FILES)
 
     def market_labels(self, markets: pd.Index | list[str]) -> list[str]:
@@ -108,8 +133,10 @@ class ChartRenderer:
 
         Tham so:
             markets: Day hoac Index chua cac ma san giao dich noi bo.
+
         Tra ve:
             Danh sach nhan hien thi theo dung thu tu cua `markets`.
+
         Ngoai le:
             Khong co (None).
         """
@@ -125,8 +152,10 @@ class ChartRenderer:
 
         Tham so:
             levels: Bang tong hop tu `RangeAnalyzer.group_levels`.
+
         Tra ve:
             Matplotlib Figure so sanh hai nhom tren tung san giao dich.
+
         Ngoai le:
             Khong co (None).
         """
@@ -179,8 +208,10 @@ class ChartRenderer:
 
         Tham so:
             gaps: Bang do nhay tu `RangeAnalyzer.sensitivity`.
+
         Tra ve:
             Matplotlib Figure bieu dien do nhay qua tung kich ban.
+
         Ngoai le:
             Khong co (None).
         """
@@ -240,8 +271,10 @@ class ChartRenderer:
             fig: Doi tuong Matplotlib Figure can luu.
             output: Path thu muc dich de luu anh.
             filename: Ten tep anh PNG dau ra.
+
         Tra ve:
             Path den tep PNG da ghi thanh cong.
+
         Ngoai le:
             ProjectError: Khi duong dan la symlink hoac khong the ghi tep.
         """
@@ -255,27 +288,16 @@ class ChartRenderer:
             raise ProjectError(f"{path}: cannot save chart ({exc})") from exc
         return path
 
-    def review_regression_figure(self, reg: pd.DataFrame) -> Figure:
-        """Ve bieu do chenh lech nhom ra soat theo OLS va Ridge tren tung san.
-
-        Tham so:
-            reg: Bang ket qua hoi quy tu `controlled_review_regression`.
-        Tra ve:
-            Matplotlib Figure so sanh chenh lech OLS va Ridge.
-        Ngoai le:
-            KeyError: Khi thieu cac cot ket qua hoi quy bat buoc.
-        """
-        alpha_val = float(self.analyzer.settings.get("ridge_alpha", 1.0))
-        return review_regression_figure(reg, alpha_val)
-
     def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
         """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
 
         Tham so:
             df: DataFrame phien giao dich da lam sach.
             output: Path thu muc dich luu anh.
+
         Tra ve:
             Danh sach Path den cac tep PNG da tao.
+
         Ngoai le:
             ProjectError: Khi kiem tra du lieu hoac ghi anh that bai.
         """
@@ -293,6 +315,8 @@ class ChartRenderer:
             raise ProjectError("ChartRenderer: missing 'doi_chieu' config")
         checks = ReportChecks(doi_chieu)
         has_labels = {"industry", "sector"}.issubset(df)
+        if {"industry", "sector"}.intersection(df) and not has_labels:
+            raise ProjectError("Can dong thoi hai cot industry va sector.")
         if has_labels:
             baseline, _, sensitivity = checks.tables(df)
         else:
@@ -301,11 +325,6 @@ class ChartRenderer:
         figures = catalog_figures(
             baseline, sensitivity, self.analyzer.market_labels
         )
-        if has_labels and self.analyzer.settings.get("bat_hoc_may", False):
-            modeler = ExplanatoryModeler(self.analyzer)
-            if modeler.can_model_review(df):
-                reg = modeler.controlled_review_regression(df)
-                figures.append(self.review_regression_figure(reg))
         return [
             self.save(fig, output, name)
             for fig, name in zip(figures, self.CHART_FILES)
@@ -318,8 +337,10 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     Tham so:
         df: bang phien giao dich da lam sach.
         thu_muc_ra: thu muc luu cac anh bieu do.
+
     Tra ve:
         Danh sach duong dan den cac anh PNG.
+
     Ngoai le:
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """

@@ -21,7 +21,6 @@ from src.bien_do_co_phieu.lop_co_so import (
 )
 from src.bien_do_co_phieu.nap import DataLoader
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -44,8 +43,10 @@ class PipelineRunner:
 
     Tham so:
         config_path: Duong dan tuong doi den tep cau hinh YAML.
+
     Tra ve:
         Thuc the PipelineRunner da khoi tao.
+
     Ngoai le:
         ProjectError: Khi cau hinh khong hop le.
         OSError: Khi khong the mo tep log.
@@ -56,8 +57,10 @@ class PipelineRunner:
 
         Tham so:
             config_path: Duong dan tuong doi den tep cau hinh YAML.
+
         Tra ve:
             Khong co (None).
+
         Ngoai le:
             ProjectError: Khi tep cau hinh khong hop le.
         """
@@ -65,7 +68,6 @@ class PipelineRunner:
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.analyzer = RangeAnalyzer(self.config)
-        self.modeler = ExplanatoryModeler(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
         self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
@@ -75,8 +77,10 @@ class PipelineRunner:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             Khong co (None).
+
         Ngoai le:
             Khong co (None).
         """
@@ -99,8 +103,10 @@ class PipelineRunner:
             rows_in: So dong dau vao cua giai doan.
             rows_out: So dong hoac tep dau ra duoc tao.
             reason: Mo ta ngan ngon tac vu hoac ly do loc du lieu.
+
         Tra ve:
             Khong co (None).
+
         Ngoai le:
             Khong co (None).
         """
@@ -120,8 +126,10 @@ class PipelineRunner:
 
         Tham so:
             raw_df: DataFrame du lieu tho ghep tu ca ba nguon.
+
         Tra ve:
             Khong co (None).
+
         Ngoai le:
             ProjectError: Khi khong the ghi tep CSV tam thoi.
         """
@@ -139,8 +147,10 @@ class PipelineRunner:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             DataFrame du lieu tho da ghep tu ca ba nguon.
+
         Ngoai le:
             ProjectError: Khi du lieu tho hoac viec ghi tep bi loi.
         """
@@ -171,8 +181,10 @@ class PipelineRunner:
 
         Tham so:
             raw_df: DataFrame du lieu tho doc tu tep trung gian.
+
         Tra ve:
             DataFrame da duoc lam sach.
+
         Ngoai le:
             ProjectError: Khi qua trinh lam sach that bai.
         """
@@ -199,8 +211,10 @@ class PipelineRunner:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             DataFrame da lam sach duoc ghi tai `dau_ra.sach`.
+
         Ngoai le:
             ProjectError: Khi thieu du lieu trung gian hoac lam sach loi.
         """
@@ -223,8 +237,10 @@ class PipelineRunner:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             DataFrame da lam sach doc tu tep CSV.
+
         Ngoai le:
             ProjectError: Khi tep CSV sach bi thieu, sai hash hoac loi doc.
         """
@@ -253,12 +269,14 @@ class PipelineRunner:
             ) from exc
 
     def run_analyze(self) -> dict[str, object]:
-        """Thuc thi so sanh danh muc, thong ke mo ta va mo hinh ML.
+        """Thuc thi so sanh danh muc, thong ke mo ta va kiem tra do nhay.
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             Dict cac chi so tong hop chinh de ghi vao `tom_tat.json`.
+
         Ngoai le:
             ProjectError: Khi thieu du lieu sach hoac phan tich that bai.
         """
@@ -270,24 +288,15 @@ class PipelineRunner:
             clean_df,
             bang_dir,
             self.analyzer,
-            self.modeler if self.analyzer.settings.get("bat_hoc_may", False) else None,
         )
         checks = ReportChecks(self.config["doi_chieu"])
         ket_qua = checks.write(clean_df)
-        reg_key = "b10_hoi_quy_kiem_soat_ra_soat.csv"
-        cls_key = "b11_phan_loai_uu_tien_ra.csv"
-        if reg_key in tables and cls_key in tables:
-            ket_qua.update(
-                self.modeler.summary_metrics(
-                    clean_df, reg=tables[reg_key], cls_df=tables[cls_key]
-                )
-            )
         paths = [bang_dir / name for name in tables]
         paths.extend(bang_dir / name for name in (
             "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv"
         ))
         write_stage_receipt(self.config, "thong_tin_phan_tich", paths, ket_qua)
-        note = "So sanh danh muc, ma bat dong, do nhay; hoc may tuy chon"
+        note = "So sanh danh muc, ma bat dong, do nhay"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
@@ -297,8 +306,10 @@ class PipelineRunner:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             Danh sach Path den cac tep anh PNG da tao.
+
         Ngoai le:
             ProjectError: Khi thieu du lieu sach hoac ve bieu do that bai.
         """
@@ -333,8 +344,10 @@ class PipelineRunner:
         Tham so:
             elapsed_sec: Tong thoi gian chay tinh bang giay cho lan goi nay.
             ket_qua: Dict ket qua phan tich moi tinh (tuy chon).
+
         Tra ve:
             Path den tep `tom_tat.json` da ghi.
+
         Ngoai le:
             ProjectError: Khi doc metadata cu hoac ghi tep JSON that bai.
         """
@@ -349,13 +362,19 @@ class PipelineRunner:
         Tham so:
             stage: Mot trong cac gia tri `nap`, `lam-sach`, `phan-tich`,
                 `bieu-do`, hoac `tat-ca`.
+
         Tra ve:
             Khong co (None).
+
         Ngoai le:
             ProjectError: Khi ten giai doan khong hop le hoac buoc chay loi.
         """
         if stage not in STAGES:
             raise ProjectError(f"Unknown stage: {stage!r}")
+        if stage == "tat-ca":
+            self._handler.flush()
+            self._handler.stream.seek(0)
+            self._handler.stream.truncate()
         t0 = time.perf_counter()
         self.logger.info("bat_dau_lan_chay=%s | yeu_cau=%s", datetime.now().isoformat(), stage)
         ket_qua: dict[str, object] | None = None
@@ -382,8 +401,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     Tham so:
         Khong co (None).
+
     Tra ve:
         Doi tuong `argparse.ArgumentParser` da cau hinh.
+
     Ngoai le:
         Khong co (None).
     """
@@ -409,8 +430,10 @@ def main(argv: list[str] | None = None) -> int:
 
     Tham so:
         argv: Danh sach tham so tuy chon; mac dinh lay tu `sys.argv[1:]`.
+
     Tra ve:
         Ma thoat tien trinh (`0` neu thanh cong, `1` neu that bai).
+
     Ngoai le:
         Khong co (None).
     """

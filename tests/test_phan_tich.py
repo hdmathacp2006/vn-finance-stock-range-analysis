@@ -18,7 +18,6 @@ from src.bien_do_co_phieu.lop_co_so import (
     write_json_mapping,
 )
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
     tong_hop,
@@ -194,7 +193,7 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
 
 
 def load_sample() -> pd.DataFrame:
-    """Doc bang sach mau de kiem thu thong ke va mo hinh."""
+    """Doc bang sach mau de kiem thu thong ke va do nhay."""
     return pd.read_csv(Path("tests/du_lieu_mau/phien_sach_mau.csv"))
 
 
@@ -305,77 +304,6 @@ def labeled_sample() -> pd.DataFrame:
     )
 
 
-def test_explanatory_modeler_hoi_quy_va_phan_loai_ra_soat() -> None:
-    import warnings
-
-    df = labeled_sample()
-    analyzer = RangeAnalyzer.from_config_path()
-    modeler = ExplanatoryModeler(analyzer)
-    assert modeler.ridge_alpha > 0.0
-    assert "ridge_alpha=" in repr(modeler)
-
-    reg1 = modeler.controlled_review_regression(df)
-    reg2 = modeler.controlled_review_regression(df)
-    pd.testing.assert_frame_equal(reg1, reg2)
-    assert set(reg1["market"]) == {"HNX", "UPCOM"}
-    for col in (
-        "chenh_ols_khong_kiem_soat_dpt",
-        "chenh_ols_co_kiem_soat_dpt",
-        "chenh_ridge_co_kiem_soat_dpt",
-        "tuong_quan_gia_bien_do",
-    ):
-        assert reg1[col].notna().all()
-
-    cls1 = modeler.classify_review_priority(df)
-    cls2 = modeler.classify_review_priority(df)
-    pd.testing.assert_frame_equal(cls1, cls2)
-    assert list(cls1["muc_tieu"]) == ["uu_tien_ra", "la_bat_dong"]
-    assert cls1["roc_auc_tb"].between(0.0, 1.0).all()
-
-    ranked = modeler.score_disagreements(df)
-    assert len(ranked) == 6
-    assert ranked["xac_suat_ml"].between(0.0, 1.0).all()
-    assert ranked["uu_tien_ra"].iloc[:3].eq(1).all()
-
-    summary = modeler.summary_metrics(df, reg=reg1, cls_df=cls1)
-    assert {"ml_roc_auc_uu_tien_ra", "ml_r2_cv_ridge"} <= set(summary)
-    assert "ml_ridge_uu_tien_ra_hnx" in summary
-
-    minimal = df.drop(columns=["volume", "close", "open"])
-    reg_min = modeler.controlled_review_regression(minimal)
-    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
-    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
-
-    small4 = df[df["market"] == "HNX"].copy()
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        reg4 = modeler.controlled_review_regression(small4)
-        feats_const = modeler.build_ticker_features(df.assign(range_pct=2.0))
-        corr_const = modeler.compute_price_correlation(feats_const)
-    assert reg4["r2_cv_ridge"].notna().all()
-    assert pd.isna(corr_const)
-    assert not caught
-
-    inf_df = df.assign(
-        volume=df["volume"].astype(float), close=df["close"].astype(float)
-    )
-    inf_df.loc[0, ["volume", "close"]] = float("inf")
-    assert modeler.controlled_review_regression(inf_df)["r2_cv_ridge"].notna().all()
-    assert modeler.classify_review_priority(inf_df)["roc_auc_tb"].between(0.0, 1.0).all()
-
-    too_few = df[df["ticker"].isin(["HDB", "VCB", "AAV"])]
-    with pytest.raises(ProjectError, match="at least 2 tickers"):
-        modeler.classify_review_priority(too_few)
-    with pytest.raises(ProjectError, match="no market"):
-        modeler.controlled_review_regression(df[df["market"] == "HOSE"])
-
-    for bad_alpha in (-1.0, float("nan"), float("inf"), True):
-        bad_cfg = load_config()
-        bad_cfg["phan_tich"]["ridge_alpha"] = bad_alpha
-        with pytest.raises(ProjectError, match="ridge_alpha"):
-            ExplanatoryModeler(RangeAnalyzer(bad_cfg))
-
-
 def test_conflicting_classification_and_missing_labels():
     analyzer = RangeAnalyzer(load_config())
     df = labeled_sample()
@@ -386,7 +314,7 @@ def test_conflicting_classification_and_missing_labels():
         ReportChecks(load_config()["doi_chieu"]).tables(df.assign(industry=pd.NA))
 
 
-def test_catalog_robustness_hand_calculated():
+def test_tra_loi_cau_hoi_do_nhay_tinh_tay():
     df = pd.DataFrame({"ticker": ["A", "A", "B", "C"], "market": ["HOSE"] * 4,
                        "subgroup": ["ca_hai", "ca_hai", "chi_mendeley", "chi_hugging_face"],
                        "range_pct": [1., 5., 7., 11.],
@@ -404,3 +332,42 @@ def test_catalog_robustness_hand_calculated():
     assert loo.loc["A", "chenh_moi_dpt"] == -4
     assert loo.loc["B", "chenh_moi_dpt"] == -4
     assert loo.loc["C", "chenh_moi_dpt"] == 2
+
+
+def test_tra_loi_cau_hoi_doi_ma_va_thu_tu() -> None:
+    df = labeled_sample()
+    renamed = df.assign(ticker="ZZ" + df.ticker).iloc[::-1]
+    assert tra_loi_cau_hoi(df) == tra_loi_cau_hoi(renamed)
+
+
+def test_tra_loi_cau_hoi_mot_san_dong_thuan() -> None:
+    df = labeled_sample()
+    data = df[df.subgroup == "ca_hai"].assign(market="HNX")
+    answer = tra_loi_cau_hoi(data)
+    assert answer["chenh_nguon_dpt_hnx"] == 0
+    assert answer["so_ma_bat_dong"] == answer["so_ma_uu_tien_ra"] == 0
+    assert answer["hf_pct_hnx"] == answer["hf_pct_sau_ra_hnx"]
+
+
+def test_tra_loi_cau_hoi_khong_co_ma_uu_tien() -> None:
+    data = labeled_sample().assign(industry="Khác")
+    result = tra_loi_cau_hoi(data)
+    assert result["so_ma_uu_tien_ra"] == 0
+    for market in data.market.unique():
+        key = market.lower()
+        assert result[f"hf_pct_{key}"] == result[f"hf_pct_sau_ra_{key}"]
+
+
+def test_ve_bieu_do_thieu_mot_nhan_nganh(tmp_path: Path) -> None:
+    data = labeled_sample().drop(columns="industry")
+    with pytest.raises(ProjectError, match="industry"):
+        ve_bieu_do(data, tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_tra_loi_cau_hoi_chi_mot_danh_muc() -> None:
+    data = labeled_sample()
+    data = data[data.subgroup == "chi_hugging_face"].assign(market="HOSE")
+    answer = tra_loi_cau_hoi(data)
+    assert answer["so_ma_mendeley_hose"] == 0
+    assert answer["chenh_nguon_dpt_hose"] == "khong_du_du_lieu"

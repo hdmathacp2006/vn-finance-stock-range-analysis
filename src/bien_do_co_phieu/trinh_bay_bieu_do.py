@@ -6,7 +6,6 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 COLORS = ["#0F766E", "#C2592B"]
-REG_COLORS = ("#0F766E", "#C2592B", "#2563EB")
 
 
 def style_axes(
@@ -24,8 +23,10 @@ def style_axes(
         subtitle: Tieu de phu dien giai ngan ben duoi tieu de chinh.
         xlabel: Nhan truc hoanh.
         ylabel: Nhan truc tung.
+
     Tra ve:
         Khong co (None).
+
     Ngoai le:
         Khong co (None).
     """
@@ -72,8 +73,10 @@ def style_legend(ax: Axes, loc: str = "best", ncol: int = 1) -> None:
         ax: Doi tuong Matplotlib Axes can gan legend.
         loc: Chuoi chi dinh vi tri dat legend trong Matplotlib.
         ncol: So cot trong hop legend.
+
     Tra ve:
         Khong co (None).
+
     Ngoai le:
         Khong co (None).
     """
@@ -97,8 +100,10 @@ def range_subtitle(
     Tham so:
         medians: Bang pivot trung vi hai nhom danh chi muc theo san.
         market_labels: Dict anh xa tu ma san noi bo sang nhan hien thi.
+
     Tra ve:
         Chuoi tieu de phu neu ten san co chenh lech tuyet doi lon nhat.
+
     Ngoai le:
         Khong co (None).
     """
@@ -122,8 +127,10 @@ def annotate_range_gaps(
         ax: Doi tuong Matplotlib Axes can ghi chu.
         positions: Mang vi tri truc hoanh tuong ung thu tu cac san.
         medians: Bang pivot trung vi hai nhom danh chi muc theo san.
+
     Tra ve:
         Khong co (None).
+
     Ngoai le:
         Khong co (None).
     """
@@ -173,8 +180,10 @@ def catalog_figures(
         baseline: Bang so sanh hai danh muc theo tung san giao dich.
         sensitivity: Bang kich ban truoc va sau khi tach nhom ra soat (neu co).
         labels: Dict nhan hien thi theo ma san.
+
     Tra ve:
         Danh sach Matplotlib Figure cho phan so sanh danh muc.
+
     Ngoai le:
         KeyError: Khi thieu cot so sanh bat buoc trong DataFrame.
     """
@@ -217,72 +226,3 @@ def catalog_figures(
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19), ncols=len(columns))
         figures.append(fig)
     return figures
-
-
-def review_regression_figure(reg: pd.DataFrame, ridge_alpha: float) -> Figure:
-    """Ve chenh lech nhom uu tien ra soat qua OLS va Ridge theo tung san.
-
-    Tham so:
-        reg: Bang hoi quy tra ve tu `controlled_review_regression`.
-        ridge_alpha: Tham so phat L2 regularization cua mo hinh Ridge.
-    Tra ve:
-        Matplotlib Figure so sanh OLS va Ridge qua cac san.
-    Ngoai le:
-        KeyError: Khi thieu cot ket qua hoi quy bat buoc.
-    """
-    fig = Figure(figsize=(8.8, 5.0), layout="constrained", facecolor="#FFF")
-    ax = fig.subplots()
-    positions = np.arange(len(reg))
-    width = 0.25
-    specs = (
-        ("chenh_ols_khong_kiem_soat_dpt", REG_COLORS[0], "OLS chưa kiểm soát"),
-        ("chenh_ols_co_kiem_soat_dpt", REG_COLORS[1], "OLS có kiểm soát"),
-        (
-            "chenh_ridge_co_kiem_soat_dpt",
-            REG_COLORS[2],
-            f"Ridge (alpha={ridge_alpha})",
-        ),
-    )
-    for idx, (col, color, label) in enumerate(specs):
-        values = reg[col].to_numpy(dtype=float)
-        bars = ax.bar(
-            positions + (idx - 1) * width,
-            values,
-            width=width,
-            color=color,
-            edgecolor="white",
-            linewidth=0.7,
-            label=label,
-        )
-        ax.bar_label(
-            bars, fmt="%+.2f", padding=3, fontsize=8.0, color="#1E293B"
-        )
-    ax.axhline(0, color="#334155", linewidth=1.0)
-    ax.set_xticks(positions, reg["nhan_san"].tolist())
-    r2_val = float(reg["r2_cv_ridge"].iloc[0])
-    corr_val = float(reg["tuong_quan_gia_bien_do"].iloc[0])
-    cov_text = str(reg["bien_kiem_soat"].iloc[0])
-    subtitle = (
-        f"Kiểm soát {cov_text} "
-        f"(R² CV Ridge = {r2_val:.3f} · r giá–biên độ = {corr_val:+.3f})"
-        if np.isfinite(r2_val) and np.isfinite(corr_val)
-        else "Chênh lệch nhóm ưu tiên rà soát trước và sau kiểm soát biến nhiễu"
-    )
-    style_axes(
-        ax,
-        "Chênh lệch nhóm ưu tiên rà soát (OLS và Ridge kiểm soát biến nhiễu)",
-        subtitle,
-        "Sàn giao dịch",
-        "Ưu tiên rà − Phần còn lại HF (điểm phần trăm)",
-    )
-    ax.margins(y=0.22)
-    ax.legend(
-        loc="upper center",
-        bbox_to_anchor=(0.5, -0.19),
-        ncols=3,
-        frameon=True,
-        facecolor="#FFFFFF",
-        edgecolor="#E2E8F0",
-        fontsize=8.5,
-    )
-    return fig

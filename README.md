@@ -22,7 +22,7 @@ Nguồn gốc gồm [Kaggle v2](https://www.kaggle.com/api/v1/datasets/download/
 
 ## Cach chay
 
-Trên Windows, dùng Git, Git LFS và Python 3.12. Dùng tài khoản GitHub có quyền đọc kho riêng tư.
+Với ZIP đã có đủ 17 tệp trong *raw* và *external*, mở PowerShell ở gốc kho rồi bắt đầu từ bước tạo môi trường. Nếu tải từ GitHub trên Windows, dùng Git, Git LFS và Python 3.12. Dùng tài khoản GitHub có quyền đọc kho riêng tư.
 
 ```powershell
 git lfs install
@@ -38,9 +38,9 @@ py -3.12 -m venv .venv
 
 Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng phiên bản đã commit vào `data/raw/`. Tải lần đầu và cài thư viện cần mạng. Khi đã có tệp và môi trường, lệnh `tat-ca` chạy được offline.
 
-`nap.py` đọc dữ liệu từ máy, xác minh kích thước và SHA-256 của cả 17 tệp theo [cấu hình][manifest], rồi đối chiếu các trang API với CSV. Nếu ZIP giá vẫn chỉ là con trỏ Git LFS, chạy lại `git lfs pull`. Giảng viên cho phép đưa bộ dữ liệu gốc vào commit. Thư mục sinh kết quả và môi trường ảo vẫn được bỏ qua.
+`nap.py` đọc dữ liệu từ máy, xác minh kích thước và SHA-256 của cả 17 tệp theo [cấu hình][manifest], rồi đối chiếu các trang API với CSV. Nếu ZIP giá vẫn chỉ là con trỏ Git LFS, chạy lại `git lfs pull`. Dữ liệu hiện nằm trong Git và Git LFS. Quy tắc /data/ trong .gitignore chỉ loại tệp mới chưa theo dõi. Thư mục sinh kết quả và môi trường ảo vẫn được bỏ qua.
 
-Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
+Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
 ## Cau truc thu muc
 
@@ -57,8 +57,8 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 15 bảng CSV mô tả/đối chiếu (18 khi bật học máy)
-|   |-- hinh/            # 3 biểu đồ PNG (4 khi bật học máy)
+|   |-- bang/            # 15 bảng CSV mô tả/đối chiếu
+|   |-- hinh/            # 3 biểu đồ PNG
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
@@ -79,10 +79,11 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Lệnh ch�
 | `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp, kiểm tra theo quý, trọng số và từng mã. |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Thực hiện hồi quy kiểm soát OLS/Ridge và phân loại ưu tiên rà soát bằng Logistic Regression. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ đối chiếu danh mục; biểu đồ hồi quy là tùy chọn. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ so sánh, giao danh mục và độ nhạy. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
+
+Các bộ đọc cùng thực hiện `DataSource.read`. Đổi cấu trúc trang API chỉ ảnh hưởng đến bộ đọc JSON. `LamSachDuLieu` nhận quy tắc và nhật ký qua hàm khởi tạo. `thong_ke_lam_sach` kiểm tra nội dung, kiểu, thứ tự và chỉ mục của cặp bảng qua dấu vết trong `attrs`. Hãy truyền thẳng kết quả `lam_sach`, vì lưu rồi đọc CSV làm mất metadata.
 
 ## Quyet dinh lam sach du lieu
 
@@ -111,14 +112,32 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 **Kiểm độ nhạy trực tiếp hai danh mục.** B13 so sánh cách tính theo mã, gộp phiên và ngưỡng 20/60 phiên; HOSE giữ khoảng cách tuyệt đối lớn nhất ở bốn kịch bản. B14 theo quý cho thấy HOSE âm cả sáu quý; UPCoM đổi dấu từ 2022Q2. B15 bỏ từng mã: cả 84/84 lần trên HOSE và 25/25 lần trên UPCoM vẫn có hiệu âm. Không dùng B2/B4/B8/B9 (nhóm Cả hai — Chỉ một) thay cho so sánh danh mục; đó là phép bổ trợ.
 
-**Phần mở rộng tùy chọn.** Mặc định `bat_hoc_may: false` để phần chính tập trung thống kê mô tả. Nếu muốn khảo sát thêm, sửa thành `true` trong YAML rồi chạy lại `phan-tich` và `bieu-do`; khi đủ điều kiện mô hình sẽ sinh B10–B12 và H4. Kết quả ML không phải bằng chứng nhãn đúng/sai, không phải dự báo giá.
+**Ví dụ kiểm tra độ nhạy.** VES có 47 phiên với trung vị 9,5238%. Khi đặt ngưỡng 60 phiên, UPCoM chỉ còn 23 mã HF. Trung vị HF giảm từ 4,1222% xuống 3,7500% và hiệu Mendeley trừ HF còn −0,0768 điểm phần trăm. B7 ghi số phiên, B13 ghi hiệu từng kịch bản và B15 ghi kết quả khi bỏ VES.
 
-**Kiểm tính nhất quán.** Metadata trung gian gắn mẫu sạch với manifest, quy tắc và SHA-256; đầu ra phân tích và biểu đồ được xác minh theo cấu hình và hash từng tệp trước khi đưa vào JSON. Chạy lại giai đoạn trước sẽ vô hiệu hóa đầu ra phụ thuộc cũ. Với bảng sạch còn hợp lệ, đổi riêng tham số độ nhạy hoặc ML chỉ cần chạy lại phân tích rồi vẽ.
+Các thử nghiệm mô hình cũ nằm ở mốc Git 054ee6f. Bản này chỉ dùng thống kê mô tả.
+
+**Kiểm tính nhất quán.** Metadata trung gian gắn mẫu sạch với manifest, quy tắc và SHA-256; đầu ra phân tích và biểu đồ được xác minh theo cấu hình và hash từng tệp trước khi đưa vào JSON. Chạy lại giai đoạn trước sẽ vô hiệu hóa đầu ra phụ thuộc cũ. Với bảng sạch còn hợp lệ, đổi riêng ngưỡng số phiên chỉ cần chạy lại phân tích rồi vẽ.
 
 **Giới hạn.** Hai danh mục được ghi nhận ở hai thời điểm khác nhau. Kết quả mô tả biên độ giá trong phiên của các mã ghép được, cùng nhãn sàn và đủ dữ liệu. Phép tạm để riêng dùng để kiểm độ nhạy, chưa xác nhận danh mục nào đúng hoặc dự báo sinh lời.
 
 ## Moi truong
 
-Kiểm tra trên Windows 11 với Python 3.12.5. Dùng XeLaTeX (hoặc LuaLaTeX) trong `tai_lieu/` để biên dịch hai lần `BAO_CAO.tex` và `SLIDE.tex` sau khi chạy pipeline. Nếu có thêm `background.png`, báo cáo tự sử dụng ảnh nền mờ; thiếu ảnh nền không làm lỗi biên dịch. Phiên bản NumPy, pandas, Matplotlib, scikit-learn, PyYAML và pytest được ghim trong [requirements.txt](requirements.txt).
+Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 71 hàm kiểm thử, 83 trường hợp sau khi tham số hóa. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
+
+```powershell
+Push-Location tai_lieu
+try {
+    foreach ($doc in 'BAO_CAO','SLIDE') {
+        foreach ($pass in 1,2) {
+            xelatex -interaction=nonstopmode -halt-on-error "$doc.tex"
+            if ($LASTEXITCODE -ne 0) { throw "Loi bien dich $doc" }
+        }
+    }
+} finally { Pop-Location }
+```
+
+Giữ `background.png` và hai logo trong `tai_lieu/`. Ảnh nền đã có màu nhạt. XeLaTeX đặt ảnh nguyên độ đậm sau phần nội dung, bắt đầu ở trang sau bìa. Lần biên dịch thứ hai cập nhật tọa độ, số trang và tham chiếu.
+
+Nhóm dùng công cụ hỗ trợ sinh mã và biên tập để kiểm tra dữ liệu, sửa mã và tài liệu. Sáu commit không gộp mang hai danh tính `Trợ lý triển khai` và `Py4DS Nhóm 21` tính đến `054ee6f` được thống kê riêng. Khi kiểm tra bảng phân công, dùng `git shortlog -sn --no-merges HEAD`. Nhóm giữ tên sáu hàm công khai theo đề và các tên lớp hiện có để duy trì giao diện.
 
 [manifest]: cau_hinh.yaml

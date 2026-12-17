@@ -10,11 +10,31 @@ import pandas as pd
 
 
 class ProjectError(Exception):
-    """Ngoai le nghiep vu khi cau hinh, du lieu hoac trang thai phan tich sai."""
+    """Ngoai le nghiep vu khi cau hinh, du lieu hoac trang thai phan tich sai.
+
+    Tham so:
+        args: Thong tin ve tep, cot hoac quy tac gap loi.
+
+    Tra ve:
+        Doi tuong ProjectError.
+
+    Ngoai le:
+        Khong phat sinh ngoai le rieng khi khoi tao.
+    """
 
 
 class DataSource(ABC):
-    """Giao dien abstract cho cac lop doc nguon tho."""
+    """Giao dien abstract cho cac lop doc nguon tho.
+
+    Tham so:
+        Khong co. Lop con cai dat read(file_path).
+
+    Tra ve:
+        Giao dien doc DataFrame cua cac lop con.
+
+    Ngoai le:
+        TypeError: Khong the khoi tao truc tiep lop truu tuong.
+    """
 
     @abstractmethod
     def read(self, file_path: Path) -> pd.DataFrame:
@@ -22,23 +42,37 @@ class DataSource(ABC):
 
         Tham so:
             file_path: Duong dan tep dau vao.
+
         Tra ve:
             DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Tep khong doc duoc hoac khong dung luoc do nguon.
         """
 
 
 class CleaningLog:
-    """Theo doi cac moc xu ly va bon bo dem khuyet tat."""
+    """Theo doi cac moc xu ly va bon bo dem khuyet tat.
+
+    Tham so:
+        Khong co.
+
+    Tra ve:
+        Doi tuong CleaningLog.
+
+    Ngoai le:
+        ProjectError: Bo dem am hoac nhan khuyet tat khong hop le.
+    """
 
     def __init__(self) -> None:
         """Khoi tao cac moc xu ly va bon bo dem rong.
 
         Tham so:
             Khong co.
+
         Tra ve:
             None.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -49,8 +83,10 @@ class CleaningLog:
 
         Tham so:
             Khong co (None).
+
         Tra ve:
             None.
+
         Ngoai le:
             Khong co.
         """
@@ -69,10 +105,12 @@ class CleaningLog:
         Tham so:
             count: So dem can ghi.
             label: Nhan mo ta gia tri.
+
         Tra ve:
             So nguyen.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Gia tri la bool, so am hoac khong phai so nguyen.
         """
         if isinstance(count, bool):
             raise ProjectError(f"CleaningLog: boolean count at {label!r}")
@@ -94,8 +132,10 @@ class CleaningLog:
 
         Tham so:
             Khong co.
+
         Tra ve:
             dict[str, int].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -107,8 +147,10 @@ class CleaningLog:
 
         Tham so:
             Khong co.
+
         Tra ve:
             dict[str, int].
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -120,10 +162,12 @@ class CleaningLog:
         Tham so:
             category: Ten bo dem khuyet tat.
             count: So dem can ghi.
+
         Tra ve:
             None.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: Ten khuyet tat la hoac so dem am.
         """
         if category not in self._defects:
             raise ProjectError(
@@ -137,10 +181,12 @@ class CleaningLog:
         Tham so:
             step_name: Ten moc xu ly.
             count: So dem can ghi.
+
         Tra ve:
             None.
+
         Ngoai le:
-            ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+            ProjectError: So dong khong phai so nguyen khong am.
         """
         self._steps[step_name] = self.parse_non_negative(count, step_name)
 
@@ -149,8 +195,10 @@ class CleaningLog:
 
         Tham so:
             Khong co.
+
         Tra ve:
             So nguyen.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -161,8 +209,10 @@ class CleaningLog:
 
         Tham so:
             Khong co.
+
         Tra ve:
             Chuoi.
+
         Ngoai le:
             Khong co ngoai le rieng.
         """
@@ -180,10 +230,12 @@ def validate_columns(
         df: DataFrame dau vao.
         required_cols: Cac cot bat buoc.
         source_name: Ten nguon de bao loi.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Bang rong hoac thieu cot bat buoc.
     """
     missing = set(required_cols).difference(df.columns)
     if missing:
@@ -201,8 +253,10 @@ def order_markets(
     Tham so:
         present: Cac ma san co trong mau.
         configured: Thu tu ma san cau hinh.
+
     Tra ve:
         list[str].
+
     Ngoai le:
         Khong co ngoai le rieng.
     """
@@ -217,10 +271,12 @@ def read_json_mapping(path: Path) -> dict:
 
     Tham so:
         path: Duong dan tep JSON hoac tep can kiem.
+
     Tra ve:
         Dict ket qua.
+
     Ngoai le:
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: JSON bi hong hoac goc khong phai object.
     """
     if not path.exists():
         return {}
@@ -239,10 +295,12 @@ def write_json_mapping(path: Path, payload: dict) -> None:
     Tham so:
         path: Duong dan tep JSON hoac tep can kiem.
         payload: Dict noi dung JSON.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ProjectError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        ProjectError: Khong ghi duoc tep JSON dich.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -259,10 +317,12 @@ def file_hash(path: Path) -> str:
 
     Tham so:
         path: Duong dan tep JSON hoac tep can kiem.
+
     Tra ve:
         Chuoi.
+
     Ngoai le:
-        OSError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        OSError: Khong the truy cap tep hoac thu muc.
     """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -273,16 +333,18 @@ def rules_hash(config: dict) -> str:
 
     Tham so:
         config: Dict cau hinh.
+
     Tra ve:
         Chuoi.
+
     Ngoai le:
-        KeyError: Khi du lieu, cau hinh hoac thao tac khong hop le.
+        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
     rules = {key: config[key] for key in ("gia", "mendeley", "api", "tep_nguon")}
     rules["phan_tich"] = {
         key: value
         for key, value in config["phan_tich"].items()
-        if key not in {"nguong_phien", "nhan_thi_truong", "ridge_alpha", "bat_hoc_may"}
+        if key not in {"nguong_phien", "nhan_thi_truong"}
     }
     return hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
 
@@ -292,8 +354,10 @@ def analysis_hash(config: dict) -> str:
 
     Tham so:
         config: Cau hinh da kiem tra.
+
     Tra ve:
         Chuoi SHA-256 dang hex.
+
     Ngoai le:
         KeyError: Khi thieu muc cau hinh.
     """
