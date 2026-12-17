@@ -60,6 +60,21 @@ def test_nap_du_lieu_zip(tmp_path):
     assert list(tmp_path.iterdir()) == [zip_path]
 
 
+@pytest.mark.parametrize("extension", [".csv", ".zip"])
+def test_nap_du_lieu_reports_bad_encoding_with_path(tmp_path, extension):
+    path = tmp_path / f"bad_encoding{extension}"
+    if extension == ".csv":
+        path.write_bytes(b"Code,Name,IndustryName,Exchange\nTST,\xff,Finance,HOSE\n")
+    else:
+        with ZipFile(path, "w") as archive:
+            archive.writestr(
+                "OHLC_data_all_time/TST.csv",
+                b"time,ticker,open,high,low,close,volume\n2022-01-03,\xff,1,2,1,1,3\n",
+            )
+    with pytest.raises(ProjectError, match=r"bad_encoding"):
+        nap_du_lieu(path)
+
+
 def test_nap_du_lieu_pagination_and_missing_page(tmp_path):
     api_cfg = load_config()["api"] | {"kich_thuoc_trang": 2}
     for offset, row_ids in [(0, [0, 1]), (2, [2])]:
