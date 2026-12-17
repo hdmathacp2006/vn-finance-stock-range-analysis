@@ -38,7 +38,7 @@ Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng p
 
 `nap.py` đọc dữ liệu từ máy, xác minh kích thước và SHA-256 của cả 17 tệp theo [cấu hình][manifest], rồi đối chiếu các trang API với CSV. Nếu ZIP giá vẫn chỉ là con trỏ Git LFS, chạy lại `git lfs pull`. Giảng viên cho phép đưa bộ dữ liệu gốc vào commit. Thư mục sinh kết quả và môi trường ảo vẫn được bỏ qua.
 
-Nếu dùng ZIP nộp bài có sẵn 17 tệp, có thể chạy từ thư mục giải nén sau khi cài môi trường. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
+Bản bàn giao nằm trên nhánh phan-tich-danh-muc của kho GitHub. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
 ## Cau truc thu muc
 
@@ -61,7 +61,7 @@ vn-finance-stock-range-analysis/
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
 
-ZIP có sẵn 17 tệp đầu vào và kết quả lần chạy gần nhất. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Bản clone dùng Git LFS để lấy ZIP giá.
+Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả.
 
 ## Danh sach lop
 
