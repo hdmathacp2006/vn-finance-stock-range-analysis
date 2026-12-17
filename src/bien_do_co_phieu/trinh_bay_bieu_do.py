@@ -338,8 +338,9 @@ def catalog_figures(
                 for value in table[column]
             ], padding=3)
         ax.set_xticks(positions, market_labels)
-        ax.set(xlabel="Sàn giao dịch", ylabel=ylabel, title=title, ylim=(0, None))
-        ax.margins(y=0.23)
-        ax.legend(loc="upper left")
+        peak = table[columns].max().max()
+        ax.set(xlabel="Sàn giao dịch", ylabel=ylabel, title=title)
+        ax.set_ylim(0, peak * 1.18 if peak > 0 else 1)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19), ncols=len(columns))
         figures.append(fig)
     return figures
