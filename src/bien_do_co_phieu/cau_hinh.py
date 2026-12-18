@@ -1,4 +1,5 @@
 """Doc va kiem tra cau hinh co duong dan tuong doi."""
+import re
 from datetime import date
 from pathlib import Path
 
@@ -209,6 +210,65 @@ def validate_paths(config: dict) -> None:
             )
 
 
+def validate_source_manifest(manifest: object) -> None:
+    """Kiem tra luoc do va duong dan trong manifest tep nguon.
+
+    Tham so:
+        manifest: Gia tri tep_nguon doc tu YAML.
+
+    Tra ve:
+        None.
+
+    Ngoai le:
+        ProjectError: Manifest sai duong dan, dung luong hoac dinh dang SHA-256.
+    """
+    if not isinstance(manifest, dict) or not manifest:
+        raise ProjectError("tep_nguon must contain the local snapshot")
+    for name, entry in manifest.items():
+        if not isinstance(name, str):
+            raise ProjectError(f"Invalid manifest path: {name!r}")
+        path = Path(name)
+        if path.anchor or ".." in path.parts or path.as_posix() != name:
+            raise ProjectError(f"Invalid manifest path: {name}")
+        if path.parts[:2] not in (("data", "raw"), ("data", "external")) or len(path.parts) < 3:
+            raise ProjectError(f"Source path must be in raw or external: {name}")
+        if not isinstance(entry, dict) or type(entry.get("bytes")) is not int:
+            raise ProjectError(f"Invalid byte count for {name}")
+        digest = entry.get("sha256")
+        if entry["bytes"] < 1 or not isinstance(digest, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", digest
+        ):
+            raise ProjectError(f"Invalid size or SHA-256 for {name}")
+
+
+def validate_report_settings(config: dict) -> None:
+    """Kiem tra nhan uu tien va dong bo tuy chon doi chieu.
+
+    Tham so:
+        config: Cau hinh co duong dan dau ra da kiem tra.
+
+    Tra ve:
+        None.
+
+    Ngoai le:
+        ProjectError: Thieu nhan uu tien hoac thu muc doi chieu mau thuan.
+    """
+    report = config.get("doi_chieu")
+    if not isinstance(report, dict):
+        raise ProjectError("doi_chieu must be a mapping")
+    labels = report.get("nhan_uu_tien")
+    if not isinstance(labels, list) or not labels or any(
+        not isinstance(label, str) or not label.strip() for label in labels
+    ):
+        raise ProjectError("doi_chieu.nhan_uu_tien must contain non-empty labels")
+
+    output_dir = config["dau_ra"]["bang"]
+    if "thu_muc" in report and Path(report["thu_muc"]) != Path(output_dir):
+        raise ProjectError("doi_chieu.thu_muc must agree with dau_ra.bang")
+    report["thu_muc"] = output_dir
+    report["thi_truong"] = config["phan_tich"]["thi_truong"]
+
+
 def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
     """Doc YAML va xac minh cac muc cau hinh, duong dan, thu muc doi chieu.
 
@@ -225,35 +285,9 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
         with Path(config_path).open(encoding="utf-8") as handle:
             config = yaml.safe_load(handle)
         validate_sections(config)
-        files = config.get("tep_nguon")
-        if not isinstance(files, dict) or not files:
-            raise ProjectError("tep_nguon must contain the local snapshot")
-        for name, entry in files.items():
-            path = Path(name)
-            if path.anchor or ".." in path.parts or path.as_posix() != name:
-                raise ProjectError(f"Invalid manifest path: {name}")
-            if path.parts[:2] not in (("data", "raw"), ("data", "external")):
-                raise ProjectError(f"Source path must be in raw or external: {name}")
-            if not isinstance(entry, dict) or type(entry.get("bytes")) is not int:
-                raise ProjectError(f"Invalid byte count for {name}")
-            digest = entry.get("sha256")
-            if entry["bytes"] < 1 or not isinstance(digest, str) or len(digest) != 64:
-                raise ProjectError(f"Invalid size or SHA-256 for {name}")
-        doi_chieu = config.get("doi_chieu")
-        review = (
-            doi_chieu.get("nhan_uu_tien")
-            if isinstance(doi_chieu, dict)
-            else None
-        )
-        if not isinstance(review, list) or not review or any(
-            not isinstance(label, str) or not label.strip() for label in review
-        ):
-            raise ProjectError("doi_chieu.nhan_uu_tien must contain non-empty labels")
         validate_paths(config)
-        if "thu_muc" in doi_chieu and Path(doi_chieu["thu_muc"]) != Path(config["dau_ra"]["bang"]):
-            raise ProjectError("doi_chieu.thu_muc must agree with dau_ra.bang")
-        doi_chieu["thu_muc"] = config["dau_ra"]["bang"]
-        doi_chieu["thi_truong"] = config["phan_tich"]["thi_truong"]
+        validate_source_manifest(config.get("tep_nguon"))
+        validate_report_settings(config)
         return config
     except (OSError, KeyError, TypeError, ValueError, ProjectError, yaml.YAMLError) as exc:
         raise ProjectError(

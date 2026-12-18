@@ -13,10 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.bien_do_co_phieu.cau_hinh import load_config
 from src.bien_do_co_phieu.lop_co_so import (
     CleaningLog,
+    DataSource,
     ProjectError,
     validate_columns,
 )
-from src.bien_do_co_phieu.nap import PaginatedApiSource, nap_du_lieu
+from src.bien_do_co_phieu.nap import DataLoader, PaginatedApiSource, nap_du_lieu
 
 
 def test_nap_du_lieu_csv():
@@ -128,6 +129,62 @@ def test_nap_du_lieu_config_blocks_raw_overwrite(tmp_path):
     cfg_path = tmp_path / "cau_hinh.yaml"
     cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
     with pytest.raises(ProjectError, match="dau_ra.sach"):
+        load_config(cfg_path)
+
+
+def test_data_loader_reads_injected_sources_with_nested_paths(tmp_path):
+    cfg = load_config()
+    cfg["gia"]["duong_dan"] = "data/raw/prices/sample.zip"
+    cfg["mendeley"]["duong_dan"] = "data/raw/catalogs/company.csv"
+    cfg["api"]["duong_dan"] = "data/raw/catalogs/pages"
+    cfg["api"]["doi_chieu"] = "data/external/catalogs/reference.csv"
+
+    paths = []
+    frames = {
+        "gia": pd.DataFrame({"ticker": ["A"], "nguon": ["gia"]}),
+        "mendeley": pd.DataFrame({"ticker": ["A"], "nguon": ["mendeley"]}),
+        "api": pd.DataFrame(
+            {"ticker": ["A"], "company_api": ["Co A"], "sector": ["Finance"],
+             "market_api": ["HOSE"], "nguon": ["api"]},
+            dtype="string",
+        ),
+    }
+    frames["gia"].attrs["so_dong_tho"] = 2
+    frames["api"].attrs["api_trang"] = 1
+
+    class FixtureSource(DataSource):
+        def __init__(self, frame):
+            self.frame = frame
+
+        def read(self, file_path):
+            paths.append(file_path)
+            return self.frame
+
+    raw = tmp_path / "raw"
+    ref = tmp_path / "external" / "catalogs" / "reference.csv"
+    ref.parent.mkdir(parents=True)
+    ref.write_text("ticker,name,sector,market\nA,Co A,Finance,HOSE\n", encoding="utf-8")
+    loader = DataLoader(cfg, {key: FixtureSource(frame) for key, frame in frames.items()})
+
+    received = loader.read_all(raw)
+    assert paths == [
+        raw / "prices/sample.zip", raw / "catalogs/company.csv", raw / "catalogs/pages"
+    ]
+    assert received["nguon"].tolist() == ["gia", "mendeley", "api"]
+    assert received.attrs == {"so_dong_tho": 4, "api_trang": 1}
+    ref.write_text("ticker,name,sector,market\nA,Co A,Finance,HNX\n", encoding="utf-8")
+    with pytest.raises(ProjectError, match="reference.csv: API reference CSV mismatch"):
+        loader.read_all(raw)
+
+
+def test_load_config_rejects_non_hex_manifest_digest(tmp_path):
+    cfg = load_config()
+    name, record = next(iter(cfg["tep_nguon"].items()))
+    record["sha256"] = "z" * 64
+    cfg_path = tmp_path / "cau_hinh.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+
+    with pytest.raises(ProjectError, match=f"Invalid size or SHA-256 for {name}"):
         load_config(cfg_path)
 
 

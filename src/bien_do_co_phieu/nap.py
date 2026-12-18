@@ -1,10 +1,11 @@
 """Nap gia ZIP, danh muc CSV va cac trang REST API."""
 from pathlib import Path
+
 import pandas as pd
 
 from .cau_hinh import load_config
 from .doc_nguon import CatalogCsvSource, PaginatedApiSource, ZipPriceSource
-from .lop_co_so import DataSource, ProjectError, file_hash, validate_columns
+from .lop_co_so import DataSource, ProjectError, validate_columns
 
 
 class DataLoader:
@@ -18,7 +19,7 @@ class DataLoader:
         Doi tuong DataLoader.
 
     Ngoai le:
-        ProjectError: Tep dau vao thieu hoac khong khop snapshot.
+        ProjectError: Nguon khong doc duoc hoac API khac CSV doi chieu.
     """
 
     def __init__(
@@ -81,7 +82,7 @@ class DataLoader:
         """
         ref_path = Path(self.config["api"]["doi_chieu"])
         if raw_dir is not None:
-            ref_path = raw_dir.parent / ref_path.parent.name / ref_path.name
+            ref_path = raw_dir.parent / ref_path.relative_to("data")
         try:
             col_map = self.config["api"]["cot"]
             ref_df = pd.read_csv(ref_path, dtype="string", keep_default_na=False)
@@ -95,47 +96,6 @@ class DataLoader:
                 f"{ref_path}: API reference CSV mismatch ({exc})"
             ) from exc
 
-    def verify_snapshot(self) -> dict[str, str]:
-        """Kiem tra dung luong va SHA-256 tung tep nguon trong manifest.
-
-        Tham so:
-            Khong co.
-
-        Tra ve:
-            dict[str, str].
-
-        Ngoai le:
-            ProjectError: Tep thieu, sai kich thuoc hoac sai SHA-256.
-        """
-        manifest = self.config["tep_nguon"]
-        pages = Path(self.config["api"]["duong_dan"])
-        files = {Path(self.config[key]["duong_dan"]) for key in ("gia", "mendeley")}
-        files.add(Path(self.config["api"]["doi_chieu"]))
-        files.update(pages.glob("page-*.json"))
-        expected = {Path(name) for name in manifest}
-        missing = sorted(path.as_posix() for path in expected if not path.is_file())
-        if missing:
-            raise ProjectError(
-                f"Missing input: {', '.join(missing)}. Run git lfs pull after clone."
-            )
-        if files != expected:
-            raise ProjectError("Input file list differs from tep_nguon in cau_hinh.yaml")
-        hashes = {}
-        for name, entry in manifest.items():
-            path = Path(name)
-            try:
-                if path.stat().st_size != entry["bytes"]:
-                    raise ProjectError(
-                        f"{name}: invalid size. Run git lfs pull if still a pointer."
-                    )
-                digest = file_hash(path)
-            except OSError as exc:
-                raise ProjectError(f"{name}: cannot verify local input ({exc})") from exc
-            if digest != entry["sha256"]:
-                raise ProjectError(f"{name}: SHA-256 mismatch")
-            hashes[name] = digest
-        return hashes
-
     def read_all(self, raw_dir: Path | None = None) -> pd.DataFrame:
         """Doc ca ba nguon va doi chieu API voi CSV.
 
@@ -148,17 +108,33 @@ class DataLoader:
         Ngoai le:
             ProjectError: Khong doc du ba nguon hoac API khac CSV.
         """
-        tables = []
-        for key in ("gia", "mendeley", "api"):
-            cfg_path = Path(self.config[key]["duong_dan"])
-            target = cfg_path if raw_dir is None else raw_dir / cfg_path.name
-            tables.append(self.sources[key].read(target))
-        price_df, catalog_df, api_df = tables
+        price_df = self.read_source("gia", raw_dir)
+        catalog_df = self.read_source("mendeley", raw_dir)
+        api_df = self.read_source("api", raw_dir)
         self.verify_api_reference(api_df, raw_dir)
-        combined = pd.concat(tables, ignore_index=True)
+        combined = pd.concat([price_df, catalog_df, api_df], ignore_index=True)
         combined.attrs.update(price_df.attrs | api_df.attrs)
-        combined.attrs["so_dong_tho"] += len(catalog_df) + len(api_df)
+        price_count = price_df.attrs.get("so_dong_tho", len(price_df))
+        combined.attrs["so_dong_tho"] = price_count + len(catalog_df) + len(api_df)
         return combined
+
+    def read_source(self, source_key: str, raw_dir: Path | None) -> pd.DataFrame:
+        """Doc mot nguon da cau hinh qua DataSource tuong ung.
+
+        Tham so:
+            source_key: Khoa gia, mendeley hoac api.
+            raw_dir: Thu muc thay cho data/raw, neu co.
+
+        Tra ve:
+            DataFrame do bo doc nguon tra ve.
+
+        Ngoai le:
+            ProjectError: Tep nguon thieu hoac du lieu sai luoc do.
+        """
+        path = Path(self.config[source_key]["duong_dan"])
+        if raw_dir is not None:
+            path = raw_dir / path.relative_to("data/raw")
+        return self.sources[source_key].read(path)
 
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:

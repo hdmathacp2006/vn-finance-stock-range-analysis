@@ -25,6 +25,7 @@ from src.bien_do_co_phieu.phan_tich import (
     RangeAnalyzer,
     ReportChecks,
 )
+from src.bien_do_co_phieu.xac_minh_nguon import SourceSnapshotVerifier
 from src.bien_do_co_phieu.xuat_ket_qua import (
     build_stage_logger,
     build_summary_payload,
@@ -68,6 +69,7 @@ class PipelineRunner:
         self.config_path = Path(config_path)
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
+        self.snapshot_verifier = SourceSnapshotVerifier(self.config)
         self.analyzer = RangeAnalyzer(self.config)
         self.subgroup_analyzer = HfSubgroupAnalyzer(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
@@ -170,7 +172,7 @@ class PipelineRunner:
             ProjectError: Khi du lieu tho hoac viec ghi tep bi loi.
         """
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        hashes = self.loader.verify_snapshot()
+        hashes = self.snapshot_verifier.verify()
         raw_df = self.loader.read_all()
         self.logger.info("local=%d | SHA-256 OK", len(hashes))
         invalidate_outputs(self.config, "nap")
@@ -182,9 +184,7 @@ class PipelineRunner:
             "sha256_tiep_nhan": file_hash(Path(self.config["dau_ra"]["tiep_nhan"])),
             "so_dong_tho": raw_rows,
             "so_dong_nap": int(len(raw_df)),
-            "attrs": {
-                k: int(v) if isinstance(v, int) else v for k, v in raw_df.attrs.items()
-            },
+            "attrs": {k: int(v) if isinstance(v, int) else v for k, v in raw_df.attrs.items()},
         }
         write_json_mapping(Path(self.config["dau_ra"]["thong_tin_nap"]), meta)
         note = "Loc khung ngay cau hinh va ghep 3 nguon doc lap"
