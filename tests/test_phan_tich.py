@@ -171,7 +171,8 @@ def test_so_sanh_danh_muc_tinh_tay() -> None:
         "range_pct": [1, 3, 5, 7, 11],
     })
     before = data.copy(deep=True)
-    row = ReportChecks.compare_catalogs(data).iloc[0]
+    checks = ReportChecks(RangeAnalyzer.from_config_path())
+    row = checks.compare_catalogs(data).iloc[0]
     assert (row.so_ma_hop, row.so_ma_chung, row.so_ma_mendeley, row.so_ma_hf) == (3, 1, 2, 2)
     assert (row.mendeley_pct, row.hf_pct, row.chenh_nguon_dpt) == (5, 7, -2)
     pd.testing.assert_frame_equal(data, before)
@@ -182,16 +183,17 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
     data = pd.DataFrame({
         "market": ["HNX"], "ticker": ["A"], "subgroup": ["chi_mendeley"], "range_pct": [3.0]
     })
-    row = ReportChecks.compare_catalogs(data).iloc[0]
+    checks = ReportChecks(RangeAnalyzer.from_config_path())
+    row = checks.compare_catalogs(data).iloc[0]
     assert row.so_ma_hf == 0 and pd.isna(row.chenh_nguon_dpt)
     with pytest.raises(ProjectError, match='empty table'):
-        ReportChecks.compare_catalogs(data.iloc[:0])
+        checks.compare_catalogs(data.iloc[:0])
     with pytest.raises(ProjectError):
-        ReportChecks.compare_catalogs(pd.concat([data, data.assign(subgroup="ca_hai")]))
+        checks.compare_catalogs(pd.concat([data, data.assign(subgroup="ca_hai")]))
     with pytest.raises(ProjectError):
-        ReportChecks.compare_catalogs(data.drop(columns="subgroup"))
+        checks.compare_catalogs(data.drop(columns="subgroup"))
     with pytest.raises(ProjectError):
-        ReportChecks.compare_catalogs(data.assign(subgroup="unknown"))
+        checks.compare_catalogs(data.assign(subgroup="unknown"))
 
 
 def load_sample() -> pd.DataFrame:
@@ -313,7 +315,7 @@ def test_conflicting_classification_and_missing_labels():
     with pytest.raises(ProjectError, match="conflicting classifications"):
         analyzer.group_levels(conflicting)
     with pytest.raises(ProjectError, match="missing label"):
-        ReportChecks(load_config()["doi_chieu"]).tables(df.assign(industry=pd.NA))
+        ReportChecks(RangeAnalyzer.from_config_path()).tables(df.assign(industry=pd.NA))
 
 
 def test_tra_loi_cau_hoi_do_nhay_tinh_tay():
@@ -321,7 +323,7 @@ def test_tra_loi_cau_hoi_do_nhay_tinh_tay():
                        "subgroup": ["ca_hai", "ca_hai", "chi_mendeley", "chi_hugging_face"],
                        "range_pct": [1., 5., 7., 11.],
                        "date": ["2021-07-01", "2021-07-02", "2021-07-01", "2021-07-01"]})
-    checks = ReportChecks(load_config()["doi_chieu"])
+    checks = ReportChecks(RangeAnalyzer.from_config_path())
     table = checks.weighting_sensitivity(df, [2, 3]).set_index(["kich_ban", "nguong_phien"])
     assert table.loc[("theo_ma", 0), "chenh_nguon_dpt"] == -2
     assert table.loc[("gop_phien", 0), "chenh_nguon_dpt"] == 0
@@ -379,11 +381,16 @@ def test_hf_subgroup_analyzer_phan_nhom_va_tinh_tay() -> None:
     df = pd.DataFrame([
         ("DT1", "2022-01-03", 10000.0, "HOSE", "ca_hai", "ca_hai", "Ngân hàng", "Finance", 2.0),
         ("DT2", "2022-01-03", 12000.0, "HOSE", "ca_hai", "ca_hai", "Ngân hàng", "Finance", 4.0),
-        ("BDS1", "2022-01-03", 15000.0, "HOSE", "chi_mot", "chi_hugging_face", "Bất động sản", "Finance", 4.0),
-        ("BDS2", "2022-01-03", 15000.0, "HOSE", "chi_mot", "chi_hugging_face", "Phát triển bất động sản", "Finance", 6.0),
-        ("KH1", "2022-01-03", 8000.0, "HOSE", "chi_mot", "chi_hugging_face", "Xây dựng", "Finance", 8.0),
-        ("MEN1", "2022-01-03", 9000.0, "HOSE", "chi_mot", "chi_mendeley", "Ngân hàng", "Finance", 10.0),
-    ], columns=["ticker", "date", "close", "market", "group", "subgroup", "industry", "sector", "range_pct"])
+        ("BDS1", "2022-01-03", 15000.0, "HOSE",
+            "chi_mot", "chi_hugging_face", "Bất động sản", "Finance", 4.0),
+        ("BDS2", "2022-01-03", 15000.0, "HOSE",
+            "chi_mot", "chi_hugging_face", "Phát triển bất động sản", "Finance", 6.0),
+        ("KH1", "2022-01-03", 8000.0, "HOSE",
+            "chi_mot", "chi_hugging_face", "Xây dựng", "Finance", 8.0),
+        ("MEN1", "2022-01-03", 9000.0, "HOSE",
+            "chi_mot", "chi_mendeley", "Ngân hàng", "Finance", 10.0),
+    ], columns=["ticker", "date", "close", "market",
+            "group", "subgroup", "industry", "sector", "range_pct"])
     analyzer = HfSubgroupAnalyzer(RangeAnalyzer.from_config_path())
     assert "markets=" in repr(analyzer) and len(analyzer.priority_labels) >= 1
 
@@ -392,7 +399,7 @@ def test_hf_subgroup_analyzer_phan_nhom_va_tinh_tay() -> None:
     assert tbl["so_ma"].to_dict() == {"dong_thuan": 2, "bds_chi_hf": 2, "khac_chi_hf": 1}
     assert np.allclose(tbl["ty_trong_hf_pct"], [40.0, 40.0, 20.0])
     assert np.allclose(tbl["median_pct"], [3.0, 5.0, 8.0])
-    assert pd.isna(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"]) or np.isclose(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"], 0.0)
+    assert np.isclose(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"], 0.0)
     assert np.isclose(tbl.loc["bds_chi_hf", "chenh_voi_dong_thuan_dpt"], 2.0)
     assert np.isclose(tbl.loc["khac_chi_hf", "chenh_voi_dong_thuan_dpt"], 5.0)
 
