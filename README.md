@@ -42,6 +42,9 @@ Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng p
 
 Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
+**Kiểm tra tái lập.** Từ bản mã a5ab0c2 chưa có thư mục dữ liệu, khôi phục 17 tệp đầu vào đã theo dõi trong Git và Git LFS rồi chạy toàn bộ khi chặn mạng. Lượt kiểm tra trên Windows 11 với Python 3.12.5 hoàn tất trong 64,81 giây, sinh 52.075 dòng sạch. SHA-256 của cả 17 tệp đầu vào giữ nguyên. 15 bảng CSV và 3 hình PNG khớp từng byte với lần chạy đối chiếu.
+
+
 ## Cau truc thu muc
 
 ```text
