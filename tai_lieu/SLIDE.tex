@@ -13,7 +13,7 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}{\hspace{1em}\footnotesize MTH10605 \textbullet\ Nhóm 21\hfill\insertframenumber/\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
 \graphicspath{{./}{tai_lieu/}{../ket_qua/hinh/}{ket_qua/hinh/}}
-\newcommand{\fig}[1]{\centering\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{#1}}
+\newcommand{\fig}[1]{\centering\includegraphics[width=\linewidth,height=0.56\textheight,keepaspectratio]{#1}}
 \begin{document}
 \begin{frame}[plain]
 \begin{columns}
@@ -21,7 +21,7 @@
 \column{.13\textwidth}\centering\includegraphics[width=\linewidth]{logo_khoa.png}
 \column{.72\textwidth}
 \small Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM\\
-Khoa Toán -- Tin học \quad MTH10605, 24TTH, Nhóm 21
+Khoa Toán -- Tin học \quad MTH10605, lớp 24TTH, Nhóm 21
 \end{columns}
 \vspace{.7em}
 {\color{deep}\LARGE\bfseries So sánh biên độ giá trong phiên\\ của cổ phiếu tài chính Việt Nam\par}
@@ -30,15 +30,17 @@ Khoa Toán -- Tin học \quad MTH10605, 24TTH, Nhóm 21
 \vspace{.5em}
 \small
 \begin{tabular}{ll}
-Đặng Phước Hùng (24110164) & Slide 1--3\\
-Nguyễn Phi Hùng (24110165) & Slide 4--6\\
-Tô Quang Nhật (24110095) & Slide 7--9\\
-Trần Phương Thảo (24110242) & Slide 10--12
+Đặng Phước Hùng (24110164) & trình bày slide 1--3\\
+Nguyễn Phi Hùng (24110165) & trình bày slide 4--6\\
+Tô Quang Nhật (24110095) & trình bày slide 7--8\\
+Trần Phương Thảo (24110242) & trình bày slide 9--11
 \end{tabular}
 \vfill GVHD: ThS. Hà Minh Tuấn \hfill Tháng 12/2026
 \end{frame}
-\begin{frame}{Cùng bảng giá, hai cách chọn cổ phiếu}
-\begin{block}{Câu hỏi phân tích}
+
+\begin{frame}{Câu hỏi phân tích}
+\begin{block}{Một câu hỏi, trả lời bằng con số}
+\large
 Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao nhiêu điểm phần trăm trên từng sàn HOSE, HNX và UPCoM, và nhóm mã bất đồng nào nên được rà soát trước khi công bố kết quả?
 \end{block}
 \medskip
@@ -50,22 +52,22 @@ Chỉ Mendeley & Cả hai & Chỉ Hugging Face\\
 \end{tabular}
 
 \medskip
-147 mã phân biệt trong 52.075 phiên đủ điều kiện.
+\small 147 mã phân biệt trong 52.075 phiên đủ điều kiện.
 \end{center}
 \end{frame}
 
-\begin{frame}{Ba nguồn được ghép theo mã cổ phiếu}
+\begin{frame}{Dữ liệu: ba nguồn ghép theo mã cổ phiếu}
 \small
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{lXrr}
-\textbf{Nguồn} & \textbf{Phạm vi sử dụng} & \textbf{Dòng gốc} & \textbf{Cột}\\\hline
-Kaggle v2 & Giá và khối lượng, lọc 07/2021--12/2022 & 3.821.415 & 7\\
-Mendeley v1 & Danh mục tháng 4/2021 & 3.161 & 5\\
-Hugging Face & Danh mục tháng 9/2025, 14 trang JSON & 1.322 & 4\\\hline
+\textbf{Nguồn} & \textbf{Phạm vi sử dụng và mốc thời gian} & \textbf{Dòng gốc} & \textbf{Cột}\\\hline
+Kaggle v2 & Giá và khối lượng theo ngày, lọc 07/2021--12/2022 & 3.821.415 & 7\\
+Mendeley v1 & Danh mục mã, sàn, ngành tháng 4/2021 & 3.161 & 5\\
+Hugging Face & Danh mục tháng 9/2025, REST API 14 trang JSON & 1.322 & 4\\\hline
 \end{tabularx}
 \medskip
-\begin{block}{Hai dòng đầu của VCB.csv trước khi lọc ngày}
-\centering
+\begin{block}{Hai dòng đầu của VCB.csv (bảng thô, trước khi lọc ngày)}
+\centering\footnotesize
 \begin{tabular}{lrrrrrl}
 time & open & high & low & close & volume & ticker\\\hline
 2009-06-30 & 16267 & 16267 & 16267 & 16267 & 294070 & VCB\\
@@ -73,29 +75,28 @@ time & open & high & low & close & volume & ticker\\\hline
 \end{tabular}
 \end{block}
 \medskip
-Mỗi phiên có khóa (mã, ngày). Mỗi danh mục giữ một dòng cho mỗi mã trước khi ghép trái. Số phiên qua hai lần ghép vẫn là 592.449.
+\small Mỗi phiên có khóa (mã, ngày); mỗi danh mục giữ một dòng cho mỗi mã trước khi ghép trái. Số phiên qua hai lần ghép vẫn là 592.449.
 \end{frame}
 
-\begin{frame}{Làm sạch và đối soát 52.075 phiên}
+\begin{frame}{Khuyết tật của dữ liệu và số lượng trước/sau xử lý}
 \small
 \renewcommand{\arraystretch}{1.4}
 \begin{tabularx}{\linewidth}{lrrX}
-\textbf{Khuyết tật} & \textbf{Trước} & \textbf{Sau} & \textbf{Phạm vi đối chiếu}\\\hline
-Ô thiếu nhãn ngành & 350 & 0 & Từ danh mục gốc đến mẫu đủ nhãn\\
+\textbf{Khuyết tật} & \textbf{Trước} & \textbf{Sau} & \textbf{Cách xử lý}\\\hline
+Ô thiếu nhãn ngành & 350 & 0 & Giữ dấu thiếu, chỉ chọn phiên đủ nhãn\\
 Dòng giá trùng & 149 & 0 & Giữ một bản cho mỗi dòng giống hệt\\
-Ô sai kiểu & 0 & 0 & Kiểm tra ngày, giá và khối lượng\\
+Ô sai kiểu & 0 & 0 & Ép kiểu ngày, giá, khối lượng\\
 Ô cần chuẩn hóa & 2.273 & 0 & NFC, khoảng trắng, mã và sàn\\\hline
 \end{tabularx}
 \medskip
 \begin{block}{Từ bảng giá đến mẫu phân tích}
-592.598 phiên $-$ 149 dòng trùng $-$ 540.374 phiên loại sau ghép $=$ \textbf{52.075 phiên}. B5 ghi 365 mã thiếu danh mục. B6 ghi lý do loại từng phiên.
+592.598 phiên $-$ 149 dòng trùng $-$ 540.374 phiên loại sau ghép $=$ \textbf{52.075 phiên}. B5 ghi 365 mã thiếu danh mục; B6 ghi lý do loại từng phiên.
 \end{block}
-Các ô thiếu vẫn còn trong danh mục gốc. Nhóm chỉ chọn phiên đủ nhãn.
 \end{frame}
 
-\begin{frame}{Quan hệ giữa các lớp}
+\begin{frame}{Sơ đồ quan hệ giữa các lớp}
 \centering
-\resizebox{0.99\linewidth}{!}{%
+\resizebox{0.9\linewidth}{!}{%
 \begin{tikzpicture}[box/.style={draw=deep,fill=mist,rounded corners,inner sep=6pt,align=center,font=\normalsize},a/.style={-{Latex[length=2mm]},deep}]
 \node[box](p)at(0,1.3){PipelineRunner};
 \node[box](n)at(-5,0){DataLoader};
@@ -114,98 +115,73 @@ Các ô thiếu vẫn còn trong danh mục gốc. Nhóm chỉ chọn phiên đ�
 \draw[a](l)--(rules);\draw[a](l)--(log);
 \draw[a,dashed](read)--(s); \draw[a](d.west)--++(-.6,0)|-(r.west);\draw[a](c)--(r);\draw[a](v.east)--++(.55,0)|-([yshift=-3pt]r.east);\draw[a](ml.east)--++(1.05,0)|-([yshift=3pt]r.east);
 \end{tikzpicture}}
-\par\medskip\small Nét liền chỉ quan hệ sử dụng. Nét đứt chỉ quan hệ kế thừa.
+\par\smallskip\small Nét liền: quan hệ sử dụng. Nét đứt: quan hệ kế thừa.
 \end{frame}
-\begin{frame}{Vì sao tách bộ đọc khỏi quy tắc làm sạch?}
+
+\begin{frame}{Chỗ dùng kế thừa và chỗ dùng quan hệ chứa}
 \begin{columns}[T]
 \column{.48\textwidth}
 \begin{block}{Kế thừa}
-Ba lớp con của DataSource cùng thực hiện thao tác đọc. Mỗi lớp kiểm tra một định dạng riêng: ZIP, CSV hoặc JSON phân trang.
+\texttt{DataSource} là lớp trừu tượng với phương thức \texttt{read}. Ba lớp con đọc ZIP, CSV và JSON phân trang theo cùng giao diện.
 \end{block}
-Khi định dạng API thay đổi, nhóm sửa bộ đọc JSON và giữ nguyên hai bộ đọc còn lại.
+Lý do: khi định dạng API đổi, chỉ sửa bộ đọc JSON, hai bộ đọc còn lại giữ nguyên.
 \column{.48\textwidth}
 \begin{block}{Quan hệ chứa}
-LamSachDuLieu nhận CatalogRules và CleaningLog khi khởi tạo. Một đối tượng quyết định điều kiện lọc, đối tượng kia ghi số đếm.
+\texttt{LamSachDuLieu} nhận \texttt{CatalogRules} và \texttt{CleaningLog} khi khởi tạo; \texttt{RangeSensitivity} nhận \texttt{RangeAnalyzer}.
 \end{block}
-Nhóm có thể đổi quy tắc lọc và kiểm tra lại số dòng bị loại mà vẫn dùng cùng một bộ đọc.
+Lý do: đổi quy tắc lọc, kiểm lại số dòng bị loại mà vẫn dùng cùng một bộ đọc; dùng lại phép tính trung vị.
 \end{columns}
 \medskip
 \centering\small Mỗi phiên có biên độ $100(H-L)/O$. Lấy trung vị theo mã, rồi theo danh mục trên từng sàn.
 \end{frame}
-\begin{frame}{HOSE có chênh lệch danh mục lớn nhất}
-\begin{columns}
-\column{.69\textwidth}\fig{h1_so_sanh_danh_muc.png}
-\column{.29\textwidth}
-{\color{deep}\Large\bfseries 0,5327 đpt}
-\par\small HOSE, Mendeley thấp hơn HF.
-\medskip\par HNX: 0,0000 đpt.
-\medskip\par UPCoM: $-0{,}4490$ đpt.
-\medskip\par Chênh tính trước làm tròn, Mendeley trừ HF.
-\end{columns}
-\end{frame}
-\begin{frame}{88 mã bất đồng: rà 63 mã trước}
-\begin{columns}
-\column{.69\textwidth}\fig{h2_giao_va_bat_dong.png}
-\column{.29\textwidth}
-\textbf{63/85} mã chỉ HF mang nhãn bất động sản theo Mendeley:
-\begin{itemize}
-\item HOSE: 43
-\item HNX: 13
-\item UPCoM: 7
-\end{itemize}
-Đối chiếu doanh thu và báo cáo thường niên; chưa kết luận nhãn sai.
-\end{columns}
-\end{frame}
-\begin{frame}{Sau khi tách 63 mã, UPCoM có khoảng cách lớn nhất}
-\begin{columns}
-\column{.69\textwidth}\fig{h3_do_nhay_danh_muc.png}
-\column{.29\textwidth}
-\textbf{HF trước $\to$ sau}
-\medskip\par HOSE: 3,99\% $\to$ 3,83\%
-\medskip\par HNX: 4,96\% $\to$ 5,06\%
-\medskip\par UPCoM: 4,12\% $\to$ 4,49\%
-\medskip\par Kịch bản, không phải sửa nhãn.
-\end{columns}
-\end{frame}
-\begin{frame}{Biến động theo quý và kiểm độ nhạy}
-\begin{columns}
-\column{.63\textwidth}\fig{h4_chenh_lech_theo_quy.png}
-\column{.35\textwidth}\small
-\begin{tabular}{lrr}
-\textbf{Hiệu (đpt)} & HOSE & UPCoM\\\hline
-Hai cấp & $-0{,}53$ & $-0{,}45$\\
-Gộp phiên & $-0{,}24$ & $-0{,}19$\\
-$\ge 60$ phiên & $-0{,}53$ & $-0{,}08$\\
-\end{tabular}
-\vspace{.5em}
-\begin{itemize}
-\item \textbf{HOSE:} âm cả \textbf{6/6 quý} và \textbf{84/84} lần bỏ từng mã giữ dấu âm.
-\item \textbf{HNX ($0{,}00$):} vẫn lệch trái chiều qua từng quý ($+0{,}52$ và $-0{,}48$ đpt; 3/6 quý âm).
-\item \textbf{UPCoM:} đảo dấu từ 2022Q2; VES (47 phiên, $9{,}52\%$) tạo độ nhạy lớn ở ngưỡng 60 phiên.
-\end{itemize}
-\end{columns}
-\end{frame}
-\begin{frame}{Giải mã nghịch lý tách mẫu trong Hugging Face}
-\begin{columns}
-\column{.64\textwidth}\fig{h5_phan_ra_nhom_con_hf.png}
-\column{.34\textwidth}\small
-Phân rã 144 mã HF thành 3 nhóm con rời nhau:
-\begin{itemize}
-\item \textbf{HOSE:} 43 mã BĐS ($+0{,}82$ đpt vs đồng thuận) là lực kéo theo quy mô; bỏ BĐS nên HF giảm.
-\item \textbf{Ngành khác (22 mã):} lệch lớn nhất trên cả 3 sàn (UPCoM $+3{,}57$, HOSE $+1{,}45$, HNX $+0{,}80$ đpt) $\to$ tách BĐS làm HNX/UPCoM tăng; cỡ mẫu nhỏ (6--8 mã/sàn), có mã 0\% (PBT, VNI).
-\item \textbf{Rà soát:} rà song song BĐS và Ngành khác theo từng sàn qua \texttt{ma\_can\_ra\_soat.csv} và B15.
-\end{itemize}
-\end{columns}
-\end{frame}
-\begin{frame}{Kết luận, giới hạn và tái lập}
+
+\begin{frame}{Biểu đồ 1: HOSE có chênh lệch danh mục lớn nhất}
+\fig{h1_so_sanh_danh_muc.png}
 \begin{block}{Kết luận}
-Cùng giá và quy tắc làm sạch, danh mục phân ngành làm thay đổi trung vị. \textbf{HOSE} lệch lớn nhất và bền vững nhất ($-0{,}5327$ đpt qua 6/6 quý và 84/84 lần LOO), chủ yếu do 43 mã bất động sản kéo trung vị HF lên cao; trong khi HNX và UPCoM còn chịu chi phối mạnh bởi 16 mã ngành khác.
+Mendeley thấp hơn HF 0,5327 đpt trên HOSE và 0,4490 đpt trên UPCoM; HNX bằng nhau (0,0000 đpt). Hiệu tính trước làm tròn, Mendeley trừ HF.
 \end{block}
+\end{frame}
+
+\begin{frame}{Biểu đồ 2: nhóm mã nào nên rà soát trước}
+\fig{h5_phan_ra_nhom_con_hf.png}
+\begin{block}{Kết luận}
+Trong 85 mã chỉ HF, rà trước 63 mã bất động sản (HOSE 43, HNX 13, UPCoM 7) và rà song song 22 mã ngành khác, nhóm lệch xa nhất so với đồng thuận (UPCoM $+3{,}57$, HOSE $+1{,}45$, HNX $+0{,}80$ đpt).
+\end{block}
+\end{frame}
+
+\begin{frame}{Biểu đồ 3: chênh lệch qua 6 quý}
+\fig{h4_chenh_lech_theo_quy.png}
+\begin{block}{Kết luận}
+HOSE âm cả 6/6 quý ($-0{,}09$ đến $-0{,}62$ đpt) và 84/84 lần bỏ từng mã; HNX và UPCoM đổi dấu theo quý (UPCoM dương từ 2022Q2).
+\end{block}
+\end{frame}
+
+\begin{frame}{Trả lời câu hỏi bằng con số}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lrrr}
+\textbf{Sàn} & \textbf{Mendeley} & \textbf{Hugging Face} & \textbf{Hiệu (đpt)}\\\hline
+HOSE & 3,4617\% (35 mã) & 3,9943\% (83 mã) & $-0{,}5327$\\
+HNX & 4,9645\% (17 mã) & 4,9645\% (37 mã) & $0{,}0000$\\
+UPCoM & 3,6732\% (10 mã) & 4,1222\% (24 mã) & $-0{,}4490$\\
+\end{tabular}
 \begin{itemize}
-\item Hai danh mục khác thời điểm; ưu tiên rà theo từng sàn dựa trên \texttt{ma\_can\_ra\_soat.csv} và bảng B15.
-\item Mẫu có điều kiện; nhóm con HNX/UPCoM cỡ nhỏ (6--16 mã), có mã 0\% (PBT, VNI); không suy diễn nhân quả.
-\item Python 3.12.5, ghim thư viện tối giản (không phụ thuộc ML), 87 ca kiểm thử; xuất 16 CSV và 5 PNG offline.
+\item \textbf{Chênh lớn nhất:} HOSE, $0{,}5327$ đpt, bền qua 6/6 quý và 84/84 lần bỏ từng mã.
+\item \textbf{Rà soát trước:} 63/85 mã chỉ HF mang nhãn bất động sản theo Mendeley; sau đó 22 mã ngành khác, đặc biệt HNX và UPCoM.
+\item \textbf{Tạm để riêng 63 mã (kịch bản, không sửa nhãn):} HF HOSE $3{,}99\%\to3{,}83\%$, HNX $4{,}96\%\to5{,}06\%$, UPCoM $4{,}12\%\to4{,}49\%$; khi đó UPCoM có khoảng cách lớn nhất ($-0{,}8212$ đpt).
 \end{itemize}
-\small Bước tiếp theo là kiểm tra hồ sơ doanh nghiệp tại từng thời điểm và tính lại trên danh mục đã đối chiếu.
+\end{frame}
+
+\begin{frame}{Giới hạn của kết quả}
+\begin{itemize}
+\item Hai danh mục chụp ở hai thời điểm (4/2021 và 9/2025); chưa đủ để khẳng định nhãn nào đúng tại ngày giao dịch.
+\item Mẫu có điều kiện: 147 mã, 52.075 phiên; không đại diện toàn thị trường.
+\item Nhóm con HNX và UPCoM nhỏ (6--16 mã, ngành khác chỉ 6--8 mã/sàn), có mã trung vị 0\% (PBT, VNI trên UPCoM).
+\item Không kiểm định thống kê và không suy diễn nhân quả; VES (47 phiên) làm UPCoM nhạy ở ngưỡng 60 phiên.
+\end{itemize}
+\begin{block}{Chưa làm được}
+Đối chiếu hồ sơ doanh nghiệp (hoạt động chính, cơ cấu doanh thu) theo từng thời điểm và tính lại trên danh mục đã đối chiếu.
+\end{block}
+\footnotesize Python 3.12.5, 87 ca kiểm thử đạt; chạy offline sinh 16 CSV và 5 PNG.
 \end{frame}
 \end{document}
