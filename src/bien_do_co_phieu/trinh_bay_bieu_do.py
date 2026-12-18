@@ -296,7 +296,11 @@ def quarterly_catalog_figure(
         )
     for q_idx, quarter in enumerate(quarters):
         points = sorted(
-            [(float(s.loc[quarter]), mkt) for mkt, s in series_map.items() if np.isfinite(s.loc[quarter])]
+            [
+                (float(s.loc[quarter]), mkt)
+                for mkt, s in series_map.items()
+                if np.isfinite(s.loc[quarter])
+            ]
         )
         if len(points) == 2:
             if abs(points[1][0] - points[0][0]) < 0.28:
@@ -306,7 +310,12 @@ def quarterly_catalog_figure(
         elif len(points) >= 3:
             gap_lo = points[1][0] - points[0][0]
             gap_hi = points[2][0] - points[1][0]
-            mid_pos = (-22, 2) if (gap_hi < 0.15 and gap_lo < 0.25) else (0, -13) if gap_hi < gap_lo else (0, 9)
+            if gap_hi < 0.15 and gap_lo < 0.25:
+                mid_pos = (-22, 2)
+            elif gap_hi < gap_lo:
+                mid_pos = (0, -13)
+            else:
+                mid_pos = (0, 9)
             label_pos = [(0, -13), mid_pos, (0, 9)]
         else:
             label_pos = [(0, 9)]
@@ -321,10 +330,15 @@ def quarterly_catalog_figure(
             )
     ax.axhline(0, color="#334155", linewidth=1.0, linestyle="--")
     ax.set_xticks(positions, quarters)
+    span = f"{quarters[0]}–{quarters[-1]}" if len(quarters) > 1 else quarters[0]
+    subtitle = (
+        f"Hiệu Mendeley − Hugging Face (đpt) theo từng quý "
+        f"({len(quarters)} quý: {span})"
+    )
     style_axes(
         ax,
         "Diễn biến chênh lệch hai danh mục qua từng quý",
-        "Hiệu Mendeley − Hugging Face (đpt): HOSE âm bền vững cả 6 quý, HNX triệt tiêu dấu, UPCoM đảo chiều năm 2022",
+        subtitle,
         "Quý giao dịch",
         "Mendeley − Hugging Face (điểm phần trăm, đpt)",
     )
@@ -384,19 +398,30 @@ def hf_subgroup_figure(
             n_tkr = int(row["so_ma"])
             med, q1, q3 = float(row["median_pct"]), float(row["q1_pct"]), float(row["q3_pct"])
             x_labels.append(f"{short_lbl}\n(n={n_tkr})")
-            pts = tickers.loc[(tickers["market"] == mkt) & (tickers["nhom_hf"] == grp), "median_pct"].to_numpy(dtype=float)
-            jitter = np.random.default_rng(seed + m_idx * 10 + pos).uniform(-0.14, 0.14, size=len(pts))
-            ax.scatter(pos + jitter, pts, s=22, color=color, alpha=0.45, edgecolors="none", zorder=2)
+            mask = (tickers["market"] == mkt) & (tickers["nhom_hf"] == grp)
+            pts = tickers.loc[mask, "median_pct"].to_numpy(dtype=float)
+            rng = np.random.default_rng(seed + m_idx * 10 + pos)
+            jitter = rng.uniform(-0.14, 0.14, size=len(pts))
+            ax.scatter(
+                pos + jitter, pts, s=22, color=color,
+                alpha=0.45, edgecolors="none", zorder=2,
+            )
             ax.add_patch(Rectangle(
                 (pos - 0.25, q1), 0.50, max(q3 - q1, 0.05),
                 facecolor=color, alpha=0.20, edgecolor=color, linewidth=1.3, zorder=3,
             ))
             ax.hlines(med, pos - 0.25, pos + 0.25, colors=color, linewidth=2.8, zorder=4)
+            badge = {
+                "boxstyle": "round,pad=0.20",
+                "facecolor": "#FFFFFF",
+                "edgecolor": color,
+                "alpha": 0.96,
+                "linewidth": 0.9,
+            }
             ax.text(
                 pos, q3 + 0.35, f"{format_vi_number(med, '.2f')}%",
-                ha="center", va="bottom", fontsize=8.4, fontweight="bold", color="#0F172A",
-                bbox={"boxstyle": "round,pad=0.20", "facecolor": "#FFFFFF", "edgecolor": color, "alpha": 0.96, "linewidth": 0.9},
-                zorder=6,
+                ha="center", va="bottom", fontsize=8.4, fontweight="bold",
+                color="#0F172A", bbox=badge, zorder=6,
             )
         ax.set_xticks(positions, x_labels)
         ax.tick_params(colors="#334155", labelsize=8.8)
@@ -405,9 +430,10 @@ def hf_subgroup_figure(
             ax.set_ylabel("Biên độ điển hình theo mã (%)", fontsize=9.5, color="#1E293B")
     top_val = float(tickers["median_pct"].max()) if not tickers.empty else 10.0
     axes[0].set_ylim(0, max(top_val * 1.15, 1.0))
+    total_hf = int(summary["so_ma"].sum())
     fig.suptitle(
-        "Phân rã 3 nhóm con trong danh mục Hugging Face theo sàn (144 mã)\n"
-        "Hộp Q1–Q3, đường đậm trung vị & chấm ngang mức Đồng thuận: giải mã vì sao tách BĐS làm HOSE giảm nhưng HNX, UPCoM tăng",
-        fontsize=10.2, fontweight="bold", color="#0F172A",
+        f"Phân rã 3 nhóm con trong danh mục Hugging Face theo sàn ({total_hf} mã)\n"
+        "Hộp Q1–Q3, vạch đậm trung vị, chấm từng mã (%) và đường chấm ngang mức Đồng thuận",
+        fontsize=10.4, fontweight="bold", color="#0F172A",
     )
     return fig

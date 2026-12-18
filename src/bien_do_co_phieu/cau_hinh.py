@@ -1,5 +1,4 @@
 """Doc va kiem tra cau hinh co duong dan tuong doi."""
-import math
 from datetime import date
 from pathlib import Path
 

@@ -236,7 +236,7 @@ Nếu chọn tùy ý một bản ghi xung đột, giá cao nhất hoặc thấp 
 \node[box] (rc) at (5.2,-3) {ReportChecks};
 \node[box] (chart) at (5.2,-4.5) {ChartRenderer};
 \node[box] (sensitivity) at (5.2,-6) {RangeSensitivity};
-\node[box] (ml) at (5.2,-7.3) {ExplanatoryModeler};
+\node[box] (ml) at (5.2,-7.3) {HfSubgroupAnalyzer};
 \node[box] (zip) at (-5,-4.5) {ZipPriceSource};
 \node[box] (csv) at (-5,-5.65) {CatalogCsvSource};
 \node[box] (api) at (-5,-6.8) {PaginatedApiSource};
@@ -253,7 +253,7 @@ Nếu chọn tùy ý một bản ghi xung đột, giá cao nhất hoặc thấp 
 
 \textbf{Kế thừa và đa hình.} \code{DataSource} định nghĩa giao diện \code{read}; ba lớp con đọc ZIP, CSV và API theo cùng một hợp đồng nhưng xử lý định dạng riêng.
 
-\textbf{Composition và trách nhiệm.} \code{LamSachDuLieu} dùng \code{CatalogRules} và \code{CleaningLog}. \code{RangeAnalyzer} tính trung vị và chênh lệch. \code{RangeSensitivity} nhận bộ phân tích này để dùng lại phép tính khi thử các cách tổng hợp, theo quý và khi bỏ từng mã; tương tự \code{ExplanatoryModeler} và \code{ChartRenderer} đều nhận \code{RangeAnalyzer}. \code{PipelineRunner} điều phối theo cấu hình; \code{ReportChecks} so sánh danh mục và tìm mã cần rà. Lớp \code{ProjectError} báo lỗi nghiệp vụ. Khi thêm nguồn, nhóm chỉ cần cài đặt cách đọc và đăng ký bộ đọc tương ứng. Việc đổi ngưỡng số phiên hay hệ số phạt \code{ridge\_alpha} diễn ra ở lớp phân tích, không cần đọc lại ZIP khi bảng sạch vẫn hợp lệ.
+\textbf{Composition và trách nhiệm.} \code{LamSachDuLieu} dùng \code{CatalogRules} và \code{CleaningLog}. \code{RangeAnalyzer} tính trung vị và chênh lệch. \code{RangeSensitivity} nhận bộ phân tích này để dùng lại phép tính khi thử các cách tổng hợp, theo quý và khi bỏ từng mã; tương tự \code{HfSubgroupAnalyzer} và \code{ChartRenderer} đều nhận \code{RangeAnalyzer}. \code{PipelineRunner} điều phối theo cấu hình; \code{ReportChecks} so sánh danh mục và tìm mã cần rà. Lớp \code{ProjectError} báo lỗi nghiệp vụ. Khi thêm nguồn, nhóm chỉ cần cài đặt cách đọc và đăng ký bộ đọc tương ứng. Việc đổi ngưỡng số phiên diễn ra ở lớp phân tích, không cần đọc lại ZIP khi bảng sạch vẫn hợp lệ.
 
 \textbf{Đóng gói.} Các thuộc tính cấu hình/danh sách công khai qua property của lớp phân tích trả bản sao; log quản lý bộ đếm riêng, đặt lại mỗi lần làm sạch. Cách tách này cho phép thay một bộ đọc bằng dữ liệu mẫu khi kiểm thử. Cùng một bộ quy tắc có thể dùng qua nhiều lần làm sạch, còn nhật ký phải bắt đầu lại để số dòng không bị cộng dồn.
 
@@ -315,7 +315,7 @@ Nguồn số: \code{so\_sanh\_danh\_muc.csv}. Các sàn được so sánh trên 
 \chart{h2_giao_va_bat_dong.png}{Giao và phần riêng của hai danh mục tài chính.}
 Mẫu gồm 147 mã: 59 mã chung, 3 chỉ Mendeley và 85 chỉ Hugging Face. Trong 85 mã chỉ HF, 63 mã mang nhãn Bất động sản hoặc Phát triển bất động sản theo Mendeley. Chúng phân bố ở HOSE (43), HNX (13), UPCoM (7).
 
-\textbf{Đề xuất rà soát trước:} bắt đầu với 63 mã trên, không đồng nhất việc bất đồng với lỗi nhãn. Đối chiếu hoạt động chính, cơ cấu doanh thu và báo cáo thường niên tương ứng kỳ nghiên cứu; lưu lại căn cứ nếu quyết định điều chỉnh một nhãn. Sau đó rà 25 mã bất đồng còn lại. Danh sách \code{ma\_can\_ra\_soat.csv} lưu từng mã, hai nhãn, số phiên, trung vị, cờ ưu tiên và lý do.
+\textbf{Đề xuất rà soát trước:} bắt đầu với 63 mã trên, không đồng nhất việc bất đồng với lỗi nhãn. Đối chiếu hoạt động chính, cơ cấu doanh thu và báo cáo thường niên tương ứng kỳ nghiên cứu; lưu lại căn cứ nếu quyết định điều chỉnh một nhãn. Sau đó rà 25 mã bất đồng còn lại, sắp ưu tiên từ \code{ma\_can\_ra\_soat.csv} kết hợp mức dịch chuyển khi bỏ từng mã trong \code{b15\_bo\_tung\_ma\_hai\_danh\_muc.csv}. Danh sách \code{ma\_can\_ra\_soat.csv} lưu từng mã, hai nhãn, số phiên, trung vị, cờ ưu tiên và lý do.
 
 Phép phân nhóm bổ trợ cho chênh lệch Cả hai trừ Chỉ một lần lượt là $-0{,}8672$, $-0{,}1222$, $-3{,}0953$ điểm phần trăm trên HOSE, HNX và UPCoM. Trị tuyệt đối lớn nhất thuộc UPCoM, không mâu thuẫn kết luận ở mục 6.
 
@@ -341,42 +341,34 @@ Trên UPCoM, HF chỉ còn 17 mã. Hiệu mới bằng $3{,}6732-4{,}4944=-0{,}8
 \clearpage
 \section{Độ ổn định theo cách tính và thời gian}
 \bangnhay
+\chart{h4_chenh_lech_theo_quy.png}{Diễn biến chênh lệch hai danh mục qua 6 quý trên từng sàn.}
 
-Bảng B13 đối chiếu các danh mục theo trung vị hai cấp, gộp phiên và hai ngưỡng phiên. B14 dùng riêng phiên trong từng quý; mã xuất hiện ở quý nào mới góp giá trị cho quý đó. B15 lần lượt bỏ mỗi mã khỏi danh sách mà mã thuộc, rồi so lại hiệu gốc và hiệu mới. B8--B9 áp dụng tương tự cho phép so sánh Cả hai -- Chỉ một, không phải phép so sánh hai danh mục.
+Bảng B13 đối chiếu các danh mục theo trung vị hai cấp, gộp phiên và hai ngưỡng phiên. B14 (hình H4) dùng riêng phiên trong từng quý; mã xuất hiện ở quý nào mới góp giá trị cho quý đó. Qua 6 quý (2021Q3--2022Q4), \textbf{HOSE giữ hiệu âm bền vững cả 6/6 quý} (\(-0{,}21\) đến \(-0{,}62\) đpt). Trái lại, dù trung vị cả kỳ của HNX là \(0{,}0000\) đpt, hai danh mục vẫn lệch trái chiều qua từng quý (\(+0{,}52\) ở 2021Q3 và \(-0{,}48\) ở 2021Q4; 3/6 quý âm); còn UPCoM âm sâu \(-1{,}40\) đpt vào 2021Q4 rồi đảo chiều dương cả ba quý cuối 2022 (\(+0{,}35\), \(+0{,}10\), \(+0{,}61\) đpt). B15 lần lượt bỏ mỗi mã khỏi danh sách mà mã thuộc, rồi so lại hiệu gốc và hiệu mới (84/84 lần trên HOSE và 25/25 lần trên UPCoM giữ dấu âm). B8--B9 áp dụng tương tự cho phép so sánh Cả hai -- Chỉ một, không phải phép so sánh hai danh mục.
 
 Nhóm không dùng các bảng này để khẳng định ý nghĩa thống kê hay quan hệ nhân quả: hai danh sách có mã trùng nhau, nhiều phiên của cùng một mã phụ thuộc theo thời gian. Các phép kiểm độ nhạy giúp nhận biết kết luận nào thay đổi khi đổi quy tắc tổng hợp và thành phần mẫu.
 
 \clearpage
-\section{Phân tích bổ trợ bằng mô hình học máy}
-Để mô hình học máy gắn trực tiếp với câu hỏi nghiên cứu thay vì áp dụng máy móc, lớp \code{ExplanatoryModeler} tổng hợp dữ liệu về cấp mã cổ phiếu (\(N = 147\) mã toàn mẫu; \(N = 144\) mã thuộc Hugging Face) nhằm tránh rò rỉ dữ liệu giữa các phiên cùng mã và tránh mã có nhiều phiên áp đảo mã ít phiên.
+\section{Giải mã nghịch lý tách mẫu qua phân rã ba nhóm con Hugging Face}
+Khi tạm tách 63 mã bất động sản ở mục 8, trung vị HF trên HOSE giảm (\(3{,}99\% \to 3{,}83\%\)), nhưng HNX (\(4{,}96\% \to 5{,}06\%\)) và UPCoM (\(4{,}12\% \to 4{,}49\%\)) lại tăng. Để giải thích hiện tượng này và tinh chỉnh thứ tự rà soát theo từng sàn, lớp \code{HfSubgroupAnalyzer} phân rã 144 mã thuộc Hugging Face thành ba nhóm con rời nhau: 59 mã \textbf{Đồng thuận} (\code{ca\_hai}), 63 mã \textbf{BĐS chỉ HF} và 22 mã \textbf{Ngành khác chỉ HF} (xây dựng, bán buôn, khai khoáng...).
 
-\subsection{Hồi quy OLS và Ridge: kiểm soát biến nhiễu giá--thanh khoản}
-Ở phần đối chiếu danh mục, 63 mã bất động sản ưu tiên rà chỉ xuất hiện trong danh mục Hugging Face. Chênh lệch thô giữa nhóm ưu tiên rà và phần còn lại của HF có thể bị nhiễu bởi mức giá thị giá, thanh khoản và số phiên giao dịch (tương quan Pearson giữa \code{log\_close} và biên độ trung vị đạt \(r = -0{,}6261\)). Nhóm dùng hồi quy OLS (\code{fit\_intercept=False} với biến giả sàn) và hồi quy Ridge (\(\alpha = 1{,}0\)) kiểm soát \code{log\_so\_phien}, \code{log\_volume}, \code{log\_close} qua \code{Pipeline} và \code{ColumnTransformer} chuẩn hóa trong từng fold.
-
-\chart{h4_hoi_quy_ra_soat.png}{Chênh lệch nhóm ưu tiên rà soát theo OLS và Ridge kiểm soát biến nhiễu.}
+\chart{h5_phan_ra_nhom_con_hf.png}{Phân rã trung vị, khoảng tứ phân vị và từng mã của ba nhóm con trong Hugging Face.}
 
 \begin{center}
 \small
-\begin{tabular}{|l|r|r|r|r|r|}
-\hline\rowcolor{softblue} Sàn & Ưu tiên/HF & Trung vị (đpt) & OLS thô (đpt) & OLS kiểm soát & Ridge (\(\alpha=1{,}0\))\\\hline
-HOSE & 43 / 83 & $+0{,}3726$ & $+0{,}2278$ & $+0{,}7063$ & $+0{,}6354$\\\hline
-HNX & 13 / 37 & $-0{,}6225$ & $-0{,}1399$ & $+0{,}0843$ & $+0{,}0908$\\\hline
-UPCoM & 7 / 24 & $-0{,}7444$ & $-0{,}5225$ & $-0{,}2910$ & $-0{,}2228$\\\hline
+\begin{tabular}{|l|l|r|r|r|r|r|}
+\hline\rowcolor{softblue} Sàn & Nhóm con HF & Số mã & Tỷ trọng & Trung vị (\%) & Q1--Q3 (\%) & Chênh vs Đ.thuận\\\hline
+HOSE & Đồng thuận & 34 & 41{,}0\% & 3{,}3868 & 2{,}71--4{,}22 & 0{,}0000\\\hline
+HOSE & BĐS (chỉ HF) & 43 & 51{,}8\% & 4{,}2044 & 2{,}48--5{,}12 & \(+0{,}8176\)\\\hline
+HOSE & Ngành khác (chỉ HF) & 6 & 7{,}2\% & 4{,}8373 & 4{,}35--4{,}88 & \(+1{,}4505\)\\\hline
+HNX & Đồng thuận & 16 & 43{,}2\% & 4{,}9288 & 3{,}48--5{,}55 & 0{,}0000\\\hline
+HNX & BĐS (chỉ HF) & 13 & 35{,}1\% & 4{,}4416 & 3{,}22--5{,}81 & \(-0{,}4872\)\\\hline
+HNX & Ngành khác (chỉ HF) & 8 & 21{,}6\% & 5{,}7298 & 4{,}19--6{,}25 & \(+0{,}8010\)\\\hline
+UPCoM & Đồng thuận & 9 & 37{,}5\% & 3{,}6342 & 3{,}21--4{,}49 & 0{,}0000\\\hline
+UPCoM & BĐS (chỉ HF) & 7 & 29{,}2\% & 3{,}7500 & 2{,}30--7{,}37 & \(+0{,}1158\)\\\hline
+UPCoM & Ngành khác (chỉ HF) & 8 & 33{,}3\% & 7{,}2008 & 4{,}86--9{,}30 & \(+3{,}5666\)\\\hline
 \end{tabular}
 \end{center}
-Ridge đạt \(R^2\) kiểm chứng chéo 5-fold là \(0{,}4115\) (cao hơn OLS \(0{,}4046\) nhờ phạt L2 giảm phương sai trên mẫu nhỏ). Sau khi kiểm soát biến nhiễu, trên \textbf{HOSE} chênh lệch dương của nhóm ưu tiên rà tăng rõ từ \(+0{,}2278\) lên \(+0{,}7063\) (OLS) và \(+0{,}6354\) đpt (Ridge) — chứng tỏ 43 mã bất động sản thực sự góp phần đẩy trung vị HF lên cao khi đặt cạnh các mã cùng mức giá và thanh khoản. Ngược lại, trên HNX chênh lệch về gần \(0\), còn trên UPCoM chênh lệch âm thu hẹp từ \(-0{,}5225\) xuống \(-0{,}2228\) đpt.
-
-\subsection{Logistic Regression: khả năng nhận diện và xếp hạng ưu tiên rà}
-Nhóm đánh giá \code{LogisticRegression} (\code{class\_weight="balanced"}, Stratified 5-Fold CV) trên 6 đặc trưng (\code{median\_pct}, \code{iqr\_pct}, \code{log\_so\_phien}, \code{log\_volume}, \code{log\_close}, \code{market}) cho hai mục tiêu nhị phân:
-\begin{center}
-\small
-\begin{tabular}{|l|r|r|r|r|}
-\hline\rowcolor{softblue} Mục tiêu & Dương tính / Tổng & Số fold & ROC-AUC TB & Balanced Acc TB\\\hline
-\code{uu\_tien\_ra} & 63 / 147 & 5 & 0,6531 & 0,6422\\\hline
-\code{la\_bat\_dong} & 88 / 147 & 5 & 0,6399 & 0,5698\\\hline
-\end{tabular}
-\end{center}
-Kết quả cho thấy đặc trưng giao dịch chỉ mang tín hiệu phân biệt ở mức trung bình khá (\code{ROC-AUC = 0,6531}), chưa đủ độ tin cậy để tự động gán lại nhãn ngành. Phát hiện này củng cố khuyến nghị cốt lõi: bắt buộc đối chiếu hồ sơ doanh nghiệp và báo cáo thường niên thay vì sửa nhãn tự động; đồng thời dùng xác suất out-of-fold (\code{b12\_xep\_hang\_ra\_soat\_ml.csv}) để xếp thứ tự ưu tiên kiểm tra cho 88 mã bất đồng.
+Bảng \code{b10\_phan\_ra\_nhom\_con\_hf.csv} và hình H5 cho thấy bức tranh đầy đủ cả về số lượng lẫn mức độ chênh lệch: (i) xét theo \textbf{quy mô số lượng}, 43 mã BĐS trên \textbf{HOSE} chiếm 51{,}8\% danh sách HF và cao hơn nhóm đồng thuận \(+0{,}8176\) đpt nên là lực kéo chủ lực khiến HF cao hơn Mendeley (\(-0{,}5327\) đpt); bỏ nhóm này đi làm trung vị HF giảm ngay. (ii) Tuy nhiên xét theo \textbf{biên độ lệch từng nhóm con}, 22 mã \textbf{Ngành khác (chỉ HF)} mới là nhóm lệch lớn nhất so với đồng thuận ở cả ba sàn: UPCoM \(+3{,}5666\) đpt (\(7{,}2008\%\)), HOSE \(+1{,}4505\) đpt (\(4{,}8373\%\)) và HNX \(+0{,}8010\) đpt (\(5{,}7298\%\)); trong khi BĐS trên HNX thấp hơn đồng thuận (\(-0{,}4872\) đpt) còn trên UPCoM gần như ngang đồng thuận (\(+0{,}1158\) đpt). Khi bỏ BĐS ở mục 8, tỷ trọng Ngành khác trên UPCoM tăng từ 33{,}3\% lên 47{,}1\% nên kéo trung vị HF tăng lên. Do đó khuyến nghị rà soát không được đẩy 22 mã Ngành khác xuống cuối: HOSE ưu tiên 43 mã BĐS về quy mô nhưng cần rà kèm 6 mã Ngành khác, còn \textbf{HNX và UPCoM phải rà song song (hoặc ưu tiên) 16 mã Ngành khác} qua \code{ma\_can\_ra\_soat.csv} và B15.
 
 \clearpage
 \section{Tái lập, kiểm thử và giới hạn}
@@ -392,9 +384,9 @@ Môi trường kiểm tra: Windows, Python 3.12.5. Cài đúng phiên bản thư
 \end{tabular}
 \end{center}
 
-Chế độ mặc định sinh 18 bảng CSV, 4 PNG, nhật ký và JSON tổng hợp. Bốn giai đoạn là nạp, làm sạch, phân tích, vẽ biểu đồ. Metadata kiểm SHA-256 của mẫu, cấu hình và đầu ra; không ghép số liệu phân tích cũ với mẫu mới. Mỗi khi nạp/làm sạch lại, các kết quả phụ thuộc được vô hiệu hóa; riêng đổi \code{nguong\_phien} hoặc \code{ridge\_alpha} chỉ cần chạy lại \code{phan-tich} và \code{bieu-do}.
+Chế độ mặc định sinh 16 bảng CSV, 5 PNG, nhật ký và JSON tổng hợp. Bốn giai đoạn là nạp, làm sạch, phân tích, vẽ biểu đồ. Metadata kiểm SHA-256 của mẫu, cấu hình và đầu ra; không ghép số liệu phân tích cũ với mẫu mới. Mỗi khi nạp/làm sạch lại, các kết quả phụ thuộc được vô hiệu hóa; riêng đổi \code{nguong\_phien} chỉ cần chạy lại \code{phan-tich} và \code{bieu-do}.
 \subsection{Kiểm thử}
-Trong môi trường Python mới, 85 trường hợp kiểm thử (73 hàm kiểm thử) đều đạt khi chạy riêng với dữ liệu mẫu. Bảng dưới đây chọn các trường hợp dễ làm thay đổi kết luận.
+Trong môi trường Python mới, 87 trường hợp kiểm thử (75 hàm kiểm thử) đều đạt khi chạy riêng với dữ liệu mẫu. Bảng dưới đây chọn các trường hợp dễ làm thay đổi kết luận.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{|X|X|c|}
@@ -407,7 +399,7 @@ Tệp bị sửa nhưng giữ kích thước & Phát hiện sai SHA-256 & Đạt
 \end{tabularx}\end{center}
 
 \subsection{Giới hạn và việc tiếp theo}
-Hai nhãn lấy từ hai thời điểm khác nhau, không đủ để xác nhận phân ngành tại ngày giao dịch. Mẫu loại mã thiếu nhãn, sai sàn hoặc OHLCV không hợp lệ nên không đại diện toàn thị trường. Không có dữ liệu điều chỉnh sự kiện doanh nghiệp hay kiểm chứng nguyên nhân. Kết quả còn nhạy với thành phần danh mục. Nhóm đề nghị đối chiếu nhãn theo thời điểm, sau đó lặp lại phân tích cùng công thức và công bố kèm số phiên, số mã cùng quy tắc chọn mẫu.
+Hai nhãn lấy từ hai thời điểm khác nhau, không đủ để xác nhận phân ngành tại ngày giao dịch. Mẫu loại mã thiếu nhãn, sai sàn hoặc OHLCV không hợp lệ nên không đại diện toàn thị trường. Khi phân rã theo nhóm con trên từng sàn, cỡ mẫu ở HNX và UPCoM còn nhỏ (6--16 mã mỗi nhóm, riêng Ngành khác chỉ có 6 mã HOSE, 8 mã HNX, 8 mã UPCoM) nên các mức trung vị nhạy với từng mã đơn lẻ. Trên UPCoM có hai mã đạt trung vị biên độ 0\% là \code{PBT} (118 phiên, Ngành khác chỉ HF) và \code{VNI} (62 phiên, BĐS chỉ HF), khiến khoảng tứ phân vị IQR nới rộng (4{,}44 và 5{,}07 đpt). Không có dữ liệu điều chỉnh sự kiện doanh nghiệp hay kiểm chứng nguyên nhân. Kết quả còn nhạy với thành phần danh mục. Nhóm đề nghị đối chiếu nhãn theo thời điểm, sau đó lặp lại phân tích cùng công thức và công bố kèm số phiên, số mã cùng quy tắc chọn mẫu.
 
 \clearpage
 \section{Phân công và lịch sử làm việc}
@@ -419,7 +411,7 @@ Hai nhãn lấy từ hai thời điểm khác nhau, không đủ để xác nh�
 Đặng Phước Hùng & Cấu hình, lớp cơ sở, ba bộ đọc nguồn, đối chiếu API và kiểm thử nạp. & 40\\\hline
 Nguyễn Phi Hùng & Quy tắc phân loại, làm sạch, đối soát khóa và từ điển dữ liệu. & 16\\\hline
 Tô Quang Nhật & Trung vị hai cấp, so sánh danh mục, độ nhạy, kiểm thử phân tích và báo cáo. & 16\\\hline
-Trần Phương Thảo & Phân tích theo quý, bỏ từng mã, \code{ExplanatoryModeler}, vẽ biểu đồ, CLI và trình chiếu. & 20\\\hline
+Trần Phương Thảo & Phân tích theo quý, bỏ từng mã, \code{HfSubgroupAnalyzer}, vẽ biểu đồ, CLI và trình chiếu. & 20\\\hline
 \end{tabularx}\end{center}
 
 Số liệu trên là số commit không gộp của từng tài khoản đến mốc \code{054ee6f}, trước lần rà soát cuối. Sáu commit khác đứng tên Trợ lý triển khai và Py4DS Nhóm 21 được giữ riêng, không quy cho bốn thành viên. Bảng \code{PHAN\_CONG.md} ghi số lượng tại phiên bản bàn giao.
@@ -428,7 +420,7 @@ Số liệu trên là số commit không gộp của từng tài khoản đến 
 \begin{itemize}
 \item Từ 28/11 đến 06/12, lịch sử ghi nhận các đóng góp đầu tiên của Phước Hùng và Phi Hùng. Từ 07/12 có thêm các lượt đóng góp của Nhật và Thảo.
 \item Ngày 15/12, thay đổi \code{c2db719} cập nhật bước làm sạch. Ngày 17/12, thay đổi \code{97d0b55} bổ sung đối chiếu danh mục và danh sách mã cần rà.
-\item Tại \code{054ee6f} và các bản rà soát tiếp theo, nhóm tích hợp dữ liệu, mã, đối chiếu hai danh mục, tách lớp độ nhạy \code{RangeSensitivity}, mô hình học máy bổ trợ và tài liệu hoàn chỉnh.
+\item Tại \code{054ee6f} và các bản rà soát tiếp theo, nhóm tích hợp dữ liệu, mã, đối chiếu hai danh mục, tách lớp độ nhạy \code{RangeSensitivity}, mô-đun phân rã nhóm con HF \code{HfSubgroupAnalyzer}, trực quan hóa theo quý và tài liệu hoàn chỉnh.
 \end{itemize}
 
 \subsection{Kiểm tra tích hợp}

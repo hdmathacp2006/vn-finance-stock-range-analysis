@@ -1,4 +1,5 @@
-"""Kiem thu (tests) cho bieu do, so sanh danh muc, mo hinh ML va CLI."""
+"""Kiem thu (tests) cho bieu do, so sanh danh muc, phan ra nhom con HF va CLI."""
+import inspect
 import json
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ def load_sample() -> pd.DataFrame:
     return pd.read_csv(SAMPLE_CLEAN)
 
 
-def test_public_package_exports() -> None:
+def test_bien_do_co_phieu_public_exports() -> None:
     for fn in (
         nap_du_lieu,
         lam_sach,
@@ -48,13 +49,13 @@ def test_public_package_exports() -> None:
 
 
 def test_ve_bieu_do_tao_nam_tep_png(tmp_path: Path) -> None:
+    assert tuple(inspect.signature(ve_bieu_do).parameters) == ("df", "thu_muc_ra")
     df = load_sample().assign(
         industry="Bất động sản", sector="Finance"
     )
     df.loc[df["subgroup"] == "ca_hai", "industry"] = "Trung gian tín dụng"
     out_dir = tmp_path / "charts"
-    config = load_config()
-    paths = ChartRenderer(RangeAnalyzer(config)).render(df, out_dir)
+    paths = ve_bieu_do(df, out_dir)
     expected = [
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
@@ -72,7 +73,7 @@ def test_ve_bieu_do_tao_nam_tep_png(tmp_path: Path) -> None:
     assert len(list(out_dir.iterdir())) == 5
 
 
-def test_chart_renderer_dung_bang_truyen_vao(tmp_path: Path) -> None:
+def test_chart_renderer_render_dung_bang_truyen_vao(tmp_path: Path) -> None:
     df = load_sample().assign(industry="Bất động sản", sector="Finance")
     df.loc[df["subgroup"] == "ca_hai", "industry"] = "Trung gian tín dụng"
     config = load_config()
@@ -123,6 +124,7 @@ def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
 def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
     renderer = ChartRenderer(analyzer, dpi=180)
+    assert len(ChartRenderer.from_config_path(dpi=150)) == 5
     assert len(renderer) == 5
     assert renderer.dpi == 180
     assert "dpi=180" in repr(renderer)
@@ -218,7 +220,7 @@ def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:
     return zip_path
 
 
-def test_chay_cli_tat_ca_voi_dinh_dang_ngay_khac(
+def test_cli_main_tat_ca_voi_dinh_dang_ngay_khac(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     expected = load_sample()[["ticker", "date"]].sort_values(["ticker", "date"])
@@ -237,7 +239,7 @@ def test_chay_cli_tat_ca_voi_dinh_dang_ngay_khac(
     pd.testing.assert_frame_equal(actual.reset_index(drop=True), expected.reset_index(drop=True))
 
 
-def test_chay_cli_lam_sach_dung_cau_hinh_duoc_chon(
+def test_cli_main_lam_sach_dung_cau_hinh_duoc_chon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Ap dung nhat quan anh xa nganh duoc chon qua cac giai doan CLI."""
@@ -256,7 +258,7 @@ def test_chay_cli_lam_sach_dung_cau_hinh_duoc_chon(
     assert set(clean["group"]) == {"chi_mot"}
 
 
-def test_chay_cli_tat_ca_va_loi(
+def test_cli_main_tat_ca_va_loi(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture,
@@ -319,7 +321,7 @@ def test_chay_cli_tat_ca_va_loi(
     assert err_code != 0
 
 
-def test_phan_tich_tu_choi_csv_sach_bi_sua(
+def test_cli_main_tu_choi_csv_sach_bi_sua(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Khong cho phep dung tep CSV sach da bi sua cho phan tich va bieu do."""
@@ -333,7 +335,7 @@ def test_phan_tich_tu_choi_csv_sach_bi_sua(
         assert cli_main(["--giai-doan", stage]) == 1
 
 
-def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_main_tu_choi_tiep_nhan_bi_sua(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert cli_main(["--giai-doan", "nap"]) == 0
@@ -342,7 +344,7 @@ def test_reject_changed_interim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert cli_main(["--giai-doan", "lam-sach"]) == 1
 
 
-def test_snapshot_reports_missing_file(tmp_path, monkeypatch, capsys):
+def test_cli_main_bao_loi_thieu_tep_nguon(tmp_path, monkeypatch, capsys):
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     Path("data/external/vietnam.csv").unlink()
@@ -350,7 +352,7 @@ def test_snapshot_reports_missing_file(tmp_path, monkeypatch, capsys):
     assert "data/external/vietnam.csv" in capsys.readouterr().err
 
 
-def test_snapshot_detects_lfs_pointer(tmp_path, monkeypatch, capsys):
+def test_cli_main_phat_hien_con_tro_lfs(tmp_path, monkeypatch, capsys):
     archive = build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     archive.write_text("version https://git-lfs.github.com/spec/v1", encoding="utf-8")
@@ -358,7 +360,7 @@ def test_snapshot_detects_lfs_pointer(tmp_path, monkeypatch, capsys):
     assert "git lfs pull" in capsys.readouterr().err
 
 
-def test_snapshot_detects_same_size_corruption(tmp_path, monkeypatch, capsys):
+def test_cli_main_phat_hien_sai_sha256_cung_kich_thuoc(tmp_path, monkeypatch, capsys):
     archive = build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     content = archive.read_bytes()
@@ -367,7 +369,7 @@ def test_snapshot_detects_same_size_corruption(tmp_path, monkeypatch, capsys):
     assert "SHA-256 mismatch" in capsys.readouterr().err
 
 
-def test_cli_doi_nguong_vo_hieu_hoa_ket_qua_cu(tmp_path, monkeypatch):
+def test_cli_main_doi_nguong_vo_hieu_hoa_ket_qua_cu(tmp_path, monkeypatch):
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     cfg = load_config()
@@ -387,7 +389,7 @@ def test_cli_doi_nguong_vo_hieu_hoa_ket_qua_cu(tmp_path, monkeypatch):
     assert not summary["hinh"] and not summary["bang"]
 
 
-def test_changed_manifest_invalidates_interim(tmp_path, monkeypatch):
+def test_cli_main_doi_manifest_vo_hieu_hoa_tiep_nhan(tmp_path, monkeypatch):
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert cli_main(["--giai-doan", "nap"]) == 0
@@ -398,7 +400,7 @@ def test_changed_manifest_invalidates_interim(tmp_path, monkeypatch):
     assert cli_main(["--giai-doan", "lam-sach"]) == 1
 
 
-def test_cli_tat_ca_ghi_nhat_ky_moi(tmp_path, monkeypatch) -> None:
+def test_cli_main_tat_ca_ghi_nhat_ky_moi(tmp_path, monkeypatch) -> None:
     build_mini_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     path = Path(load_config()["dau_ra"]["log"])

@@ -6,9 +6,9 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .cau_hinh import load_config
+from .do_nhay import FINANCE_GROUPS
 from .lop_co_so import ProjectError, order_markets
 from .phan_tich import (
-    FINANCE_GROUPS,
     HfSubgroupAnalyzer,
     RangeAnalyzer,
     ReportChecks,
@@ -398,19 +398,12 @@ class ChartRenderer:
         ]
 
 
-def ve_bieu_do(
-    df: pd.DataFrame,
-    thu_muc_ra: str | Path,
-    quarterly: pd.DataFrame | None = None,
-    hf_subgroups: pd.DataFrame | None = None,
-) -> list[Path]:
+def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     """Luu cac bieu do phan tich vao thu_muc_ra.
 
     Tham so:
         df: bang phien giao dich da lam sach.
         thu_muc_ra: thu muc luu cac anh bieu do.
-        quarterly: bang theo quy tinh san truyen vao neu co (tuy chon).
-        hf_subgroups: bang phan ra nhom con HF tinh san (tuy chon).
 
     Tra ve:
         Danh sach duong dan den cac anh PNG.
@@ -419,5 +412,5 @@ def ve_bieu_do(
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """
     return ChartRenderer(RangeAnalyzer(load_config())).render(
-        df, Path(thu_muc_ra), quarterly=quarterly, hf_subgroups=hf_subgroups
+        df, Path(thu_muc_ra)
     )

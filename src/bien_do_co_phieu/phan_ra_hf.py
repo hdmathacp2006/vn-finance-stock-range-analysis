@@ -80,7 +80,10 @@ class HfSubgroupAnalyzer:
         Ngoai le:
             Khong co (None).
         """
-        return f"{type(self).__name__}(priority={len(self._priority)}, markets={len(self.analyzer.markets)})"
+        return (
+            f"{type(self).__name__}(priority={len(self._priority)}, "
+            f"markets={len(self.analyzer.markets)})"
+        )
 
     def ticker_subgroups(self, df: pd.DataFrame) -> pd.DataFrame:
         """Gop du lieu cap ma cho danh muc HF va gan nhan 3 nhom con.
@@ -105,7 +108,9 @@ class HfSubgroupAnalyzer:
         if hf_sessions.empty:
             raise ProjectError("HfSubgroupAnalyzer: no Hugging Face tickers")
         rows: list[dict[str, object]] = []
-        for (mkt, subgrp, tkr), sub in hf_sessions.groupby(["market", "subgroup", "ticker"], sort=True):
+        for (mkt, subgrp, tkr), sub in hf_sessions.groupby(
+            ["market", "subgroup", "ticker"], sort=True
+        ):
             ind = str(label_map[tkr])
             nhom_hf = (
                 "dong_thuan" if subgrp == "ca_hai"
@@ -124,7 +129,11 @@ class HfSubgroupAnalyzer:
                 "median_pct": float(np.median(arr)), "so_phien": int(len(arr)),
                 "med_close": med_close,
             })
-        return pd.DataFrame(rows).sort_values(["market", "nhom_hf", "ticker"]).reset_index(drop=True)
+        return (
+            pd.DataFrame(rows)
+            .sort_values(["market", "nhom_hf", "ticker"])
+            .reset_index(drop=True)
+        )
 
     def summarize_subgroups(
         self, df: pd.DataFrame, tickers: pd.DataFrame | None = None
@@ -192,7 +201,9 @@ class HfSubgroupAnalyzer:
             metrics[f"hf_{grp}_pct_{mkt}"] = round(float(row.median_pct), 4)
             if grp != "dong_thuan":
                 gap = float(row.chenh_voi_dong_thuan_dpt)
-                metrics[f"hf_chenh_{grp}_dpt_{mkt}"] = round(gap, 4) if np.isfinite(gap) else "khong_du_du_lieu"
+                metrics[f"hf_chenh_{grp}_dpt_{mkt}"] = (
+                    round(gap, 4) if np.isfinite(gap) else "khong_du_du_lieu"
+                )
         return metrics
 
     @staticmethod

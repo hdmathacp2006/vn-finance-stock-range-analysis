@@ -107,7 +107,7 @@ Các ô thiếu vẫn còn trong danh mục gốc. Nhóm chỉ chọn phiên đ�
 \node[box](c)at(5,-1.4){ReportChecks};
 \node[box](v)at(5,-2.85){ChartRenderer};
 \node[box](d)at(5,-4.05){RangeSensitivity};
-\node[box](ml)at(5,-5.25){ExplanatoryModeler};
+\node[box](ml)at(5,-5.25){HfSubgroupAnalyzer};
 \node[box](read)at(-5,-3.35){ZipPriceSource\\CatalogCsvSource\\PaginatedApiSource};
 \node[box](err)at(0,-3.15){ProjectError\\Ngoại lệ dùng chung};
 \draw[a](p)--(n);\draw[a](p)--(l);\draw[a](p)--(r);\draw[a](n)--(s);
@@ -167,46 +167,44 @@ Nhóm có thể đổi quy tắc lọc và kiểm tra lại số dòng bị lo�
 \medskip\par Kịch bản, không phải sửa nhãn.
 \end{columns}
 \end{frame}
-\begin{frame}{Kiểm độ nhạy và trả lời câu hỏi}
-\begin{tabular}{lrrr}
-\textbf{Hiệu (đpt)} & HOSE & HNX & UPCoM\\\hline
-Hai cấp & $-0{,}5327$ & $0{,}0000$ & $-0{,}4490$\\
-Gộp phiên & $-0{,}2431$ & $-0{,}1256$ & $-0{,}1932$\\
-Ít nhất 20 phiên & $-0{,}5327$ & $0{,}0000$ & $-0{,}4490$\\
-Ít nhất 60 phiên & $-0{,}5327$ & $0{,}0000$ & $-0{,}0768$
-\end{tabular}
-\vspace{.7em}
-\begin{itemize}
-\item Mendeley trừ HF: HOSE lệch nhiều nhất ($-0{,}5327$ đpt) và giữ hiệu âm cả 6 quý; UPCoM đổi dấu từ 2022Q2.
-\item VES chỉ có 47 phiên ($9{,}52\%$): ngưỡng 60 phiên làm UPCoM còn 23 mã HF.
-\item Bỏ từng mã: 84/84 lần trên HOSE và 25/25 lần trên UPCoM giữ nguyên dấu âm.
-\end{itemize}
-\end{frame}
-\begin{frame}{Học máy giải thích chênh lệch và hỗ trợ rà soát}
+\begin{frame}{Biến động theo quý và kiểm độ nhạy}
 \begin{columns}
-\column{.63\textwidth}\fig{h4_hoi_quy_ra_soat.png}
+\column{.63\textwidth}\fig{h4_chenh_lech_theo_quy.png}
 \column{.35\textwidth}\small
-\textbf{OLS \& Ridge} (144 mã HF, kiểm soát số phiên, volume, giá):
+\begin{tabular}{lrr}
+\textbf{Hiệu (đpt)} & HOSE & UPCoM\\\hline
+Hai cấp & $-0{,}53$ & $-0{,}45$\\
+Gộp phiên & $-0{,}24$ & $-0{,}19$\\
+$\ge 60$ phiên & $-0{,}53$ & $-0{,}08$\\
+\end{tabular}
+\vspace{.5em}
 \begin{itemize}
-\item $R^2$ CV Ridge $= 0{,}411$, $r_{\text{giá--biên độ}} = -0{,}626$.
-\item \textbf{HOSE:} tăng từ $+0{,}23$ lên \textbf{$+0{,}71$} (OLS) và \textbf{$+0{,}64$} đpt (Ridge).
-\item \textbf{HNX:} về gần $0$ ($+0{,}09$); \textbf{UPCoM:} co còn $-0{,}22$ đpt.
+\item \textbf{HOSE:} âm cả \textbf{6/6 quý} và \textbf{84/84} lần bỏ từng mã giữ dấu âm.
+\item \textbf{HNX ($0{,}00$):} vẫn lệch trái chiều qua từng quý ($+0{,}52$ và $-0{,}48$ đpt; 3/6 quý âm).
+\item \textbf{UPCoM:} đảo dấu từ 2022Q2; VES (47 phiên, $9{,}52\%$) tạo độ nhạy lớn ở ngưỡng 60 phiên.
 \end{itemize}
-\textbf{Logistic Regression} (5-fold CV):
+\end{columns}
+\end{frame}
+\begin{frame}{Giải mã nghịch lý tách mẫu trong Hugging Face}
+\begin{columns}
+\column{.64\textwidth}\fig{h5_phan_ra_nhom_con_hf.png}
+\column{.34\textwidth}\small
+Phân rã 144 mã HF thành 3 nhóm con rời nhau:
 \begin{itemize}
-\item \texttt{uu\_tien\_ra}: $\text{ROC-AUC}=0{,}653$, $\text{Bal. Acc}=0{,}642$.
-\item Chưa thể thay rà thủ công; dùng OOF (\texttt{b12}) xếp thứ tự 88 mã bất đồng.
+\item \textbf{HOSE:} 43 mã BĐS ($+0{,}82$ đpt vs đồng thuận) là lực kéo theo quy mô; bỏ BĐS nên HF giảm.
+\item \textbf{Ngành khác (22 mã):} lệch lớn nhất trên cả 3 sàn (UPCoM $+3{,}57$, HOSE $+1{,}45$, HNX $+0{,}80$ đpt) $\to$ tách BĐS làm HNX/UPCoM tăng; cỡ mẫu nhỏ (6--8 mã/sàn), có mã 0\% (PBT, VNI).
+\item \textbf{Rà soát:} rà song song BĐS và Ngành khác theo từng sàn qua \texttt{ma\_can\_ra\_soat.csv} và B15.
 \end{itemize}
 \end{columns}
 \end{frame}
 \begin{frame}{Kết luận, giới hạn và tái lập}
 \begin{block}{Kết luận}
-Cùng giá và quy tắc làm sạch, danh mục phân ngành làm thay đổi trung vị. HOSE lệch lớn nhất và bền vững nhất ($-0{,}5327$ đpt); ưu tiên rà 63 mã bất động sản theo thứ tự OOF.
+Cùng giá và quy tắc làm sạch, danh mục phân ngành làm thay đổi trung vị. \textbf{HOSE} lệch lớn nhất và bền vững nhất ($-0{,}5327$ đpt qua 6/6 quý và 84/84 lần LOO), chủ yếu do 43 mã bất động sản kéo trung vị HF lên cao; trong khi HNX và UPCoM còn chịu chi phối mạnh bởi 16 mã ngành khác.
 \end{block}
 \begin{itemize}
-\item Hai danh mục khác thời điểm; mô hình ML đạt $\text{AUC}=0{,}653$ nên không tự động sửa nhãn.
-\item Mẫu có điều kiện; biên độ không phải lợi suất hay quan hệ nhân quả.
-\item Python 3.12.5, ghim thư viện, 85 ca kiểm thử tự động; xuất 18 CSV và 4 PNG offline.
+\item Hai danh mục khác thời điểm; ưu tiên rà theo từng sàn dựa trên \texttt{ma\_can\_ra\_soat.csv} và bảng B15.
+\item Mẫu có điều kiện; nhóm con HNX/UPCoM cỡ nhỏ (6--16 mã), có mã 0\% (PBT, VNI); không suy diễn nhân quả.
+\item Python 3.12.5, ghim thư viện tối giản (không phụ thuộc ML), 87 ca kiểm thử; xuất 16 CSV và 5 PNG offline.
 \end{itemize}
 \small Bước tiếp theo là kiểm tra hồ sơ doanh nghiệp tại từng thời điểm và tính lại trên danh mục đã đối chiếu.
 \end{frame}
