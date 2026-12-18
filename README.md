@@ -88,12 +88,14 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `SourceSnapshotVerifier` | `src/bien_do_co_phieu/xac_minh_nguon.py` | Xác minh tập tệp, dung lượng và SHA-256 trước khi pipeline nạp. |
 | `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
-| `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp và chênh lệch giữa các nhóm. |
-| `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | Kiểm tra độ nhạy theo cách tổng hợp, quý và khi bỏ từng mã. |
-| `HfSubgroupAnalyzer` | `src/bien_do_co_phieu/phan_ra_hf.py` | Phân rã 3 nhóm con trong HF (`đồng thuận`, `BĐS chỉ HF`, `ngành khác chỉ HF`) và tóm tắt theo quý. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ năm biểu đồ: so sánh, giao danh mục, độ nhạy tách 63 mã, diễn biến 6 quý và phân rã 3 nhóm con HF. |
-| `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
-| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
+| `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị và số phiên từng mã, sau đó lấy trung vị, Q1, Q3 và cỡ mẫu giữa các mã. |
+| `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | So sánh hai nhóm rời nhau và dùng ReportChecks cho phép so sánh danh mục theo quý, bỏ từng mã. |
+| `HfSubgroupAnalyzer` | `src/bien_do_co_phieu/phan_ra_hf.py` | Dùng bảng cấp mã đã kiểm nhãn để phân tích ba nhóm con trong danh mục HF. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Dùng các bảng đã tính để vẽ PNG. Khi gọi API riêng, dùng chung bộ đối chiếu cho các hình. |
+| `PipelineRunner` | `chay.py` | Ghép các đối tượng, bàn giao kết quả cho xuat_ket_qua.py ghi CSV, JSON và cho ChartRenderer vẽ hình. |
+| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Nhận RangeAnalyzer, kiểm tra nhãn, chọn mã của hai danh mục có giao, tính hiệu M trừ HF, bảng rà soát và độ nhạy theo trọng số, ngưỡng. |
+| `CatalogTables` | `src/bien_do_co_phieu/doi_chieu.py` | Bộ ba bảng so sánh gốc, mã cần rà và độ nhạy trước/sau. |
+| `AnalysisResult` | `src/bien_do_co_phieu/phan_tich.py` | Gói kết quả một lần phân tích gồm bảng, chỉ số và dữ liệu vẽ từng mã. |
 
 Các bộ đọc cùng thực hiện `DataSource.read` và được truyền vào `DataLoader` qua hàm khởi tạo. `PipelineRunner` dùng `SourceSnapshotVerifier` trước khi gọi bộ nạp và ghi hash đã kiểm vào metadata. `LamSachDuLieu` nhận quy tắc và nhật ký qua hàm khởi tạo. Khi kiểm tra độ nhạy, `RangeSensitivity` nhận `RangeAnalyzer` để dùng lại phép tính trung vị và chênh lệch. Nhật ký làm sạch gọi `CleaningLog.__repr__`, bên trong dùng `__len__` để đếm các mốc. Thuộc tính `stats` trả bản sao bộ đếm và phương thức tĩnh `parse_non_negative` kiểm tra số đếm trước khi lưu. `thong_ke_lam_sach` kiểm tra nội dung, kiểu, thứ tự và chỉ mục của cặp bảng qua dấu vết trong `attrs`. Hãy truyền thẳng kết quả `lam_sach`, vì lưu rồi đọc CSV làm mất metadata.
 
