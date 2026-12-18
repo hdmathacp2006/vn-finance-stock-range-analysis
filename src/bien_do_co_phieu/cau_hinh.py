@@ -1,4 +1,5 @@
 """Doc va kiem tra cau hinh co duong dan tuong doi."""
+import math
 from datetime import date
 from pathlib import Path
 
@@ -113,6 +114,15 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
     fin_sector = analysis.get("sector_tai_chinh")
     if not isinstance(fin_sector, str) or not fin_sector.strip():
         raise ProjectError("sector_tai_chinh must be a non-empty string")
+    if "ridge_alpha" in analysis:
+        alpha = analysis["ridge_alpha"]
+        if (
+            isinstance(alpha, bool)
+            or not isinstance(alpha, (int, float))
+            or not math.isfinite(alpha)
+            or float(alpha) <= 0.0
+        ):
+            raise ProjectError("ridge_alpha must be a positive finite number")
 
 
 def validate_api_page_size(api_cfg: dict) -> None:

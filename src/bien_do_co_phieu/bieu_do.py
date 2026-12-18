@@ -9,6 +9,7 @@ from .cau_hinh import load_config
 from .lop_co_so import ProjectError, order_markets
 from .phan_tich import (
     FINANCE_GROUPS,
+    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -17,6 +18,7 @@ from .trinh_bay_bieu_do import (
     annotate_range_gaps,
     catalog_figures,
     range_subtitle,
+    review_regression_figure,
     style_axes,
     style_legend,
 )
@@ -43,6 +45,7 @@ class ChartRenderer:
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
+        "h4_hoi_quy_ra_soat.png",
     )
 
     def __init__(self, analyzer: RangeAnalyzer, dpi: int = 180) -> None:
@@ -288,6 +291,21 @@ class ChartRenderer:
             raise ProjectError(f"{path}: cannot save chart ({exc})") from exc
         return path
 
+    def review_regression_figure(self, reg: pd.DataFrame) -> Figure:
+        """Ve bieu do chenh lech nhom ra soat theo OLS va Ridge tren tung san.
+
+        Tham so:
+            reg: Bang ket qua hoi quy tu `controlled_review_regression`.
+
+        Tra ve:
+            Matplotlib Figure so sanh chenh lech OLS va Ridge.
+
+        Ngoai le:
+            KeyError: Khi thieu cac cot ket qua hoi quy bat buoc.
+        """
+        alpha_val = float(self.analyzer.settings.get("ridge_alpha", 1.0))
+        return review_regression_figure(reg, alpha_val)
+
     def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
         """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
 
@@ -325,6 +343,14 @@ class ChartRenderer:
         figures = catalog_figures(
             baseline, sensitivity, self.analyzer.market_labels
         )
+        if has_labels:
+            modeler = ExplanatoryModeler(self.analyzer)
+            if modeler.has_review_groups(df):
+                figures.append(
+                    self.review_regression_figure(
+                        modeler.controlled_review_regression(df)
+                    )
+                )
         return [
             self.save(fig, output, name)
             for fig, name in zip(figures, self.CHART_FILES)

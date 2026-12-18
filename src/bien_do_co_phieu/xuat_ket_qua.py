@@ -14,7 +14,7 @@ from .lop_co_so import (
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import RangeAnalyzer, ReportChecks
+from .phan_tich import ExplanatoryModeler, RangeAnalyzer, ReportChecks
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -270,13 +270,15 @@ def export_analysis_tables(
     clean_df: pd.DataFrame,
     bang_dir: Path,
     analyzer: RangeAnalyzer,
+    modeler: ExplanatoryModeler | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Xuat cac bang thong ke mo ta, va do nhay ra tep CSV.
+    """Xuat cac bang thong ke mo ta, do nhay va ket qua hoc may ra tep CSV.
 
     Tham so:
         clean_df: DataFrame phien giao dich da lam sach.
         bang_dir: Path thu muc luu cac tep bang CSV.
         analyzer: Doi tuong RangeAnalyzer.
+        modeler: Doi tuong ExplanatoryModeler tuy chon cho hoi quy va phan loai.
 
     Tra ve:
         Dict anh xa tu ten tep CSV sang DataFrame da xuat.
@@ -316,6 +318,20 @@ def export_analysis_tables(
         )
         tables["b14_hai_danh_muc_theo_quy.csv"] = checks.quarterly_catalogs(clean_df)
         tables["b15_bo_tung_ma_hai_danh_muc.csv"] = checks.leave_one_out_catalogs(clean_df)
+    if (
+        modeler is not None
+        and {"industry", "sector"}.issubset(clean_df)
+        and modeler.can_model_review(clean_df)
+    ):
+        tables["b10_hoi_quy_kiem_soat_ra_soat.csv"] = (
+            modeler.controlled_review_regression(clean_df)
+        )
+        tables["b11_phan_loai_uu_tien_ra.csv"] = (
+            modeler.classify_review_priority(clean_df)
+        )
+        tables["b12_xep_hang_ra_soat_ml.csv"] = (
+            modeler.score_disagreements(clean_df)
+        )
     try:
         for fname, frame in tables.items():
             frame.to_csv(bang_dir / fname, index=False)

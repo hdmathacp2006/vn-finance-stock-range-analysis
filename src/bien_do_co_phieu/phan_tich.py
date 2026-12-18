@@ -3,6 +3,7 @@ import pandas as pd
 
 from .cau_hinh import load_config
 from .doi_chieu import ReportChecks as ReportChecks
+from .phan_tich_hoc_may import ExplanatoryModeler as ExplanatoryModeler
 from .thong_ke import FINANCE_GROUPS as FINANCE_GROUPS
 from .thong_ke import MARKET_GROUP as MARKET_GROUP
 from .thong_ke import RangeAnalyzer as RangeAnalyzer

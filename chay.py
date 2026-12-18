@@ -21,6 +21,7 @@ from src.bien_do_co_phieu.lop_co_so import (
 )
 from src.bien_do_co_phieu.nap import DataLoader
 from src.bien_do_co_phieu.phan_tich import (
+    ExplanatoryModeler,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -68,6 +69,7 @@ class PipelineRunner:
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.analyzer = RangeAnalyzer(self.config)
+        self.modeler = ExplanatoryModeler(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
         self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
@@ -269,7 +271,7 @@ class PipelineRunner:
             ) from exc
 
     def run_analyze(self) -> dict[str, object]:
-        """Thuc thi so sanh danh muc, thong ke mo ta va kiem tra do nhay.
+        """Thuc thi so sanh danh muc, thong ke mo ta, do nhay va mo hinh hoc may.
 
         Tham so:
             Khong co (None).
@@ -288,15 +290,24 @@ class PipelineRunner:
             clean_df,
             bang_dir,
             self.analyzer,
+            self.modeler,
         )
         checks = ReportChecks(self.config["doi_chieu"])
         ket_qua = checks.write(clean_df)
+        reg_key = "b10_hoi_quy_kiem_soat_ra_soat.csv"
+        cls_key = "b11_phan_loai_uu_tien_ra.csv"
+        if reg_key in tables and cls_key in tables:
+            ket_qua.update(
+                self.modeler.summary_metrics(
+                    clean_df, reg=tables[reg_key], cls_df=tables[cls_key]
+                )
+            )
         paths = [bang_dir / name for name in tables]
         paths.extend(bang_dir / name for name in (
             "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv"
         ))
         write_stage_receipt(self.config, "thong_tin_phan_tich", paths, ket_qua)
-        note = "So sanh danh muc, ma bat dong, do nhay"
+        note = "So sanh danh muc, ma bat dong, do nhay va hoc may"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
         return ket_qua
