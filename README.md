@@ -60,8 +60,8 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 15 bảng CSV mô tả/đối chiếu
-|   |-- hinh/            # 3 biểu đồ PNG
+|   |-- bang/            # 18 bảng CSV mô tả/đối chiếu/học máy
+|   |-- hinh/            # 4 biểu đồ PNG
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
@@ -83,7 +83,8 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp và chênh lệch giữa các nhóm. |
 | `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | Kiểm tra độ nhạy theo cách tổng hợp, quý và khi bỏ từng mã. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ ba biểu đồ so sánh, giao danh mục và độ nhạy. |
+| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Hồi quy OLS/Ridge kiểm soát biến nhiễu và phân loại/xếp hạng ưu tiên rà soát. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ bốn biểu đồ so sánh, giao danh mục, độ nhạy và hồi quy rà soát. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
@@ -118,7 +119,7 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 **Ví dụ kiểm tra độ nhạy.** VES có 47 phiên với trung vị 9,5238%. Khi đặt ngưỡng 60 phiên, UPCoM chỉ còn 23 mã HF. Trung vị HF giảm từ 4,1222% xuống 3,7500% và hiệu Mendeley trừ HF còn −0,0768 điểm phần trăm. B7 ghi số phiên, B13 ghi hiệu từng kịch bản và B15 ghi kết quả khi bỏ VES.
 
-Các thử nghiệm mô hình cũ nằm ở mốc Git 054ee6f. Bản này chỉ dùng thống kê mô tả.
+**Phân tích bổ trợ bằng mô hình học máy.** Để trả lời hai câu hỏi mà thống kê mô tả chưa tách riêng được: (1) chênh lệch biên độ của 63 mã bất động sản ưu tiên rà trên Hugging Face (`b10`, `h4`) còn giữ bao nhiêu sau khi kiểm soát quy mô giao dịch (`log_so_phien`, `log_volume`, `log_close`, tương quan giá–biên độ r = −0,6261)? Hồi quy tuyến tính OLS và hồi quy Ridge (α = 1,0, R² CV = 0,4115) cho thấy trên HOSE chênh lệch tăng từ +0,2278 (OLS chưa kiểm soát) lên +0,7063 (OLS) và +0,6354 đpt (Ridge), trên HNX về gần 0 (+0,0908 đpt), còn UPCoM thu hẹp còn −0,2228 đpt. (2) Đặc trưng giao dịch có đủ phân biệt nhóm cần rà mà không cần kiểm tra hồ sơ doanh nghiệp không (`b11`, `b12`)? Mô hình `LogisticRegression` cân bằng lớp đánh giá bằng Stratified 5-Fold CV đạt `ROC-AUC = 0,6531` (`Balanced Accuracy = 0,6422`) cho `uu_tien_ra` và `0,6399` cho `la_bat_dong` — có tín hiệu thực chất nhưng chưa đủ thay thế rà thủ công, vì vậy xác suất out-of-fold được dùng để xếp hàng đợi ưu tiên rà soát trong `b12_xep_hang_ra_soat_ml.csv`.
 
 **Kiểm tính nhất quán.** Metadata trung gian gắn mẫu sạch với manifest, quy tắc và SHA-256; đầu ra phân tích và biểu đồ được xác minh theo cấu hình và hash từng tệp trước khi đưa vào JSON. Chạy lại giai đoạn trước sẽ vô hiệu hóa đầu ra phụ thuộc cũ. Với bảng sạch còn hợp lệ, đổi riêng ngưỡng số phiên chỉ cần chạy lại phân tích rồi vẽ.
 
@@ -126,7 +127,7 @@ Các thử nghiệm mô hình cũ nằm ở mốc Git 054ee6f. Bản này chỉ 
 
 ## Moi truong
 
-Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 71 hàm kiểm thử, 83 trường hợp sau khi tham số hóa. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
+Đã kiểm tra trên Windows 11, Python 3.12.5/3.14.4. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 73 hàm kiểm thử, 85 trường hợp sau khi tham số hóa. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
 
 ```powershell
 Push-Location tai_lieu

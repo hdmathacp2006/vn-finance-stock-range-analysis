@@ -236,12 +236,14 @@ Nếu chọn tùy ý một bản ghi xung đột, giá cao nhất hoặc thấp 
 \node[box] (rc) at (5.2,-3) {ReportChecks};
 \node[box] (chart) at (5.2,-4.5) {ChartRenderer};
 \node[box] (sensitivity) at (5.2,-6) {RangeSensitivity};
+\node[box] (ml) at (5.2,-7.3) {ExplanatoryModeler};
 \node[box] (zip) at (-5,-4.5) {ZipPriceSource};
 \node[box] (csv) at (-5,-5.65) {CatalogCsvSource};
 \node[box] (api) at (-5,-6.8) {PaginatedApiSource};
 \draw[link] (runner) -- (loader); \draw[link] (runner) -- (clean); \draw[link] (runner) -- (an);
 \draw[link] (loader) -- (source); \draw[link] (clean) -- (rules); \draw[link] (clean) -- (log);
-\draw[link] (rc) -- (an); \draw[link] (sensitivity.west) -- ++(-.65,0) |- (an.west); \draw[link] (chart.east) -- ++(.7,0) |- (an.east);
+\draw[link] (rc) -- (an); \draw[link] (sensitivity.west) -- ++(-.65,0) |- (an.west); \draw[link] (chart.east) -- ++(.55,0) |- ([yshift=-3pt]an.east);
+\draw[link] (ml.east) -- ++(1.05,0) |- ([yshift=3pt]an.east);
 \draw[link,dashed] (zip.west) -- ++(-.5,0) |- (source.west);
 \draw[link,dashed] (csv.west) -- ++(-.75,0) |- (source.west);
 \draw[link,dashed] (api.west) -- ++(-1,0) |- (source.west);
@@ -251,7 +253,7 @@ Nếu chọn tùy ý một bản ghi xung đột, giá cao nhất hoặc thấp 
 
 \textbf{Kế thừa và đa hình.} \code{DataSource} định nghĩa giao diện \code{read}; ba lớp con đọc ZIP, CSV và API theo cùng một hợp đồng nhưng xử lý định dạng riêng.
 
-\textbf{Composition và trách nhiệm.} \code{LamSachDuLieu} dùng \code{CatalogRules} và \code{CleaningLog}. \code{RangeAnalyzer} tính trung vị và chênh lệch. \code{RangeSensitivity} nhận bộ phân tích này để dùng lại phép tính khi thử các cách tổng hợp, theo quý và khi bỏ từng mã. \code{PipelineRunner} điều phối theo cấu hình; \code{ReportChecks} so sánh danh mục và tìm mã cần rà. Lớp \code{ProjectError} báo lỗi nghiệp vụ. Khi thêm nguồn, nhóm chỉ cần cài đặt cách đọc và đăng ký bộ đọc tương ứng. Việc đổi ngưỡng số phiên diễn ra ở lớp phân tích, không cần đọc lại ZIP khi bảng sạch vẫn hợp lệ.
+\textbf{Composition và trách nhiệm.} \code{LamSachDuLieu} dùng \code{CatalogRules} và \code{CleaningLog}. \code{RangeAnalyzer} tính trung vị và chênh lệch. \code{RangeSensitivity} nhận bộ phân tích này để dùng lại phép tính khi thử các cách tổng hợp, theo quý và khi bỏ từng mã; tương tự \code{ExplanatoryModeler} và \code{ChartRenderer} đều nhận \code{RangeAnalyzer}. \code{PipelineRunner} điều phối theo cấu hình; \code{ReportChecks} so sánh danh mục và tìm mã cần rà. Lớp \code{ProjectError} báo lỗi nghiệp vụ. Khi thêm nguồn, nhóm chỉ cần cài đặt cách đọc và đăng ký bộ đọc tương ứng. Việc đổi ngưỡng số phiên hay hệ số phạt \code{ridge\_alpha} diễn ra ở lớp phân tích, không cần đọc lại ZIP khi bảng sạch vẫn hợp lệ.
 
 \textbf{Đóng gói.} Các thuộc tính cấu hình/danh sách công khai qua property của lớp phân tích trả bản sao; log quản lý bộ đếm riêng, đặt lại mỗi lần làm sạch. Cách tách này cho phép thay một bộ đọc bằng dữ liệu mẫu khi kiểm thử. Cùng một bộ quy tắc có thể dùng qua nhiều lần làm sạch, còn nhật ký phải bắt đầu lại để số dòng không bị cộng dồn.
 
@@ -345,6 +347,38 @@ Bảng B13 đối chiếu các danh mục theo trung vị hai cấp, gộp phiê
 Nhóm không dùng các bảng này để khẳng định ý nghĩa thống kê hay quan hệ nhân quả: hai danh sách có mã trùng nhau, nhiều phiên của cùng một mã phụ thuộc theo thời gian. Các phép kiểm độ nhạy giúp nhận biết kết luận nào thay đổi khi đổi quy tắc tổng hợp và thành phần mẫu.
 
 \clearpage
+\section{Phân tích bổ trợ bằng mô hình học máy}
+Để mô hình học máy gắn trực tiếp với câu hỏi nghiên cứu thay vì áp dụng máy móc, lớp \code{ExplanatoryModeler} tổng hợp dữ liệu về cấp mã cổ phiếu (\(N = 147\) mã toàn mẫu; \(N = 144\) mã thuộc Hugging Face) nhằm tránh rò rỉ dữ liệu giữa các phiên cùng mã và tránh mã có nhiều phiên áp đảo mã ít phiên.
+
+\subsection{Hồi quy OLS và Ridge: kiểm soát biến nhiễu giá--thanh khoản}
+Ở phần đối chiếu danh mục, 63 mã bất động sản ưu tiên rà chỉ xuất hiện trong danh mục Hugging Face. Chênh lệch thô giữa nhóm ưu tiên rà và phần còn lại của HF có thể bị nhiễu bởi mức giá thị giá, thanh khoản và số phiên giao dịch (tương quan Pearson giữa \code{log\_close} và biên độ trung vị đạt \(r = -0{,}6261\)). Nhóm dùng hồi quy OLS (\code{fit\_intercept=False} với biến giả sàn) và hồi quy Ridge (\(\alpha = 1{,}0\)) kiểm soát \code{log\_so\_phien}, \code{log\_volume}, \code{log\_close} qua \code{Pipeline} và \code{ColumnTransformer} chuẩn hóa trong từng fold.
+
+\chart{h4_hoi_quy_ra_soat.png}{Chênh lệch nhóm ưu tiên rà soát theo OLS và Ridge kiểm soát biến nhiễu.}
+
+\begin{center}
+\small
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline\rowcolor{softblue} Sàn & Ưu tiên/HF & Trung vị (đpt) & OLS thô (đpt) & OLS kiểm soát & Ridge (\(\alpha=1{,}0\))\\\hline
+HOSE & 43 / 83 & $+0{,}3726$ & $+0{,}2278$ & $+0{,}7063$ & $+0{,}6354$\\\hline
+HNX & 13 / 37 & $-0{,}6225$ & $-0{,}1399$ & $+0{,}0843$ & $+0{,}0908$\\\hline
+UPCoM & 7 / 24 & $-0{,}7444$ & $-0{,}5225$ & $-0{,}2910$ & $-0{,}2228$\\\hline
+\end{tabular}
+\end{center}
+Ridge đạt \(R^2\) kiểm chứng chéo 5-fold là \(0{,}4115\) (cao hơn OLS \(0{,}4046\) nhờ phạt L2 giảm phương sai trên mẫu nhỏ). Sau khi kiểm soát biến nhiễu, trên \textbf{HOSE} chênh lệch dương của nhóm ưu tiên rà tăng rõ từ \(+0{,}2278\) lên \(+0{,}7063\) (OLS) và \(+0{,}6354\) đpt (Ridge) — chứng tỏ 43 mã bất động sản thực sự góp phần đẩy trung vị HF lên cao khi đặt cạnh các mã cùng mức giá và thanh khoản. Ngược lại, trên HNX chênh lệch về gần \(0\), còn trên UPCoM chênh lệch âm thu hẹp từ \(-0{,}5225\) xuống \(-0{,}2228\) đpt.
+
+\subsection{Logistic Regression: khả năng nhận diện và xếp hạng ưu tiên rà}
+Nhóm đánh giá \code{LogisticRegression} (\code{class\_weight="balanced"}, Stratified 5-Fold CV) trên 6 đặc trưng (\code{median\_pct}, \code{iqr\_pct}, \code{log\_so\_phien}, \code{log\_volume}, \code{log\_close}, \code{market}) cho hai mục tiêu nhị phân:
+\begin{center}
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline\rowcolor{softblue} Mục tiêu & Dương tính / Tổng & Số fold & ROC-AUC TB & Balanced Acc TB\\\hline
+\code{uu\_tien\_ra} & 63 / 147 & 5 & 0,6531 & 0,6422\\\hline
+\code{la\_bat\_dong} & 88 / 147 & 5 & 0,6399 & 0,5698\\\hline
+\end{tabular}
+\end{center}
+Kết quả cho thấy đặc trưng giao dịch chỉ mang tín hiệu phân biệt ở mức trung bình khá (\code{ROC-AUC = 0,6531}), chưa đủ độ tin cậy để tự động gán lại nhãn ngành. Phát hiện này củng cố khuyến nghị cốt lõi: bắt buộc đối chiếu hồ sơ doanh nghiệp và báo cáo thường niên thay vì sửa nhãn tự động; đồng thời dùng xác suất out-of-fold (\code{b12\_xep\_hang\_ra\_soat\_ml.csv}) để xếp thứ tự ưu tiên kiểm tra cho 88 mã bất đồng.
+
+\clearpage
 \section{Tái lập, kiểm thử và giới hạn}
 \subsection{Cách tái lập}
 Môi trường kiểm tra: Windows, Python 3.12.5. Cài đúng phiên bản thư viện trong \code{requirements.txt}, kéo dữ liệu Git LFS rồi chạy ở thư mục gốc:
@@ -358,9 +392,9 @@ Môi trường kiểm tra: Windows, Python 3.12.5. Cài đúng phiên bản thư
 \end{tabular}
 \end{center}
 
-Chế độ mặc định sinh 15 bảng CSV, 3 PNG, nhật ký và JSON tổng hợp. Bốn giai đoạn là nạp, làm sạch, phân tích, vẽ biểu đồ. Metadata kiểm SHA-256 của mẫu, cấu hình và đầu ra; không ghép số liệu phân tích cũ với mẫu mới. Mỗi khi nạp/làm sạch lại, các kết quả phụ thuộc được vô hiệu hóa.
+Chế độ mặc định sinh 18 bảng CSV, 4 PNG, nhật ký và JSON tổng hợp. Bốn giai đoạn là nạp, làm sạch, phân tích, vẽ biểu đồ. Metadata kiểm SHA-256 của mẫu, cấu hình và đầu ra; không ghép số liệu phân tích cũ với mẫu mới. Mỗi khi nạp/làm sạch lại, các kết quả phụ thuộc được vô hiệu hóa; riêng đổi \code{nguong\_phien} hoặc \code{ridge\_alpha} chỉ cần chạy lại \code{phan-tich} và \code{bieu-do}.
 \subsection{Kiểm thử}
-Trong môi trường Python mới, 83 trường hợp kiểm thử đều đạt khi chạy riêng với dữ liệu mẫu. Bảng dưới đây chọn các trường hợp dễ làm thay đổi kết luận.
+Trong môi trường Python mới, 85 trường hợp kiểm thử (73 hàm kiểm thử) đều đạt khi chạy riêng với dữ liệu mẫu. Bảng dưới đây chọn các trường hợp dễ làm thay đổi kết luận.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{|X|X|c|}
@@ -385,7 +419,7 @@ Hai nhãn lấy từ hai thời điểm khác nhau, không đủ để xác nh�
 Đặng Phước Hùng & Cấu hình, lớp cơ sở, ba bộ đọc nguồn, đối chiếu API và kiểm thử nạp. & 40\\\hline
 Nguyễn Phi Hùng & Quy tắc phân loại, làm sạch, đối soát khóa và từ điển dữ liệu. & 16\\\hline
 Tô Quang Nhật & Trung vị hai cấp, so sánh danh mục, độ nhạy, kiểm thử phân tích và báo cáo. & 16\\\hline
-Trần Phương Thảo & Phân tích theo quý, bỏ từng mã, vẽ biểu đồ, CLI và trình chiếu. & 20\\\hline
+Trần Phương Thảo & Phân tích theo quý, bỏ từng mã, \code{ExplanatoryModeler}, vẽ biểu đồ, CLI và trình chiếu. & 20\\\hline
 \end{tabularx}\end{center}
 
 Số liệu trên là số commit không gộp của từng tài khoản đến mốc \code{054ee6f}, trước lần rà soát cuối. Sáu commit khác đứng tên Trợ lý triển khai và Py4DS Nhóm 21 được giữ riêng, không quy cho bốn thành viên. Bảng \code{PHAN\_CONG.md} ghi số lượng tại phiên bản bàn giao.
@@ -394,7 +428,7 @@ Số liệu trên là số commit không gộp của từng tài khoản đến 
 \begin{itemize}
 \item Từ 28/11 đến 06/12, lịch sử ghi nhận các đóng góp đầu tiên của Phước Hùng và Phi Hùng. Từ 07/12 có thêm các lượt đóng góp của Nhật và Thảo.
 \item Ngày 15/12, thay đổi \code{c2db719} cập nhật bước làm sạch. Ngày 17/12, thay đổi \code{97d0b55} bổ sung đối chiếu danh mục và danh sách mã cần rà.
-\item Tại \code{054ee6f}, nhóm tích hợp dữ liệu, mã và tài liệu. Bản nộp tập trung vào thống kê mô tả và giữ lịch sử thử nghiệm trước đó trong Git.
+\item Tại \code{054ee6f} và các bản rà soát tiếp theo, nhóm tích hợp dữ liệu, mã, đối chiếu hai danh mục, tách lớp độ nhạy \code{RangeSensitivity}, mô hình học máy bổ trợ và tài liệu hoàn chỉnh.
 \end{itemize}
 
 \subsection{Kiểm tra tích hợp}

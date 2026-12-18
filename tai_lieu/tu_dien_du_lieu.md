@@ -30,7 +30,7 @@
 
 **Lưu ý:** Kiểu dữ liệu trong bảng là kiểu logic sau làm sạch; tệp CSV không lưu kiểu dữ liệu Pandas. Các cột giá và khối lượng được chuyển sang kiểu số, không ép một kiểu số cụ thể. Nhãn `UPCOM` được dùng trong dữ liệu sạch; khi trình bày có thể hiển thị `UPCoM`.
 
-(*) CSV không nêu hệ số quy đổi tiền hoặc lô giao dịch. Giữ nguyên đơn vị gốc của Kaggle cho OHLC và volume. Chỉ dùng volume để lọc phiên dương. Khi nhân cả ba giá với cùng một hệ số dương, tỷ số (high − low)/open không đổi. Không dùng các giá trị này để suy ra giá trị giao dịch bằng VND.
+(*) CSV không nêu hệ số quy đổi tiền hoặc lô giao dịch. Giữ nguyên đơn vị gốc của Kaggle cho OHLC và volume. Dùng volume để lọc phiên dương và cùng với close (qua biến đổi `log1p`) làm biến kiểm soát quy mô giao dịch trong mô hình học máy bổ trợ. Khi nhân cả ba giá với cùng một hệ số dương, tỷ số (high − low)/open không đổi. Không dùng các giá trị này để suy ra giá trị giao dịch bằng VND.
 
 ## 3. Ý nghĩa các nhãn phân loại
 
@@ -147,6 +147,14 @@ Bảng sạch giữ hai cột nhãn phân ngành dạng chuỗi sau chuẩn hóa
 | B14 `b14_hai_danh_muc_theo_quy.csv` | Các cột so sánh danh mục ở mục 8; `quarter` là quý YYYYQ1–YYYYQ4. |
 | B15 `b15_bo_tung_ma_hai_danh_muc.csv` | Một dòng mỗi mã được bỏ; `market`, `ticker`, `subgroup`; `chenh_goc_dpt`, `chenh_moi_dpt`, `thay_doi_dpt` = mới trừ gốc; `so_ma_mendeley_sau`, `so_ma_hf_sau`; `giu_nguyen_dau` là Boolean (trống nếu không so được). |
 
-B10–B12 là ký hiệu của thử nghiệm cũ. Bản mô tả hiện hành không tạo ba bảng đó. Các bảng B13–B15 giữ nguyên tên để đối chiếu giữa các phiên bản.
+## 10. Các bảng mô hình học máy bổ trợ (B10–B12)
+
+Các mô hình học máy tổng hợp dữ liệu về cấp mã cổ phiếu (`N = 147` toàn mẫu; `N = 144` thuộc danh mục Hugging Face) để kiểm soát biến nhiễu và xếp hạng ưu tiên rà soát.
+
+| Bảng | Cột và ý nghĩa |
+|---|---|
+| B10 `b10_hoi_quy_kiem_soat_ra_soat.csv` | `market`, `nhan_san`, `so_ma_hf`, `so_ma_uu_tien_ra`: số mã thuộc HF và số mã ưu tiên rà trên từng sàn. `chenh_trung_vi_dpt`, `chenh_ols_khong_kiem_soat_dpt`, `chenh_ols_co_kiem_soat_dpt`, `chenh_ridge_co_kiem_soat_dpt`: chênh lệch *(Ưu tiên rà − Phần còn lại HF)* tính bằng điểm phần trăm. `r2_cv_ols`, `r2_cv_ridge`: R² trung bình 5-fold CV. `tuong_quan_gia_bien_do`: Pearson `r` giữa `log_close` và `median_pct`. `bien_kiem_soat`: danh sách biến kiểm soát đã chuẩn hóa trong CV (`log_so_phien`, `log_volume`, `log_close`). |
+| B11 `b11_phan_loai_uu_tien_ra.csv` | `muc_tieu` (`uu_tien_ra` hoặc `la_bat_dong`), `mo_hinh` (`LogisticRegression`), `so_ma`, `so_duong_tinh`, `so_fold`, `roc_auc_tb`, `balanced_accuracy_tb`, `dac_trung_su_dung`. |
+| B12 `b12_xep_hang_ra_soat_ml.csv` | 88 mã bất đồng (`subgroup != "ca_hai"`): `ticker`, `market`, `subgroup`, `industry`, `sector`, `median_pct`, `so_phien`, `uu_tien_ra`, và `xac_suat_ml` (xác suất dự đoán out-of-fold giảm dần trong từng nhóm). |
 
 Metadata `thong_tin_nap.json`, `thong_tin_sach.json`, `thong_tin_phan_tich.json`, `thong_tin_bieu_do.json` nằm trong `data/interim/`; lưu hash đầu vào/cấu hình, mẫu, tệp đầu ra tương ứng để ngăn trộn kết quả khác lần chạy.
