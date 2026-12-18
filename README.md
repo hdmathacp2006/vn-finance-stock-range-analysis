@@ -85,6 +85,7 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `CatalogCsvSource` | `src/bien_do_co_phieu/doc_nguon.py` | Đọc danh mục M và chuẩn hóa tên cột. |
 | `PaginatedApiSource` | `src/bien_do_co_phieu/doc_nguon.py` | Kiểm tra phân trang và ghép các trang JSON thành một bảng. |
 | `DataLoader` | `src/bien_do_co_phieu/nap.py` | Điều phối ba bộ đọc và đối chiếu API với CSV. |
+| `SourceSnapshotVerifier` | `src/bien_do_co_phieu/xac_minh_nguon.py` | Xác minh tập tệp, dung lượng và SHA-256 trước khi pipeline nạp. |
 | `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp và chênh lệch giữa các nhóm. |
@@ -94,7 +95,7 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
-Các bộ đọc cùng thực hiện `DataSource.read`. Đổi cấu trúc trang API chỉ ảnh hưởng đến bộ đọc JSON. `LamSachDuLieu` nhận quy tắc và nhật ký qua hàm khởi tạo. Khi kiểm tra độ nhạy, `RangeSensitivity` nhận `RangeAnalyzer` để dùng lại phép tính trung vị và chênh lệch. Nhật ký làm sạch gọi `CleaningLog.__repr__`, bên trong dùng `__len__` để đếm các mốc. Thuộc tính `stats` trả bản sao bộ đếm và phương thức tĩnh `parse_non_negative` kiểm tra số đếm trước khi lưu. `thong_ke_lam_sach` kiểm tra nội dung, kiểu, thứ tự và chỉ mục của cặp bảng qua dấu vết trong `attrs`. Hãy truyền thẳng kết quả `lam_sach`, vì lưu rồi đọc CSV làm mất metadata.
+Các bộ đọc cùng thực hiện `DataSource.read` và được truyền vào `DataLoader` qua hàm khởi tạo. `PipelineRunner` dùng `SourceSnapshotVerifier` trước khi gọi bộ nạp và ghi hash đã kiểm vào metadata. `LamSachDuLieu` nhận quy tắc và nhật ký qua hàm khởi tạo. Khi kiểm tra độ nhạy, `RangeSensitivity` nhận `RangeAnalyzer` để dùng lại phép tính trung vị và chênh lệch. Nhật ký làm sạch gọi `CleaningLog.__repr__`, bên trong dùng `__len__` để đếm các mốc. Thuộc tính `stats` trả bản sao bộ đếm và phương thức tĩnh `parse_non_negative` kiểm tra số đếm trước khi lưu. `thong_ke_lam_sach` kiểm tra nội dung, kiểu, thứ tự và chỉ mục của cặp bảng qua dấu vết trong `attrs`. Hãy truyền thẳng kết quả `lam_sach`, vì lưu rồi đọc CSV làm mất metadata.
 
 ## Quyet dinh lam sach du lieu
 
