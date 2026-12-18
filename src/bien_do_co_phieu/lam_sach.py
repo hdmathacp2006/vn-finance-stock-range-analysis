@@ -153,7 +153,7 @@ class LamSachDuLieu:
 
         before = len(table)
 
-        exact = int(table.duplicated().sum())
+        exact = int(table.duplicated(keep="first").sum()) # so ban giong nhau y het
         table = remove_duplicates(table, columns)
         self.log.record_step(step_name + "_trung_het", exact)
         self.log.record_step(step_name + "_xung_dot", before - len(table) - exact)
@@ -168,7 +168,8 @@ class LamSachDuLieu:
     def filter_data(
         self,
         table: pd.DataFrame,
-        filter_func: Callable[[pd.DataFrame], pd.DataFrame],
+        filter_func: Callable[[pd.DataFrame], pd.DataFrame], 
+        # chuyen vao 1 ham, [[kieu dau vao],kieu dau ra] 
         removal_reason: str,
         step_name: str,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -335,7 +336,7 @@ class LamSachDuLieu:
         )
 
         api = self.process_duplicates(api, ["ticker"], "api_sau_xu_ly_trung")
-
+    
         return prices, catalog, api
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
