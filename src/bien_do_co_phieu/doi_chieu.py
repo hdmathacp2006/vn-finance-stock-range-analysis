@@ -1,70 +1,122 @@
-"""Doi chieu phan nganh tai chinh va lap danh sach ma can ra soat."""
+"""Doi chieu hai danh muc tren cung mot bang trung vi theo ma."""
 
-from pathlib import Path
+from typing import NamedTuple
 
 import pandas as pd
 
+from .do_nhay import RangeSensitivity
 from .lop_co_so import ProjectError, order_markets, validate_columns
 from .thong_ke import RangeAnalyzer
 
 
-class ReportChecks:
-    """So sanh cac danh muc tren trung vi rieng tung ticker.
+class CatalogTables(NamedTuple):
+    """Giu ba bang cua mot lan doi chieu, khong gan vao doi tuong tinh.
 
     Tham so:
-        settings: Nhan uu tien, thu tu san va thu muc xuat CSV.
-
+        baseline: So sanh hai danh muc.
+        review: Ma bat dong khi co nhan nganh.
+        sensitivity: Ket qua truoc va sau khi tach ma uu tien.
     Tra ve:
-        Doi tuong ReportChecks.
-
+        Bo ba bang theo dung thu tu ban giao.
     Ngoai le:
-        ProjectError: Thu muc xuat nam ngoai ket_qua.
+        Khong co.
+    """
+
+    baseline: pd.DataFrame
+    review: pd.DataFrame | None
+    sensitivity: pd.DataFrame | None
+
+
+class ReportChecks:
+    """Xac dinh thanh vien, do chenh va ma uu tien cua hai danh muc.
+
+    Tham so:
+        analyzer: Bo tinh trung vi dung chung.
+    Tra ve:
+        Doi tuong doi chieu khong luu du lieu cua lan tinh truoc.
+    Ngoai le:
+        ProjectError: Bo tinh khong hop le.
     """
 
     SOURCES = {"mendeley": "chi_mendeley", "hf": "chi_hugging_face"}
 
-    def __init__(self, settings: dict) -> None:
-        """Luu nhan uu tien, thu tu san va kiem thu muc dau ra.
+    def __init__(self, analyzer: RangeAnalyzer) -> None:
+        """Nhan bo tinh hai cap.
 
         Tham so:
-            settings: Dict tham so cua lop.
-
+            analyzer: Bo tinh co thu tu san, nguong va nhan uu tien.
         Tra ve:
             None.
-
         Ngoai le:
-            Khong co ngoai le rieng.
+            ProjectError: Sai kieu bo tinh.
         """
-        self.priority = settings["nhan_uu_tien"]
-        self.markets = settings.get("thi_truong", ["HOSE", "HNX", "UPCOM"])
-        self.folder = Path(settings["thu_muc"])
-        if self.folder.parts[:1] != ("ket_qua",) or ".." in self.folder.parts:
-            raise ProjectError("Invalid report output folder")
+        if not isinstance(analyzer, RangeAnalyzer):
+            raise ProjectError("ReportChecks: invalid analyzer")
+        self.analyzer = analyzer
+        self.priority = analyzer.priority
 
-    @classmethod
-    def stocks(cls, clean: pd.DataFrame) -> pd.DataFrame:
-        """Tong hop moi ma mot trung vi, so phien va kiem tra nhan nhom, san nhat quan.
+    @staticmethod
+    def labels(clean: pd.DataFrame) -> pd.DataFrame | None:
+        """Giu mot cap nhan nganh duy nhat cho moi ma.
 
         Tham so:
-            clean: DataFrame phien giao dich da lam sach.
-
+            clean: Bang phien co ca hai cot nhan hoac khong co cot nao.
         Tra ve:
-            DataFrame ket qua.
-
+            Bang nhan theo ma hoac None neu khong co hai cot bo sung.
         Ngoai le:
-            ProjectError: Bien do am, khong huu han hoac nhan ma mau thuan.
+            ProjectError: Thieu mot cot, nhan rong hoac mau thuan.
         """
-        keys = ["market", "ticker", "subgroup"]
-        RangeAnalyzer.validate_ranges(clean, keys)
-        if not clean["subgroup"].isin(["ca_hai", *cls.SOURCES.values()]).all():
+        if not {"industry", "sector"}.intersection(clean):
+            return None
+        columns = ["ticker", "industry", "sector"]
+        validate_columns(clean, columns, "Catalog labels")
+        metadata = clean[columns].drop_duplicates()
+        if metadata.isna().any().any() or any(
+            metadata[col].astype(str).str.strip().eq("").any() for col in columns
+        ):
+            raise ProjectError("Catalog labels: missing label values")
+        if metadata["ticker"].duplicated().any():
+            raise ProjectError("Catalog: conflicting source labels for a ticker")
+        return metadata
+
+    def stocks(self, clean: pd.DataFrame) -> pd.DataFrame:
+        """Tinh mot dong cho moi ma va kiem tra tinh duy nhat tren toan ky.
+
+        Tham so:
+            clean: Bang phien co market, ticker, subgroup va range_pct.
+        Tra ve:
+            Market, ticker, subgroup, range_pct (trung vi), so_phien va nhan neu co.
+        Ngoai le:
+            ProjectError: Ma thuoc nhieu san, nhieu nhom hoac co nhan mau thuan.
+        """
+        medians = self.analyzer.per_ticker(clean, ["market", "subgroup"])
+        if not medians["subgroup"].isin(["ca_hai", *self.SOURCES.values()]).all():
             raise ProjectError("Unknown source subgroup")
-        sessions = pd.DataFrame(clean, copy=False)
-        stocks = sessions.groupby(keys, as_index=False).agg(
-            range_pct=("range_pct", "median"), so_phien=("range_pct", "size")
-        )
-        if stocks.duplicated("ticker").any():
+        if medians["ticker"].duplicated().any():
             raise ProjectError("Conflicting source subgroups or markets for a ticker")
+        stocks = medians.rename(columns={"median_pct": "range_pct"})[
+            ["market", "ticker", "subgroup", "range_pct", "so_phien"]
+        ].sort_values(["market", "ticker"]).reset_index(drop=True)
+        metadata = self.labels(clean)
+        if metadata is not None:
+            stocks = stocks.merge(metadata, on="ticker", validate="one_to_one")
         return stocks
+
+    @classmethod
+    def members(cls, frame: pd.DataFrame, source: str) -> pd.DataFrame:
+        """Chon phan chung va phan rieng cua mot danh muc.
+
+        Tham so:
+            frame: Bang ma hoac bang phien.
+            source: Ten danh muc trong SOURCES.
+        Tra ve:
+            Cac dong thuoc danh muc.
+        Ngoai le:
+            ProjectError: Ten danh muc sai.
+        """
+        if source not in cls.SOURCES:
+            raise ProjectError("Unknown catalog")
+        return frame.loc[frame["subgroup"].isin(["ca_hai", cls.SOURCES[source]])]
 
     @classmethod
     def compare_tickers(cls, stocks: pd.DataFrame, markets: pd.Index) -> pd.DataFrame:
@@ -81,8 +133,8 @@ class ReportChecks:
             Khong co ngoai le rieng.
         """
         result = pd.DataFrame(index=markets)
-        for name, label in cls.SOURCES.items():
-            selected = stocks.loc[stocks["subgroup"].isin(["ca_hai", label])]
+        for name in cls.SOURCES:
+            selected = cls.members(stocks, name)
             ranges = selected.groupby("market")["range_pct"]
             result[f"so_ma_{name}"] = ranges.size().reindex(markets, fill_value=0)
             result[f"{name}_pct"] = ranges.median()
@@ -94,9 +146,8 @@ class ReportChecks:
         result["chenh_nguon_dpt"] = result["mendeley_pct"] - result["hf_pct"]
         return result.reset_index()
 
-    @classmethod
     def compare_catalogs(
-        cls, clean: pd.DataFrame, markets: list[str] | None = None
+        self, clean: pd.DataFrame, markets: list[str] | None = None
     ) -> pd.DataFrame:
         """Tinh trung vi, co mau va chenh lech hai danh muc tren tung san.
 
@@ -110,9 +161,9 @@ class ReportChecks:
         Ngoai le:
             ProjectError: Thieu cot, sai nhom con hoac mot ma thuoc nhieu san.
         """
-        stocks = cls.stocks(clean)
-        ordered = order_markets(stocks["market"], markets or ["HOSE", "HNX", "UPCOM"])
-        return cls.compare_tickers(stocks, pd.Index(ordered, name="market"))
+        stocks = self.stocks(clean)
+        ordered = order_markets(stocks["market"], markets or self.analyzer.markets)
+        return self.compare_tickers(stocks, pd.Index(ordered, name="market"))
 
     @staticmethod
     def summary(comparison: pd.DataFrame) -> dict[str, object]:
@@ -134,64 +185,43 @@ class ReportChecks:
                 summary[f"{key}_{market}"] = value if pd.notna(value) else "khong_du_du_lieu"
         return summary
 
-    def answer(self, clean: pd.DataFrame) -> dict[str, object]:
-        """Tra loi cau hoi so sanh hai danh muc tren cac phien da kiem tra.
+    def answer(self, data: pd.DataFrame | CatalogTables) -> dict[str, object]:
+        """Rut chi so tu cac bang da tinh hoac tu bang phien cua API.
 
         Tham so:
-            clean: DataFrame phien giao dich da lam sach.
-
+            data: Ba bang doi chieu hoac bang phien sach.
         Tra ve:
-            dict[str, object].
-
+            Chi so co the ghi vao JSON.
         Ngoai le:
-            ProjectError: Thieu cot hoac khong the doi chieu nhom va san.
+            ProjectError: Du lieu hoac cap bang khong day du.
         """
-        if not {"industry", "sector"}.intersection(clean):
-            return self.summary(self.compare_catalogs(clean, self.markets))
-        return self.result(*self.tables(clean))
+        tables = data if isinstance(data, CatalogTables) else self.tables(data)
+        if tables.review is None and tables.sensitivity is None:
+            return self.summary(tables.baseline)
+        if tables.review is None or tables.sensitivity is None:
+            raise ProjectError("Incomplete catalog tables")
+        return self.result(*tables)
 
-    @staticmethod
-    def validate_labels(clean: pd.DataFrame) -> None:
-        """Kiem tra hai nhan nganh day du truoc khi doi chieu va ra soat.
+    def tables(
+        self, clean: pd.DataFrame, *, stocks: pd.DataFrame | None = None
+    ) -> CatalogTables:
+        """Lap ba bang doi chieu tren cung mau ma.
 
         Tham so:
-            clean: DataFrame phien giao dich da lam sach.
-
+            clean: Bang phien.
+            stocks: Bang cua stocks(clean) da tinh cho chinh dau vao nay.
         Tra ve:
-            None.
-
+            Baseline, danh sach ra soat va bang truoc/sau. Hai bang sau can nhan.
         Ngoai le:
-            ProjectError: Thieu cot, nhan rong hoac nhan mau thuan.
+            ProjectError: Nhan, nhom hoac san mau thuan.
         """
-        labels = ["ticker", "industry", "sector"]
-        validate_columns(clean, labels, "Catalog labels")
-        if clean[labels].isna().any().any() or any(
-            clean[col].astype(str).str.strip().eq("").any() for col in labels
-        ):
-            raise ProjectError("Catalog labels: missing label values")
-        if clean[labels].drop_duplicates()["ticker"].duplicated().any():
-            raise ProjectError("Conflicting source labels for a ticker")
-
-    def tables(self, clean: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        """Lap bang goc, ma bat dong va do nhay sau khi de rieng ma uu tien.
-
-        Tham so:
-            clean: DataFrame phien giao dich da lam sach.
-
-        Tra ve:
-            Tuple ba DataFrame.
-
-        Ngoai le:
-            ProjectError: Thieu nhan nganh hoac mot ma co nhieu nhan.
-        """
-        labels = ["ticker", "industry", "sector"]
-        self.validate_labels(clean)
-        stocks = self.stocks(clean)
-        metadata = clean[labels].drop_duplicates()
-        if metadata["ticker"].duplicated().any():
-            raise ProjectError("Conflicting source labels for a ticker")
-        stocks = stocks.merge(metadata, on="ticker", validate="one_to_one")
-        markets = pd.Index(order_markets(stocks["market"], self.markets), name="market")
+        if stocks is None:
+            stocks = self.stocks(clean)
+        ordered = order_markets(stocks["market"], self.analyzer.markets)
+        markets = pd.Index(ordered, name="market")
+        baseline = self.compare_tickers(stocks, markets)
+        if "industry" not in stocks:
+            return CatalogTables(baseline, None, None)
         review = stocks.loc[stocks["subgroup"].ne("ca_hai")].copy()
         review["uu_tien_ra"] = (
             review["subgroup"].eq(self.SOURCES["hf"]) & review["industry"].isin(self.priority)
@@ -202,20 +232,24 @@ class ReportChecks:
         review = review.sort_values(
             ["uu_tien_ra", "market", "ticker"], ascending=[False, True, True]
         )
-        baseline = self.compare_tickers(stocks, markets)
         selected = stocks.loc[~stocks["ticker"].isin(review.loc[review["uu_tien_ra"], "ticker"])]
         after = self.compare_tickers(selected, markets)
         sensitivity = baseline.merge(
             after, on="market", suffixes=("_truoc", "_sau"), validate="one_to_one"
         )
-        return baseline, review, sensitivity
+        return CatalogTables(baseline, review, sensitivity)
 
-    def weighting_sensitivity(self, clean: pd.DataFrame, thresholds: list[int]) -> pd.DataFrame:
+    def weighting_sensitivity(
+        self, clean: pd.DataFrame, thresholds: list[int] | None = None, *,
+        stocks: pd.DataFrame | None = None, baseline: pd.DataFrame | None = None,
+    ) -> pd.DataFrame:
         """So sanh hai danh muc theo trong so deu, gop phien va nguong so phien.
 
         Tham so:
             clean: DataFrame phien giao dich.
-            thresholds: Nguong so phien toi thieu cho tung ma.
+            thresholds: Nguong so phien, mac dinh tu YAML.
+            stocks: Bang cap ma dung chung.
+            baseline: Bang so sanh goc cua cung dau vao.
 
         Tra ve:
             DataFrame ket qua va co mau cua moi kich ban theo san.
@@ -223,17 +257,23 @@ class ReportChecks:
         Ngoai le:
             ProjectError: Du lieu hoac nhom con khong hop le.
         """
-        stocks = self.stocks(clean)
-        markets = pd.Index(order_markets(stocks["market"], self.markets), name="market")
-        base = self.compare_tickers(stocks, markets)
-        pooled = base.set_index("market").copy()
-        for name, label in self.SOURCES.items():
-            subset = clean.loc[clean["subgroup"].isin(["ca_hai", label])]
+        if stocks is None:
+            stocks = self.stocks(clean)
+        if baseline is None:
+            ordered = order_markets(stocks["market"], self.analyzer.markets)
+            baseline = self.compare_tickers(stocks, pd.Index(ordered, name="market"))
+        markets = pd.Index(baseline["market"], name="market")
+        pooled = baseline.set_index("market").copy()
+        for name in self.SOURCES:
+            subset = self.members(clean, name)
             pooled[f"{name}_pct"] = subset.groupby("market")["range_pct"].median()
         pooled["chenh_nguon_dpt"] = pooled["mendeley_pct"] - pooled["hf_pct"]
-        blocks = [base.assign(kich_ban="theo_ma", nguong_phien=0),
-                  pooled.reset_index().assign(kich_ban="gop_phien", nguong_phien=0)]
-        for cutoff in thresholds:
+        blocks = [
+            baseline.assign(kich_ban="theo_ma", nguong_phien=0),
+            pooled.reset_index().assign(kich_ban="gop_phien", nguong_phien=0),
+        ]
+        cutoffs = self.analyzer.thresholds if thresholds is None else thresholds
+        for cutoff in cutoffs:
             eligible = stocks.loc[stocks["so_phien"].ge(cutoff)]
             blocks.append(self.compare_tickers(eligible, markets).assign(
                 kich_ban="nguong_phien", nguong_phien=cutoff
@@ -241,81 +281,30 @@ class ReportChecks:
         return pd.concat(blocks, ignore_index=True)
 
     def quarterly_catalogs(self, clean: pd.DataFrame) -> pd.DataFrame:
-        """Tinh chenh lech truc tiep hai danh muc theo tung quy.
+        """Chuyen tiep cach goi cu sang RangeSensitivity.
 
         Tham so:
-            clean: DataFrame phien giao dich co cot date.
-
+            clean: Bang phien.
         Tra ve:
-            DataFrame trung vi hai cap va co mau theo quy, san.
-
+            Bang theo quy.
         Ngoai le:
-            ProjectError: Ngay, phien hoac nhan khong hop le.
+            ProjectError: Ngay hoac nhan sai.
         """
-        self.stocks(clean)
-        validate_columns(clean, ["date"], "Catalog quarterly")
-        dates = pd.to_datetime(clean["date"], format="ISO8601", errors="coerce")
-        if dates.isna().any():
-            raise ProjectError("Catalog quarterly: invalid date")
-        ordered = pd.Index(order_markets(clean["market"], self.markets), name="market")
-        blocks = []
-        for quarter, part in clean.assign(quarter=dates.dt.to_period("Q").astype(str)).groupby(
-            "quarter", sort=True
-        ):
-            blocks.append(self.compare_tickers(self.stocks(part), ordered).assign(quarter=quarter))
-        return pd.concat(blocks, ignore_index=True)
+        return RangeSensitivity(self.analyzer, self).quarterly_catalogs(clean)
 
     def leave_one_out_catalogs(self, clean: pd.DataFrame) -> pd.DataFrame:
-        """Tinh lai chenh lech hai danh muc sau khi bo lan luot tung ma tren moi san.
+        """Chuyen tiep cach goi cu sang RangeSensitivity.
 
         Tham so:
-            clean: DataFrame phien giao dich da lam sach.
-
+            clean: Bang phien.
         Tra ve:
-            DataFrame chenh lech goc, chenh lech moi va muc thay doi theo ma.
-
+            Bang bo tung ma.
         Ngoai le:
-            ProjectError: Nhan hoac bien do khong hop le.
+            ProjectError: Nhan sai.
         """
         stocks = self.stocks(clean)
-        rows = []
-        for market in order_markets(stocks["market"], self.markets):
-            part = stocks.loc[stocks["market"].eq(market)]
-            index = pd.Index([market], name="market")
-            base = self.compare_tickers(part, index).iloc[0]["chenh_nguon_dpt"]
-            for row in part.itertuples(index=False):
-                remaining = part.loc[part["ticker"].ne(row.ticker)]
-                after = self.compare_tickers(remaining, index).iloc[0]
-                new = after["chenh_nguon_dpt"]
-                comparable = pd.notna(base) and pd.notna(new)
-                rows.append({"market": market, "ticker": row.ticker, "subgroup": row.subgroup,
-                             "chenh_goc_dpt": base, "chenh_moi_dpt": new,
-                             "thay_doi_dpt": new - base,
-                             "so_ma_mendeley_sau": after["so_ma_mendeley"],
-                             "so_ma_hf_sau": after["so_ma_hf"],
-                             "giu_nguyen_dau": bool((base * new > 0) or (base == new == 0))
-                             if comparable else pd.NA})
-        return pd.DataFrame(rows)
-
-    def write(self, clean: pd.DataFrame) -> dict[str, object]:
-        """Ghi ba bang doi chieu va tra ve chi so tong hop cho JSON.
-
-        Tham so:
-            clean: DataFrame phien giao dich da lam sach.
-
-        Tra ve:
-            dict[str, object].
-
-        Ngoai le:
-            ProjectError: Khong the doi chieu hai danh muc tren mau da cho.
-            OSError: Khong the truy cap tep hoac thu muc.
-        """
-        baseline, review, sensitivity = self.tables(clean)
-        self.folder.mkdir(parents=True, exist_ok=True)
-        baseline.to_csv(self.folder / "so_sanh_danh_muc.csv", index=False)
-        review.to_csv(self.folder / "ma_can_ra_soat.csv", index=False)
-        sensitivity.to_csv(self.folder / "do_nhay_danh_muc.csv", index=False)
-        return self.result(baseline, review, sensitivity)
+        baseline = self.tables(clean, stocks=stocks).baseline
+        return RangeSensitivity(self.analyzer, self).leave_one_out_catalogs(stocks, baseline)
 
     @classmethod
     def result(
@@ -339,6 +328,7 @@ class ReportChecks:
         summary["so_ma_chi_hugging_face"] = int(review["subgroup"].eq(cls.SOURCES["hf"]).sum())
         summary["so_ma_uu_tien_ra"] = int(review["uu_tien_ra"].sum())
         for row in sensitivity.itertuples(index=False):
-            if pd.notna(row.hf_pct_sau):
-                summary[f"hf_pct_sau_ra_{row.market.lower()}"] = row.hf_pct_sau
+            summary[f"hf_pct_sau_ra_{row.market.lower()}"] = (
+                row.hf_pct_sau if pd.notna(row.hf_pct_sau) else "khong_du_du_lieu"
+            )
         return summary
