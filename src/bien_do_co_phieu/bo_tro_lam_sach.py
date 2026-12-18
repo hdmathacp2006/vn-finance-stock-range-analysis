@@ -182,7 +182,7 @@ def find_unmatched_tickers(
     # lay rieng mot cot duoi dang dataFrame, xuat hien 1 lan
     # Ko can copy vi khi su dung lenh drop_duplicates thi no da tro
     # thanh mot dataFrame moi
-    table = prices[["ticker"]].drop_duplicates()
+    table = prices[["ticker"]].drop_duplicates(keep="first")
 
     # isin: kiem tra ma ko co o nguon danh muc
     table["thieu_mendeley"] = ~table["ticker"].isin(catalog["ticker"])
@@ -351,6 +351,8 @@ class CatalogRules:
 
         table = table.replace("", pd.NA)  # Xu ly chuoi rong
         # Dk1 : Cung san
+        # Chi giu nhung san ma nguon medeley va api deu ghi cung mot san giao dich 
+        # tai moi san co bien do san khac nhau
         same_market = table["market_history"] == table["market_api"]
 
         # DK2 : San Hop Le
