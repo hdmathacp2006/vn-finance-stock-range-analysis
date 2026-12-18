@@ -106,11 +106,12 @@ Các ô thiếu vẫn còn trong danh mục gốc. Nhóm chỉ chọn phiên đ�
 \node[box](log)at(1.45,-1.4){CleaningLog};
 \node[box](c)at(5,-1.4){ReportChecks};
 \node[box](v)at(5,-2.85){ChartRenderer};
+\node[box](d)at(5,-4.05){RangeSensitivity};
 \node[box](read)at(-5,-3.35){ZipPriceSource\\CatalogCsvSource\\PaginatedApiSource};
 \node[box](err)at(0,-3.15){ProjectError\\Ngoại lệ dùng chung};
 \draw[a](p)--(n);\draw[a](p)--(l);\draw[a](p)--(r);\draw[a](n)--(s);
 \draw[a](l)--(rules);\draw[a](l)--(log);
-\draw[a,dashed](read)--(s);\draw[a](c)--(r);\draw[a](v.east)--++(.65,0)|-(r.east);
+\draw[a,dashed](read)--(s); \draw[a](d.west)--++(-.6,0)|-(r.west);\draw[a](c)--(r);\draw[a](v.east)--++(.65,0)|-(r.east);
 \end{tikzpicture}}
 \par\medskip\small Nét liền chỉ quan hệ sử dụng. Nét đứt chỉ quan hệ kế thừa.
 \end{frame}

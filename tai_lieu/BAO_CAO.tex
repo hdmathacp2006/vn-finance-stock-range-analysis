@@ -235,12 +235,13 @@ Nếu chọn tùy ý một bản ghi xung đột, giá cao nhất hoặc thấp 
 \node[box] (log) at (1.1,-3) {CleaningLog};
 \node[box] (rc) at (5.2,-3) {ReportChecks};
 \node[box] (chart) at (5.2,-4.5) {ChartRenderer};
+\node[box] (sensitivity) at (5.2,-6) {RangeSensitivity};
 \node[box] (zip) at (-5,-4.5) {ZipPriceSource};
 \node[box] (csv) at (-5,-5.65) {CatalogCsvSource};
 \node[box] (api) at (-5,-6.8) {PaginatedApiSource};
 \draw[link] (runner) -- (loader); \draw[link] (runner) -- (clean); \draw[link] (runner) -- (an);
 \draw[link] (loader) -- (source); \draw[link] (clean) -- (rules); \draw[link] (clean) -- (log);
-\draw[link] (rc) -- (an); \draw[link] (chart.east) -- ++(.7,0) |- (an.east);
+\draw[link] (rc) -- (an); \draw[link] (sensitivity.west) -- ++(-.65,0) |- (an.west); \draw[link] (chart.east) -- ++(.7,0) |- (an.east);
 \draw[link,dashed] (zip.west) -- ++(-.5,0) |- (source.west);
 \draw[link,dashed] (csv.west) -- ++(-.75,0) |- (source.west);
 \draw[link,dashed] (api.west) -- ++(-1,0) |- (source.west);
@@ -250,7 +251,7 @@ Nếu chọn tùy ý một bản ghi xung đột, giá cao nhất hoặc thấp 
 
 \textbf{Kế thừa và đa hình.} \code{DataSource} định nghĩa giao diện \code{read}; ba lớp con đọc ZIP, CSV và API theo cùng một hợp đồng nhưng xử lý định dạng riêng.
 
-\textbf{Composition và trách nhiệm.} \code{LamSachDuLieu} dùng \code{CatalogRules} và \code{CleaningLog}. Bộ phân tích tính toán độc lập với bộ vẽ. \code{PipelineRunner} điều phối theo cấu hình; \code{ReportChecks} so sánh danh mục và tìm mã cần rà. Lớp \code{ProjectError} báo lỗi nghiệp vụ. Khi thêm nguồn, nhóm chỉ cần cài đặt cách đọc và đăng ký bộ đọc tương ứng. Việc đổi ngưỡng số phiên diễn ra ở lớp phân tích, không cần đọc lại ZIP khi bảng sạch vẫn hợp lệ.
+\textbf{Composition và trách nhiệm.} \code{LamSachDuLieu} dùng \code{CatalogRules} và \code{CleaningLog}. \code{RangeAnalyzer} tính trung vị và chênh lệch. \code{RangeSensitivity} nhận bộ phân tích này để dùng lại phép tính khi thử các cách tổng hợp, theo quý và khi bỏ từng mã. \code{PipelineRunner} điều phối theo cấu hình; \code{ReportChecks} so sánh danh mục và tìm mã cần rà. Lớp \code{ProjectError} báo lỗi nghiệp vụ. Khi thêm nguồn, nhóm chỉ cần cài đặt cách đọc và đăng ký bộ đọc tương ứng. Việc đổi ngưỡng số phiên diễn ra ở lớp phân tích, không cần đọc lại ZIP khi bảng sạch vẫn hợp lệ.
 
 \textbf{Đóng gói.} Các thuộc tính cấu hình/danh sách công khai qua property của lớp phân tích trả bản sao; log quản lý bộ đếm riêng, đặt lại mỗi lần làm sạch. Cách tách này cho phép thay một bộ đọc bằng dữ liệu mẫu khi kiểm thử. Cùng một bộ quy tắc có thể dùng qua nhiều lần làm sạch, còn nhật ký phải bắt đầu lại để số dòng không bị cộng dồn.
 
