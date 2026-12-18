@@ -14,7 +14,7 @@ from .lop_co_so import (
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import ExplanatoryModeler, RangeAnalyzer, ReportChecks
+from .phan_tich import HfSubgroupAnalyzer, RangeAnalyzer, ReportChecks
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -33,14 +33,19 @@ ANALYSIS_NAMES = (
     "b1_tong_hop_theo_san_nhom.csv", "b2_chenh_lech_theo_san.csv",
     "b3_tong_hop_nhom_con.csv", "b4_do_nhay_trong_so_nguong.csv",
     "b7_trung_vi_theo_ma.csv", "b8_theo_quy.csv", "b9_bo_tung_ma.csv",
-    "b10_hoi_quy_kiem_soat_ra_soat.csv", "b11_phan_loai_uu_tien_ra.csv",
-    "b12_xep_hang_ra_soat_ml.csv", "b13_do_nhay_hai_danh_muc.csv",
+    "b10_phan_ra_nhom_con_hf.csv", "b13_do_nhay_hai_danh_muc.csv",
     "b14_hai_danh_muc_theo_quy.csv", "b15_bo_tung_ma_hai_danh_muc.csv",
     "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv",
 )
+LEGACY_ANALYSIS_NAMES = (
+    "b10_hoi_quy_kiem_soat_ra_soat.csv",
+    "b11_phan_loai_uu_tien_ra.csv",
+    "b12_xep_hang_ra_soat_ml.csv",
+)
 CHART_NAMES = ("h1_so_sanh_danh_muc.png", "h2_giao_va_bat_dong.png",
-               "h3_do_nhay_danh_muc.png", "h4_hoi_quy_ra_soat.png",
-               "h1_muc.png", "h2_do_nhay.png")
+               "h3_do_nhay_danh_muc.png", "h4_chenh_lech_theo_quy.png",
+               "h5_phan_ra_nhom_con_hf.png", "h1_muc.png", "h2_do_nhay.png")
+LEGACY_CHART_NAMES = ("h4_hoi_quy_ra_soat.png",)
 
 
 def invalidate_outputs(config: dict, stage: str) -> None:
@@ -65,9 +70,9 @@ def invalidate_outputs(config: dict, stage: str) -> None:
         paths += [Path(out["bang"]) / name for name in AUDIT_NAMES]
     if stage in {"nap", "lam-sach", "phan-tich"}:
         paths.append(Path(out["thong_tin_phan_tich"]))
-        paths += [Path(out["bang"]) / name for name in ANALYSIS_NAMES]
+        paths += [Path(out["bang"]) / name for name in (*ANALYSIS_NAMES, *LEGACY_ANALYSIS_NAMES)]
     paths.append(Path(out["thong_tin_bieu_do"]))
-    paths += [Path(out["hinh"]) / name for name in CHART_NAMES]
+    paths += [Path(out["hinh"]) / name for name in (*CHART_NAMES, *LEGACY_CHART_NAMES)]
     for path in paths:
         path.unlink(missing_ok=True)
 
@@ -270,15 +275,15 @@ def export_analysis_tables(
     clean_df: pd.DataFrame,
     bang_dir: Path,
     analyzer: RangeAnalyzer,
-    modeler: ExplanatoryModeler | None = None,
+    subgroup_analyzer: HfSubgroupAnalyzer | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Xuat cac bang thong ke mo ta, do nhay va ket qua hoc may ra tep CSV.
+    """Xuat cac bang thong ke mo ta, do nhay va phan ra nhom con HF ra CSV.
 
     Tham so:
         clean_df: DataFrame phien giao dich da lam sach.
         bang_dir: Path thu muc luu cac tep bang CSV.
         analyzer: Doi tuong RangeAnalyzer.
-        modeler: Doi tuong ExplanatoryModeler tuy chon cho hoi quy va phan loai.
+        subgroup_analyzer: Doi tuong HfSubgroupAnalyzer tuy chon cho nhom con HF.
 
     Tra ve:
         Dict anh xa tu ten tep CSV sang DataFrame da xuat.
@@ -319,19 +324,12 @@ def export_analysis_tables(
         tables["b14_hai_danh_muc_theo_quy.csv"] = checks.quarterly_catalogs(clean_df)
         tables["b15_bo_tung_ma_hai_danh_muc.csv"] = checks.leave_one_out_catalogs(clean_df)
     if (
-        modeler is not None
+        has_sub
+        and subgroup_analyzer is not None
         and {"industry", "sector"}.issubset(clean_df)
-        and modeler.can_model_review(clean_df)
+        and clean_df["subgroup"].isin(["ca_hai", "chi_hugging_face"]).any()
     ):
-        tables["b10_hoi_quy_kiem_soat_ra_soat.csv"] = (
-            modeler.controlled_review_regression(clean_df)
-        )
-        tables["b11_phan_loai_uu_tien_ra.csv"] = (
-            modeler.classify_review_priority(clean_df)
-        )
-        tables["b12_xep_hang_ra_soat_ml.csv"] = (
-            modeler.score_disagreements(clean_df)
-        )
+        tables["b10_phan_ra_nhom_con_hf.csv"] = subgroup_analyzer.summarize_subgroups(clean_df)
     try:
         for fname, frame in tables.items():
             frame.to_csv(bang_dir / fname, index=False)

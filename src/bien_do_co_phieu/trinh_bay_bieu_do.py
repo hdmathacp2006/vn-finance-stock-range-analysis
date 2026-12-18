@@ -4,9 +4,39 @@ import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+from matplotlib.patches import Rectangle
+
+from .lop_co_so import order_markets
 
 COLORS = ["#0F766E", "#C2592B"]
-REG_COLORS = ("#94A3B8", "#0F766E", "#C2592B")
+QUARTER_STYLES = {
+    "HOSE": ("#0F766E", "o", "-", 2.5),
+    "HNX": ("#2563EB", "s", "--", 1.9),
+    "UPCOM": ("#C2592B", "^", "-", 2.2),
+}
+HF_SUBGROUP_STYLES = (
+    ("dong_thuan", "Đồng thuận", "#0F766E"),
+    ("bds_chi_hf", "BĐS\n(chỉ HF)", "#2563EB"),
+    ("khac_chi_hf", "Ngành khác\n(chỉ HF)", "#C2592B"),
+)
+
+
+def format_vi_number(value: float, fmt: str = "+.2f") -> str:
+    """Dinh dang so thuc theo dau phay thap phan tieng Viet.
+
+    Tham so:
+        value: Gia tri so thuc can dinh dang.
+        fmt: Chuoi quy cach dinh dang Python (vi du `'+.2f'`, `'.3f'`).
+
+    Tra ve:
+        Chuoi so da thay dau cham thanh dau phay, hoac chuoi rong neu NaN.
+
+    Ngoai le:
+        Khong co (None).
+    """
+    if not np.isfinite(value):
+        return ""
+    return f"{float(value):{fmt}}".replace(".", ",")
 
 
 def style_axes(
@@ -174,7 +204,7 @@ def annotate_range_gaps(
 
 def catalog_figures(
     baseline: pd.DataFrame, sensitivity: pd.DataFrame | None, labels: dict[str, str]
-) -> list[Figure]:
+) -> list[tuple[str, Figure]]:
     """Ve bieu do trung vi danh muc, muc do dong thuan va do nhay ra soat.
 
     Tham so:
@@ -183,19 +213,20 @@ def catalog_figures(
         labels: Dict nhan hien thi theo ma san.
 
     Tra ve:
-        Danh sach Matplotlib Figure cho phan so sanh danh muc.
+        Danh sach cap `(ten_tep_png, Matplotlib Figure)` cho phan so sanh danh muc.
 
     Ngoai le:
         KeyError: Khi thieu cot so sanh bat buoc trong DataFrame.
     """
     market_labels = baseline["market"].map(lambda market: labels.get(market, market))
     positions = list(range(len(market_labels)))
-    figures = []
+    figures: list[tuple[str, Figure]] = []
     definitions = [
-        (baseline, ["mendeley_pct", "hf_pct"],
+        ("h1_so_sanh_danh_muc.png", baseline, ["mendeley_pct", "hf_pct"],
          ["Mendeley Data", "Hugging Face"], "Biên độ trong phiên điển hình (%)",
          "Biên độ theo danh mục phân ngành"),
-        (baseline.assign(chi_mendeley=baseline.so_ma_mendeley - baseline.so_ma_chung,
+        ("h2_giao_va_bat_dong.png",
+         baseline.assign(chi_mendeley=baseline.so_ma_mendeley - baseline.so_ma_chung,
                          chi_hf=baseline.so_ma_hf - baseline.so_ma_chung),
          ["chi_mendeley", "so_ma_chung", "chi_hf"],
          ["Chỉ Mendeley Data", "Cả hai", "Chỉ Hugging Face"], "Số mã cổ phiếu",
@@ -203,12 +234,12 @@ def catalog_figures(
     ]
     if sensitivity is not None:
         definitions.append(
-            (sensitivity, ["hf_pct_truoc", "hf_pct_sau"],
+            ("h3_do_nhay_danh_muc.png", sensitivity, ["hf_pct_truoc", "hf_pct_sau"],
              ["Toàn bộ mã được chọn", "Tạm để riêng nhóm ưu tiên rà"],
              "Biên độ trong phiên điển hình (%)",
              "Độ nhạy của kết quả theo danh mục đăng trên Hugging Face")
         )
-    for table, columns, legend, ylabel, title in definitions:
+    for fname, table, columns, legend, ylabel, title in definitions:
         fig = Figure(figsize=(9, 4.7), layout="constrained")
         ax = fig.subplots()
         width = 0.72 / len(columns)
@@ -225,76 +256,158 @@ def catalog_figures(
         ax.set(xlabel="Sàn giao dịch", ylabel=ylabel, title=title)
         ax.set_ylim(0, peak * 1.18 if peak > 0 else 1)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19), ncols=len(columns))
-        figures.append(fig)
+        figures.append((fname, fig))
     return figures
 
 
-def review_regression_figure(reg: pd.DataFrame, ridge_alpha: float) -> Figure:
-    """Ve chenh lech nhom uu tien ra soat qua OLS va Ridge theo tung san.
+def quarterly_catalog_figure(
+    quarterly: pd.DataFrame, labels: dict[str, str], market_order: list[str]
+) -> Figure:
+    """Ve dien bien chenh lech hai danh muc qua cac quy giao dich.
 
     Tham so:
-        reg: Bang hoi quy tra ve tu `controlled_review_regression`.
-        ridge_alpha: Tham so phat L2 regularization cua mo hinh Ridge.
+        quarterly: Bang `b14_hai_danh_muc_theo_quy.csv` tu `ReportChecks`.
+        labels: Dict anh xa ma san sang nhan hien thi.
+        market_order: Thu tu san chuan trong cau hinh.
 
     Tra ve:
-        Matplotlib Figure so sanh OLS va Ridge qua cac san.
+        Matplotlib Figure bieu do duong 3 san qua 6 quy (`h4`).
 
     Ngoai le:
-        KeyError: Khi thieu cot ket qua hoi quy bat buoc.
+        KeyError: Khi thieu cot `quarter`, `market` hoac `chenh_nguon_dpt`.
     """
-    fig = Figure(figsize=(8.8, 5.0), layout="constrained", facecolor="#FFF")
+    fig = Figure(figsize=(9.6, 5.2), layout="constrained", facecolor="#FFF")
     ax = fig.subplots()
-    positions = np.arange(len(reg))
-    width = 0.25
-    specs = (
-        ("chenh_ols_khong_kiem_soat_dpt", REG_COLORS[0], "OLS chưa kiểm soát"),
-        ("chenh_ols_co_kiem_soat_dpt", REG_COLORS[1], "OLS có kiểm soát"),
-        (
-            "chenh_ridge_co_kiem_soat_dpt",
-            REG_COLORS[2],
-            f"Ridge (alpha={ridge_alpha})",
-        ),
-    )
-    for idx, (col, color, label) in enumerate(specs):
-        values = reg[col].to_numpy(dtype=float)
-        bars = ax.bar(
-            positions + (idx - 1) * width,
-            values,
-            width=width,
-            color=color,
-            edgecolor="white",
-            linewidth=0.7,
-            label=label,
+    quarters = sorted(quarterly["quarter"].astype(str).unique())
+    positions = np.arange(len(quarters))
+    markets = order_markets(quarterly["market"].drop_duplicates(), market_order)
+    fallback_palette = ("#0F766E", "#2563EB", "#C2592B", "#64748B")
+    series_map: dict[str, pd.Series] = {}
+    for idx, mkt in enumerate(markets):
+        sub = quarterly[quarterly["market"] == mkt].set_index("quarter")
+        vals = sub["chenh_nguon_dpt"].reindex(quarters).astype(float)
+        series_map[mkt] = vals
+        color, marker, ls, lw = QUARTER_STYLES.get(
+            mkt, (fallback_palette[idx % len(fallback_palette)], "o", "-", 2.0)
         )
-        ax.bar_label(
-            bars, fmt="%+.2f", padding=3, fontsize=8.0, color="#1E293B"
+        ax.plot(
+            positions, vals, color=color, marker=marker, linestyle=ls,
+            linewidth=lw, markersize=6.5, label=labels.get(mkt, mkt),
         )
-    ax.axhline(0, color="#334155", linewidth=1.0)
-    ax.set_xticks(positions, reg["nhan_san"].tolist())
-    r2_val = float(reg["r2_cv_ridge"].iloc[0])
-    corr_val = float(reg["tuong_quan_gia_bien_do"].iloc[0])
-    cov_text = str(reg["bien_kiem_soat"].iloc[0])
-    subtitle = (
-        f"Kiểm soát {cov_text} "
-        f"(R² CV Ridge = {r2_val:.3f} · r giá–biên độ = {corr_val:+.3f})"
-        if np.isfinite(r2_val) and np.isfinite(corr_val)
-        else "Chênh lệch nhóm ưu tiên rà soát trước và sau kiểm soát biến nhiễu"
-    )
+    for q_idx, quarter in enumerate(quarters):
+        points = sorted(
+            [(float(s.loc[quarter]), mkt) for mkt, s in series_map.items() if np.isfinite(s.loc[quarter])]
+        )
+        if len(points) == 2:
+            if abs(points[1][0] - points[0][0]) < 0.28:
+                label_pos = [(0, -13), (0, 9)]
+            else:
+                label_pos = [(0, 9), (0, 9)]
+        elif len(points) >= 3:
+            gap_lo = points[1][0] - points[0][0]
+            gap_hi = points[2][0] - points[1][0]
+            mid_pos = (-22, 2) if (gap_hi < 0.15 and gap_lo < 0.25) else (0, -13) if gap_hi < gap_lo else (0, 9)
+            label_pos = [(0, -13), mid_pos, (0, 9)]
+        else:
+            label_pos = [(0, 9)]
+        for (val, mkt), (dx, dy) in zip(points, label_pos):
+            color = QUARTER_STYLES.get(mkt, ("#1E293B",))[0]
+            ax.annotate(
+                format_vi_number(val, "+.2f"),
+                (q_idx, val), xytext=(dx, dy), textcoords="offset points",
+                ha="right" if dx < 0 else "center",
+                va="center" if abs(dy) <= 4 else "bottom" if dy > 0 else "top",
+                fontsize=8.0, fontweight="bold", color=color,
+            )
+    ax.axhline(0, color="#334155", linewidth=1.0, linestyle="--")
+    ax.set_xticks(positions, quarters)
     style_axes(
         ax,
-        "Chênh lệch nhóm ưu tiên rà soát (OLS và Ridge kiểm soát biến nhiễu)",
-        subtitle,
-        "Sàn giao dịch",
-        "Ưu tiên rà − Phần còn lại HF (điểm phần trăm)",
+        "Diễn biến chênh lệch hai danh mục qua từng quý",
+        "Hiệu Mendeley − Hugging Face (đpt): HOSE âm bền vững cả 6 quý, HNX triệt tiêu dấu, UPCoM đảo chiều năm 2022",
+        "Quý giao dịch",
+        "Mendeley − Hugging Face (điểm phần trăm, đpt)",
     )
-    ax.margins(y=0.22)
+    ax.margins(y=0.22, x=0.06)
     ax.legend(
-        loc="upper center",
-        bbox_to_anchor=(0.5, -0.19),
-        ncols=3,
-        frameon=True,
-        facecolor="#FFFFFF",
-        edgecolor="#E2E8F0",
-        fontsize=8.5,
+        loc="upper center", bbox_to_anchor=(0.5, -0.17), ncols=max(1, len(markets)),
+        frameon=True, facecolor="#FFFFFF", edgecolor="#E2E8F0", fontsize=8.8,
+    )
+    return fig
+
+
+def hf_subgroup_figure(
+    tickers: pd.DataFrame,
+    summary: pd.DataFrame,
+    labels: dict[str, str],
+    market_order: list[str],
+    seed: int,
+) -> Figure:
+    """Ve phan ra 3 nhom con trong danh muc Hugging Face theo tung san.
+
+    Tham so:
+        tickers: Bang cap ma tu `HfSubgroupAnalyzer.ticker_subgroups`.
+        summary: Bang tong hop tu `HfSubgroupAnalyzer.summarize_subgroups`.
+        labels: Dict anh xa ma san sang nhan hien thi.
+        market_order: Thu tu san chuan trong cau hinh.
+        seed: Random seed de tao jitter diem ma co tinh tai lap.
+
+    Tra ve:
+        Matplotlib Figure gom cac panel theo san so sanh Q1-Q3, trung vi va tung ma (`h5`).
+
+    Ngoai le:
+        KeyError: Khi thieu cac cot bat buoc trong `tickers` hoac `summary`.
+    """
+    markets = order_markets(summary["market"].drop_duplicates(), market_order)
+    fig = Figure(figsize=(11.8, 5.5), layout="constrained", facecolor="#FFF")
+    raw_axes = fig.subplots(1, len(markets), sharey=True)
+    axes = [raw_axes] if len(markets) == 1 else list(raw_axes)
+    positions = np.arange(len(HF_SUBGROUP_STYLES))
+    for m_idx, (ax, mkt) in enumerate(zip(axes, markets)):
+        ax.set_facecolor("#FFFFFF")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color("#94A3B8")
+        ax.spines["bottom"].set_color("#94A3B8")
+        ax.set_axisbelow(True)
+        ax.yaxis.grid(True, linestyle="--", linewidth=0.7, color="#CBD5E1", alpha=0.55)
+        sub_sum = summary[summary["market"] == mkt].set_index("nhom_hf")
+        if "dong_thuan" in sub_sum.index:
+            ref_med = float(sub_sum.loc["dong_thuan", "median_pct"])
+            ax.axhline(ref_med, color="#0F766E", linestyle=":", linewidth=1.2, alpha=0.75)
+        x_labels: list[str] = []
+        for pos, (grp, short_lbl, color) in enumerate(HF_SUBGROUP_STYLES):
+            if grp not in sub_sum.index:
+                x_labels.append(f"{short_lbl}\n(n=0)")
+                continue
+            row = sub_sum.loc[grp]
+            n_tkr = int(row["so_ma"])
+            med, q1, q3 = float(row["median_pct"]), float(row["q1_pct"]), float(row["q3_pct"])
+            x_labels.append(f"{short_lbl}\n(n={n_tkr})")
+            pts = tickers.loc[(tickers["market"] == mkt) & (tickers["nhom_hf"] == grp), "median_pct"].to_numpy(dtype=float)
+            jitter = np.random.default_rng(seed + m_idx * 10 + pos).uniform(-0.14, 0.14, size=len(pts))
+            ax.scatter(pos + jitter, pts, s=22, color=color, alpha=0.45, edgecolors="none", zorder=2)
+            ax.add_patch(Rectangle(
+                (pos - 0.25, q1), 0.50, max(q3 - q1, 0.05),
+                facecolor=color, alpha=0.20, edgecolor=color, linewidth=1.3, zorder=3,
+            ))
+            ax.hlines(med, pos - 0.25, pos + 0.25, colors=color, linewidth=2.8, zorder=4)
+            ax.text(
+                pos, q3 + 0.35, f"{format_vi_number(med, '.2f')}%",
+                ha="center", va="bottom", fontsize=8.4, fontweight="bold", color="#0F172A",
+                bbox={"boxstyle": "round,pad=0.20", "facecolor": "#FFFFFF", "edgecolor": color, "alpha": 0.96, "linewidth": 0.9},
+                zorder=6,
+            )
+        ax.set_xticks(positions, x_labels)
+        ax.tick_params(colors="#334155", labelsize=8.8)
+        ax.set_title(labels.get(mkt, mkt), fontsize=11, fontweight="bold", color="#0F172A", pad=8)
+        if m_idx == 0:
+            ax.set_ylabel("Biên độ điển hình theo mã (%)", fontsize=9.5, color="#1E293B")
+    top_val = float(tickers["median_pct"].max()) if not tickers.empty else 10.0
+    axes[0].set_ylim(0, max(top_val * 1.15, 1.0))
+    fig.suptitle(
+        "Phân rã 3 nhóm con trong danh mục Hugging Face theo sàn (144 mã)\n"
+        "Hộp Q1–Q3, đường đậm trung vị & chấm ngang mức Đồng thuận: giải mã vì sao tách BĐS làm HOSE giảm nhưng HNX, UPCoM tăng",
+        fontsize=10.2, fontweight="bold", color="#0F172A",
     )
     return fig

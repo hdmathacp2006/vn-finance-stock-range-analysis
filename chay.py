@@ -21,7 +21,7 @@ from src.bien_do_co_phieu.lop_co_so import (
 )
 from src.bien_do_co_phieu.nap import DataLoader
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
+    HfSubgroupAnalyzer,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -69,7 +69,7 @@ class PipelineRunner:
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.analyzer = RangeAnalyzer(self.config)
-        self.modeler = ExplanatoryModeler(self.analyzer)
+        self.subgroup_analyzer = HfSubgroupAnalyzer(self.analyzer)
         self.renderer = ChartRenderer(self.analyzer)
         log_path = Path(self.config["dau_ra"]["log"])
         self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
@@ -96,6 +96,7 @@ class PipelineRunner:
         rows_in: int,
         rows_out: int,
         reason: str,
+        output_unit: str | None = None,
     ) -> None:
         """Ghi cac chi so kiem toan chuan cua giai doan vao tep nhat ky.
 
@@ -103,8 +104,9 @@ class PipelineRunner:
             stage: Chuoi dinh danh ten giai doan.
             start_ts: Moc thoi gian khi bat dau giai doan.
             rows_in: So dong dau vao cua giai doan.
-            rows_out: So dong hoac tep dau ra duoc tao.
+            rows_out: So dong hoac so tep dau ra duoc tao.
             reason: Mo ta ngan ngon tac vu hoac ly do loc du lieu.
+            output_unit: Don vi dau ra (`bang` hoac `hinh`) neu khong dem dong bi loai.
 
         Tra ve:
             Khong co (None).
@@ -112,6 +114,17 @@ class PipelineRunner:
         Ngoai le:
             Khong co (None).
         """
+        if output_unit is not None:
+            self.logger.info(
+                "giai_doan=%s | bat_dau=%s | vao_dong=%d | ra_%s=%d | ly_do=%s",
+                stage,
+                start_ts,
+                rows_in,
+                output_unit,
+                rows_out,
+                reason,
+            )
+            return
         dropped = max(0, rows_in - rows_out)
         self.logger.info(
             "giai_doan=%s | bat_dau=%s | vao=%d | ra=%d | loai=%d | ly_do=%s",
@@ -271,7 +284,7 @@ class PipelineRunner:
             ) from exc
 
     def run_analyze(self) -> dict[str, object]:
-        """Thuc thi so sanh danh muc, thong ke mo ta, do nhay va mo hinh hoc may.
+        """Thuc thi so sanh danh muc, thong ke mo ta, do nhay va phan ra nhom con HF.
 
         Tham so:
             Khong co (None).
@@ -290,26 +303,26 @@ class PipelineRunner:
             clean_df,
             bang_dir,
             self.analyzer,
-            self.modeler,
+            self.subgroup_analyzer,
         )
         checks = ReportChecks(self.config["doi_chieu"])
         ket_qua = checks.write(clean_df)
-        reg_key = "b10_hoi_quy_kiem_soat_ra_soat.csv"
-        cls_key = "b11_phan_loai_uu_tien_ra.csv"
-        if reg_key in tables and cls_key in tables:
+        b10_key = "b10_phan_ra_nhom_con_hf.csv"
+        if b10_key in tables:
             ket_qua.update(
-                self.modeler.summary_metrics(
-                    clean_df, reg=tables[reg_key], cls_df=tables[cls_key]
-                )
+                self.subgroup_analyzer.summary_metrics(clean_df, table=tables[b10_key])
             )
+        b14_key = "b14_hai_danh_muc_theo_quy.csv"
+        if b14_key in tables:
+            ket_qua.update(HfSubgroupAnalyzer.quarterly_summary_metrics(tables[b14_key]))
         paths = [bang_dir / name for name in tables]
         paths.extend(bang_dir / name for name in (
             "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv"
         ))
         write_stage_receipt(self.config, "thong_tin_phan_tich", paths, ket_qua)
-        note = "So sanh danh muc, ma bat dong, do nhay va hoc may"
+        note = "So sanh danh muc, ma bat dong, do nhay va phan ra nhom con HF"
         n_rows = len(clean_df)
-        self.log_stage("phan-tich", start_ts, n_rows, n_rows, note)
+        self.log_stage("phan-tich", start_ts, n_rows, len(paths), note, output_unit="bang")
         return ket_qua
 
     def run_charts(self) -> list[Path]:
@@ -327,21 +340,33 @@ class PipelineRunner:
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
         meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
+        q_df: pd.DataFrame | None = None
+        sub_df: pd.DataFrame | None = None
         if valid_stage_receipt(self.config, "thong_tin_phan_tich", meta):
             invalidate_outputs(self.config, "bieu-do")
+            bang_dir = Path(self.config["dau_ra"]["bang"])
+            b14_path = bang_dir / "b14_hai_danh_muc_theo_quy.csv"
+            b10_path = bang_dir / "b10_phan_ra_nhom_con_hf.csv"
+            if b14_path.is_file():
+                q_df = pd.read_csv(b14_path)
+            if b10_path.is_file():
+                sub_df = pd.read_csv(b10_path)
         else:
             # Khong de bang phan tich cu ton tai khi quy tac da thay doi.
             invalidate_outputs(self.config, "phan-tich")
         hinh_dir = Path(self.config["dau_ra"]["hinh"])
-        paths = self.renderer.render(clean_df, hinh_dir)
+        paths = self.renderer.render(
+            clean_df, hinh_dir, quarterly=q_df, hf_subgroups=sub_df
+        )
         write_stage_receipt(self.config, "thong_tin_bieu_do", paths)
         row_count = len(clean_df)
         self.log_stage(
             "bieu-do",
             start_ts,
             row_count,
-            row_count,
+            len(paths),
             f"Xuat {len(paths)} bieu do PNG do phan giai >= 150 dpi",
+            output_unit="hinh",
         )
         return paths
 
@@ -462,7 +487,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except Exception as exc:
         if runner is not None:
-            runner.logger.error("UnexpectedError: %s", exc)
+            runner.logger.exception("UnexpectedError: %s", exc)
         print(f"[loi] Khong the hoan thanh: {exc}", file=sys.stderr)
         return 1
     finally:

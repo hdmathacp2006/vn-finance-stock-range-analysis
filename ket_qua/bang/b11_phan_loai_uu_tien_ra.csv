@@ -1,3 +1,0 @@
-muc_tieu,mo_hinh,so_ma,so_duong_tinh,so_fold,roc_auc_tb,balanced_accuracy_tb,dac_trung_su_dung
-uu_tien_ra,LogisticRegression,147,63,5,0.6530542986425341,0.6421568627450981,"median_pct, iqr_pct, log_so_phien, log_volume, log_close, market"
-la_bat_dong,LogisticRegression,147,88,5,0.6399187958011487,0.5697712418300653,"median_pct, iqr_pct, log_so_phien, log_volume, log_close, market"

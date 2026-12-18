@@ -1,11 +1,9 @@
-2026-12-18 13:46:33 | INFO | bat_dau_lan_chay=2026-12-18T13:46:33.714456 | yeu_cau=tat-ca
-2026-12-18 13:47:13 | INFO | local=17 | SHA-256 OK
-2026-12-18 13:47:16 | INFO | giai_doan=nap | bat_dau=2026-12-18 13:46:33 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap
-2026-12-18 13:47:27 | INFO | lam-sach | CleaningLog(31 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})
-2026-12-18 13:47:28 | INFO | giai_doan=lam-sach | bat_dau=2026-12-18 13:47:16 | vao=592598 | ra=52075 | loai=540523 | ly_do=Phien gia: 592598 | Mendeley: 3161 | API: 1322 | Sau ghep: 592449 | Loai trung, thieu, gia/volume loi, loc nganh va san
-2026-12-18 13:47:33 | INFO | giai_doan=phan-tich | bat_dau=2026-12-18 13:47:28 | vao=52075 | ra=52075 | loai=0 | ly_do=So sanh danh muc, ma bat dong, do nhay va hoc may
-2026-12-18 13:47:35 | INFO | giai_doan=bieu-do | bat_dau=2026-12-18 13:47:33 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 4 bieu do PNG do phan giai >= 150 dpi
-2026-12-18 13:47:40 | INFO | bat_dau_lan_chay=2026-12-18T13:47:40.451086 | yeu_cau=phan-tich
-2026-12-18 13:47:45 | INFO | giai_doan=phan-tich | bat_dau=2026-12-18 13:47:40 | vao=52075 | ra=52075 | loai=0 | ly_do=So sanh danh muc, ma bat dong, do nhay va hoc may
-2026-12-18 13:47:48 | INFO | bat_dau_lan_chay=2026-12-18T13:47:48.424869 | yeu_cau=bieu-do
-2026-12-18 13:47:50 | INFO | giai_doan=bieu-do | bat_dau=2026-12-18 13:47:48 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 4 bieu do PNG do phan giai >= 150 dpi
+2026-12-18 17:04:36 | INFO | bat_dau_lan_chay=2026-12-18T17:04:36.324066 | yeu_cau=tat-ca
+2026-12-18 17:05:12 | INFO | local=17 | SHA-256 OK
+2026-12-18 17:05:21 | INFO | giai_doan=nap | bat_dau=2026-12-18 17:04:36 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap
+2026-12-18 17:05:33 | INFO | lam-sach | CleaningLog(31 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})
+2026-12-18 17:05:35 | INFO | giai_doan=lam-sach | bat_dau=2026-12-18 17:05:21 | vao=592598 | ra=52075 | loai=540523 | ly_do=Phien gia: 592598 | Mendeley: 3161 | API: 1322 | Sau ghep: 592449 | Loai trung, thieu, gia/volume loi, loc nganh va san
+2026-12-18 17:05:38 | INFO | giai_doan=phan-tich | bat_dau=2026-12-18 17:05:35 | vao_dong=52075 | ra_bang=14 | ly_do=So sanh danh muc, ma bat dong, do nhay va phan ra nhom con HF
+2026-12-18 17:05:40 | INFO | giai_doan=bieu-do | bat_dau=2026-12-18 17:05:38 | vao_dong=52075 | ra_hinh=5 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi
+2026-12-18 17:06:10 | INFO | bat_dau_lan_chay=2026-12-18T17:06:10.085204 | yeu_cau=bieu-do
+2026-12-18 17:06:11 | INFO | giai_doan=bieu-do | bat_dau=2026-12-18 17:06:10 | vao_dong=52075 | ra_hinh=5 | ly_do=Xuat 5 bieu do PNG do phan giai >= 150 dpi

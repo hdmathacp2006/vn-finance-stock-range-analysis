@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -18,7 +19,7 @@ from src.bien_do_co_phieu.lop_co_so import (
     write_json_mapping,
 )
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
+    HfSubgroupAnalyzer,
     RangeAnalyzer,
     ReportChecks,
     tong_hop,
@@ -374,76 +375,70 @@ def test_tra_loi_cau_hoi_chi_mot_danh_muc() -> None:
     assert answer["chenh_nguon_dpt_hose"] == "khong_du_du_lieu"
 
 
-def test_explanatory_modeler_hoi_quy_va_phan_loai_ra_soat(tmp_path: Path) -> None:
-    import warnings
+def test_hf_subgroup_analyzer_phan_nhom_va_tinh_tay() -> None:
+    df = pd.DataFrame([
+        ("DT1", "2022-01-03", 10000.0, "HOSE", "ca_hai", "ca_hai", "Ngân hàng", "Finance", 2.0),
+        ("DT2", "2022-01-03", 12000.0, "HOSE", "ca_hai", "ca_hai", "Ngân hàng", "Finance", 4.0),
+        ("BDS1", "2022-01-03", 15000.0, "HOSE", "chi_mot", "chi_hugging_face", "Bất động sản", "Finance", 4.0),
+        ("BDS2", "2022-01-03", 15000.0, "HOSE", "chi_mot", "chi_hugging_face", "Phát triển bất động sản", "Finance", 6.0),
+        ("KH1", "2022-01-03", 8000.0, "HOSE", "chi_mot", "chi_hugging_face", "Xây dựng", "Finance", 8.0),
+        ("MEN1", "2022-01-03", 9000.0, "HOSE", "chi_mot", "chi_mendeley", "Ngân hàng", "Finance", 10.0),
+    ], columns=["ticker", "date", "close", "market", "group", "subgroup", "industry", "sector", "range_pct"])
+    analyzer = HfSubgroupAnalyzer(RangeAnalyzer.from_config_path())
+    assert "markets=" in repr(analyzer) and len(analyzer.priority_labels) >= 1
 
+    tbl = analyzer.summarize_subgroups(df).set_index("nhom_hf")
+    assert list(tbl.index) == ["dong_thuan", "bds_chi_hf", "khac_chi_hf"]
+    assert tbl["so_ma"].to_dict() == {"dong_thuan": 2, "bds_chi_hf": 2, "khac_chi_hf": 1}
+    assert np.allclose(tbl["ty_trong_hf_pct"], [40.0, 40.0, 20.0])
+    assert np.allclose(tbl["median_pct"], [3.0, 5.0, 8.0])
+    assert pd.isna(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"]) or np.isclose(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"], 0.0)
+    assert np.isclose(tbl.loc["bds_chi_hf", "chenh_voi_dong_thuan_dpt"], 2.0)
+    assert np.isclose(tbl.loc["khac_chi_hf", "chenh_voi_dong_thuan_dpt"], 5.0)
+
+    metrics = analyzer.summary_metrics(df, table=tbl.reset_index())
+    assert metrics == {
+        "hf_dong_thuan_pct_hose": 3.0,
+        "hf_bds_chi_hf_pct_hose": 5.0,
+        "hf_chenh_bds_chi_hf_dpt_hose": 2.0,
+        "hf_khac_chi_hf_pct_hose": 8.0,
+        "hf_chenh_khac_chi_hf_dpt_hose": 5.0,
+    }
+
+
+def test_hf_subgroup_analyzer_tai_lap_va_ca_bien() -> None:
     df = labeled_sample()
-    analyzer = RangeAnalyzer.from_config_path()
-    modeler = ExplanatoryModeler(analyzer)
-    assert modeler.ridge_alpha > 0.0
-    assert "ridge_alpha=" in repr(modeler)
+    analyzer = HfSubgroupAnalyzer(RangeAnalyzer.from_config_path())
+    res1 = analyzer.summarize_subgroups(df)
+    res2 = analyzer.summarize_subgroups(df)
+    pd.testing.assert_frame_equal(res1, res2)
 
-    reg1 = modeler.controlled_review_regression(df)
-    reg2 = modeler.controlled_review_regression(df)
-    pd.testing.assert_frame_equal(reg1, reg2)
-    assert set(reg1["market"]) == {"HNX", "UPCOM"}
-    for col in (
-        "chenh_ols_khong_kiem_soat_dpt",
-        "chenh_ols_co_kiem_soat_dpt",
-        "chenh_ridge_co_kiem_soat_dpt",
-        "tuong_quan_gia_bien_do",
-    ):
-        assert reg1[col].notna().all()
+    no_close = df.drop(columns=["close"])
+    assert analyzer.summarize_subgroups(no_close)["trung_vi_gia_dong_cua"].isna().all()
 
-    cls1 = modeler.classify_review_priority(df)
-    cls2 = modeler.classify_review_priority(df)
-    pd.testing.assert_frame_equal(cls1, cls2)
-    assert list(cls1["muc_tieu"]) == ["uu_tien_ra", "la_bat_dong"]
-    assert cls1["roc_auc_tb"].between(0.0, 1.0).all()
+    only_mendeley = df[df["subgroup"] == "chi_mendeley"]
+    with pytest.raises(ProjectError, match="no Hugging Face"):
+        analyzer.summarize_subgroups(only_mendeley)
 
-    ranked = modeler.score_disagreements(df)
-    assert len(ranked) == 6
-    assert ranked["xac_suat_ml"].between(0.0, 1.0).all()
-    assert ranked["uu_tien_ra"].iloc[:3].eq(1).all()
+    conflict = df.copy()
+    conflict.loc[conflict.index[0], "industry"] = "Nganh khac"
+    with pytest.raises(ProjectError, match="conflicting source labels"):
+        analyzer.summarize_subgroups(conflict)
 
-    summary = modeler.summary_metrics(df, reg=reg1, cls_df=cls1)
-    assert {"ml_roc_auc_uu_tien_ra", "ml_r2_cv_ridge"} <= set(summary)
-    assert "ml_ridge_uu_tien_ra_hnx" in summary
+    with pytest.raises(ProjectError, match="invalid analyzer"):
+        HfSubgroupAnalyzer("invalid")  # type: ignore[arg-type]
 
-    minimal = df.drop(columns=["volume", "close", "open"])
-    reg_min = modeler.controlled_review_regression(minimal)
-    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
-    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
 
-    small4 = df[df["market"] == "HNX"].copy()
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        reg4 = modeler.controlled_review_regression(small4)
-        feats_const = modeler.build_ticker_features(df.assign(range_pct=2.0))
-        corr_const = modeler.compute_price_correlation(feats_const)
-    assert reg4["r2_cv_ridge"].notna().all()
-    assert pd.isna(corr_const)
-    assert not caught
-
-    inf_df = df.assign(
-        volume=df["volume"].astype(float), close=df["close"].astype(float)
-    )
-    inf_df.loc[0, ["volume", "close"]] = float("inf")
-    assert modeler.controlled_review_regression(inf_df)["r2_cv_ridge"].notna().all()
-    assert modeler.classify_review_priority(inf_df)["roc_auc_tb"].between(0.0, 1.0).all()
-
-    too_few = df[df["ticker"].isin(["HDB", "VCB", "AAV"])]
-    with pytest.raises(ProjectError, match="at least 2 tickers"):
-        modeler.classify_review_priority(too_few)
-    with pytest.raises(ProjectError, match="no market"):
-        modeler.controlled_review_regression(df[df["market"] == "HOSE"])
-
-    for idx, bad_alpha in enumerate((-1.0, float("nan"), float("inf"), True)):
-        bad_cfg = load_config()
-        bad_cfg["phan_tich"]["ridge_alpha"] = bad_alpha
-        with pytest.raises(ProjectError, match="ridge_alpha"):
-            ExplanatoryModeler(RangeAnalyzer(bad_cfg))
-        bad_path = tmp_path / f"bad_alpha_{idx}.yaml"
-        bad_path.write_text(yaml.safe_dump(bad_cfg, allow_unicode=True), encoding="utf-8")
-        with pytest.raises(ProjectError, match="ridge_alpha"):
-            load_config(bad_path)
+def test_quarterly_summary_metrics_dem_quy_am() -> None:
+    q_df = pd.DataFrame([
+        {"quarter": "2021Q3", "market": "HOSE", "chenh_nguon_dpt": -0.2},
+        {"quarter": "2021Q4", "market": "HOSE", "chenh_nguon_dpt": -0.5},
+        {"quarter": "2021Q3", "market": "HNX", "chenh_nguon_dpt": 0.4},
+        {"quarter": "2021Q4", "market": "HNX", "chenh_nguon_dpt": np.nan},
+    ])
+    assert HfSubgroupAnalyzer.quarterly_summary_metrics(q_df) == {
+        "so_quy_so_sanh_hose": 2,
+        "so_quy_am_hose": 2,
+        "so_quy_so_sanh_hnx": 1,
+        "so_quy_am_hnx": 0,
+    }

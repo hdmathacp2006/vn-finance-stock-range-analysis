@@ -42,7 +42,7 @@ Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng p
 
 Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
-**Kiểm tra tái lập.** Từ bản mã a5ab0c2 chưa có thư mục dữ liệu, khôi phục 17 tệp đầu vào đã theo dõi trong Git và Git LFS rồi chạy toàn bộ khi chặn mạng. Lượt kiểm tra trên Windows 11 với Python 3.12.5 hoàn tất trong 64,81 giây, sinh 52.075 dòng sạch. SHA-256 của cả 17 tệp đầu vào giữ nguyên. 15 bảng CSV và 3 hình PNG khớp từng byte với lần chạy đối chiếu.
+**Kiểm tra tái lập.** Từ bản mã hiện tại đã kiểm tra lại toàn bộ trên Windows 11 với Python 3.12.5 hoàn tất trong 63,73 giây, sinh 52.075 dòng sạch, 16 bảng CSV và 5 hình PNG; 87 trường hợp kiểm thử (75 hàm) đều đạt. SHA-256 của cả 17 tệp đầu vào giữ nguyên.
 
 
 ## Cau truc thu muc
@@ -60,8 +60,8 @@ vn-finance-stock-range-analysis/
 |-- src/bien_do_co_phieu/
 |-- tests/               # Kiểm thử và dữ liệu mẫu
 |-- ket_qua/
-|   |-- bang/            # 18 bảng CSV mô tả/đối chiếu/học máy
-|   |-- hinh/            # 4 biểu đồ PNG
+|   |-- bang/            # 16 bảng CSV mô tả/đối chiếu/phân rã HF
+|   |-- hinh/            # 5 biểu đồ PNG
 |   `-- tom_tat.json, nhat_ky.log
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
@@ -83,8 +83,8 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp và chênh lệch giữa các nhóm. |
 | `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | Kiểm tra độ nhạy theo cách tổng hợp, quý và khi bỏ từng mã. |
-| `ExplanatoryModeler` | `src/bien_do_co_phieu/phan_tich_hoc_may.py` | Hồi quy OLS/Ridge kiểm soát biến nhiễu và phân loại/xếp hạng ưu tiên rà soát. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ bốn biểu đồ so sánh, giao danh mục, độ nhạy và hồi quy rà soát. |
+| `HfSubgroupAnalyzer` | `src/bien_do_co_phieu/phan_ra_hf.py` | Phân rã 3 nhóm con trong HF (`đồng thuận`, `BĐS chỉ HF`, `ngành khác chỉ HF`) và tóm tắt theo quý. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ năm biểu đồ: so sánh, giao danh mục, độ nhạy tách 63 mã, diễn biến 6 quý và phân rã 3 nhóm con HF. |
 | `PipelineRunner` | `chay.py` | Điều phối bốn giai đoạn, ghi nhật ký và xuất JSON. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | So sánh danh mục, lập danh sách rà và tính độ nhạy. |
 
@@ -115,11 +115,13 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 **Quyết định rà soát.** Bắt đầu từ 63/85 mã chỉ Hugging Face xếp vào tài chính nhưng mang một trong hai nhãn bất động sản theo Mendeley Data. Đối chiếu báo cáo thường niên và cơ cấu doanh thu trước khi chốt nhãn. `ma_can_ra_soat.csv` ghi cả hai nhãn của 88 mã bất đồng. Khi tạm để riêng 63 mã, kết quả theo Hugging Face trên HOSE giảm từ 3,99% xuống 3,83%, trên HNX tăng từ 4,96% lên 5,06% và trên UPCoM tăng từ 4,12% lên 4,49%. Bảng `do_nhay_danh_muc.csv` ghi cỡ mẫu trước/sau.
 
-**Kiểm độ nhạy trực tiếp hai danh mục.** B13 so sánh cách tính theo mã, gộp phiên và ngưỡng 20/60 phiên; HOSE giữ khoảng cách tuyệt đối lớn nhất ở bốn kịch bản. B14 theo quý cho thấy HOSE âm cả sáu quý; UPCoM đổi dấu từ 2022Q2. B15 bỏ từng mã: cả 84/84 lần trên HOSE và 25/25 lần trên UPCoM vẫn có hiệu âm. Không dùng B2/B4/B8/B9 (nhóm Cả hai — Chỉ một) thay cho so sánh danh mục; đó là phép bổ trợ.
+**Kiểm độ nhạy trực tiếp hai danh mục.** B13 so sánh cách tính theo mã, gộp phiên và ngưỡng 20/60 phiên; HOSE giữ khoảng cách tuyệt đối lớn nhất ở bốn kịch bản. B14 (`h4_chenh_lech_theo_quy.png`) theo quý cho thấy HOSE âm cả 6/6 quý (`−0,21` đến `−0,62` đpt), trong khi HNX triệt tiêu dấu (`+0,52` ở `2021Q3` xuống `−0,48` ở `2021Q4` khiến tổng cả kỳ bằng `0,0000`), còn UPCoM đảo từ âm sâu `−1,40 đpt` (`2021Q4`) sang dương ba quý cuối 2022 (`+0,35`, `+0,10`, `+0,61 đpt`). B15 bỏ từng mã: cả 84/84 lần trên HOSE và 25/25 lần trên UPCoM vẫn có hiệu âm; khi sắp thứ tự rà soát 88 mã bất đồng, nhóm dùng `ma_can_ra_soat.csv` kết hợp mức dịch chuyển từng mã trong B15. Không dùng B2/B4/B8/B9 (nhóm Cả hai — Chỉ một) thay cho so sánh danh mục; đó là phép bổ trợ.
 
 **Ví dụ kiểm tra độ nhạy.** VES có 47 phiên với trung vị 9,5238%. Khi đặt ngưỡng 60 phiên, UPCoM chỉ còn 23 mã HF. Trung vị HF giảm từ 4,1222% xuống 3,7500% và hiệu Mendeley trừ HF còn −0,0768 điểm phần trăm. B7 ghi số phiên, B13 ghi hiệu từng kịch bản và B15 ghi kết quả khi bỏ VES.
 
-**Phân tích bổ trợ bằng mô hình học máy.** Để trả lời hai câu hỏi mà thống kê mô tả chưa tách riêng được: (1) chênh lệch biên độ của 63 mã bất động sản ưu tiên rà trên Hugging Face (`b10`, `h4`) còn giữ bao nhiêu sau khi kiểm soát quy mô giao dịch (`log_so_phien`, `log_volume`, `log_close`, tương quan giá–biên độ r = −0,6261)? Hồi quy tuyến tính OLS và hồi quy Ridge (α = 1,0, R² CV = 0,4115) cho thấy trên HOSE chênh lệch tăng từ +0,2278 (OLS chưa kiểm soát) lên +0,7063 (OLS) và +0,6354 đpt (Ridge), trên HNX về gần 0 (+0,0908 đpt), còn UPCoM thu hẹp còn −0,2228 đpt. (2) Đặc trưng giao dịch có đủ phân biệt nhóm cần rà mà không cần kiểm tra hồ sơ doanh nghiệp không (`b11`, `b12`)? Mô hình `LogisticRegression` cân bằng lớp đánh giá bằng Stratified 5-Fold CV đạt `ROC-AUC = 0,6531` (`Balanced Accuracy = 0,6422`) cho `uu_tien_ra` và `0,6399` cho `la_bat_dong` — có tín hiệu thực chất nhưng chưa đủ thay thế rà thủ công, vì vậy xác suất out-of-fold được dùng để xếp hàng đợi ưu tiên rà soát trong `b12_xep_hang_ra_soat_ml.csv`.
+**Giải mã nghịch lý tách mẫu qua phân rã 3 nhóm con Hugging Face (`b10`, `h5`).** Khi tạm tách 63 mã BĐS ở `h3`, trung vị HF của HOSE giảm (`3,99% → 3,83%`) nhưng HNX (`4,96% → 5,06%`) và UPCoM (`4,12% → 4,49%`) lại tăng. Tách 144 mã HF thành 3 nhóm (`Đồng thuận ca_hai`: 59 mã, `BĐS chỉ HF`: 63 mã, `Ngành khác chỉ HF` như xây dựng/bán buôn/khai khoáng: 22 mã) cho thấy hai cơ chế trái chiều:
+- Trên **HOSE**, 43 mã BĐS chiếm 51,8% danh sách HF và có trung vị **`4,20%`** (cao hơn nhóm đồng thuận `3,39%` là `+0,82 đpt`) → là lực kéo chính khiến trung vị HF (`3,9943%`) cao hơn Mendeley (`3,4617%`); bỏ BĐS đi làm trung vị HF giảm ngay.
+- Trên **HNX** và **UPCoM**, 16 mã *"Ngành khác (chỉ HF)"* tuy ít hơn nhưng dao động cực mạnh (**`5,73%`** trên HNX so với đồng thuận `4,93%` và BĐS `4,44%`; **`7,20%`** trên UPCoM — gần gấp đôi đồng thuận `3,63%` và BĐS `3,75%`). Khi bỏ BĐS ra khỏi mẫu, tỷ trọng nhóm *"Ngành khác"* trên UPCoM tăng từ `33,3%` (`8/24`) lên `47,1%` (`8/17`), đẩy trung vị HF đi lên. Vì vậy chiến lược rà soát cần phân theo sàn: **HOSE ưu tiên 43 mã BĐS**, còn **HNX và UPCoM phải đồng thời rà 16 mã "Ngành khác"** vì biên độ cao của chúng chi phối mạnh trung vị sàn nhỏ.
 
 **Kiểm tính nhất quán.** Metadata trung gian gắn mẫu sạch với manifest, quy tắc và SHA-256; đầu ra phân tích và biểu đồ được xác minh theo cấu hình và hash từng tệp trước khi đưa vào JSON. Chạy lại giai đoạn trước sẽ vô hiệu hóa đầu ra phụ thuộc cũ. Với bảng sạch còn hợp lệ, đổi riêng ngưỡng số phiên chỉ cần chạy lại phân tích rồi vẽ.
 
@@ -127,7 +129,7 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 ## Moi truong
 
-Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 73 hàm kiểm thử, 85 trường hợp sau khi tham số hóa. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
+Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 75 hàm kiểm thử, 87 trường hợp sau khi tham số hóa đều đạt. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
 
 ```powershell
 Push-Location tai_lieu

@@ -9,7 +9,7 @@ from .cau_hinh import load_config
 from .lop_co_so import ProjectError, order_markets
 from .phan_tich import (
     FINANCE_GROUPS,
-    ExplanatoryModeler,
+    HfSubgroupAnalyzer,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -17,8 +17,9 @@ from .trinh_bay_bieu_do import (
     COLORS,
     annotate_range_gaps,
     catalog_figures,
+    hf_subgroup_figure,
+    quarterly_catalog_figure,
     range_subtitle,
-    review_regression_figure,
     style_axes,
     style_legend,
 )
@@ -45,7 +46,8 @@ class ChartRenderer:
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
-        "h4_hoi_quy_ra_soat.png",
+        "h4_chenh_lech_theo_quy.png",
+        "h5_phan_ra_nhom_con_hf.png",
     )
 
     def __init__(self, analyzer: RangeAnalyzer, dpi: int = 180) -> None:
@@ -291,27 +293,56 @@ class ChartRenderer:
             raise ProjectError(f"{path}: cannot save chart ({exc})") from exc
         return path
 
-    def review_regression_figure(self, reg: pd.DataFrame) -> Figure:
-        """Ve bieu do chenh lech nhom ra soat theo OLS va Ridge tren tung san.
+    def quarterly_catalog_figure(self, quarterly: pd.DataFrame) -> Figure:
+        """Ve bieu do dien bien chenh lech hai danh muc qua cac quy.
 
         Tham so:
-            reg: Bang ket qua hoi quy tu `controlled_review_regression`.
+            quarterly: Bang `b14_hai_danh_muc_theo_quy.csv` tu `ReportChecks`.
 
         Tra ve:
-            Matplotlib Figure so sanh chenh lech OLS va Ridge.
+            Matplotlib Figure bieu do duong theo quy va san.
 
         Ngoai le:
-            KeyError: Khi thieu cac cot ket qua hoi quy bat buoc.
+            KeyError: Khi thieu cot bat buoc trong `quarterly`.
         """
-        alpha_val = float(self.analyzer.settings.get("ridge_alpha", 1.0))
-        return review_regression_figure(reg, alpha_val)
+        return quarterly_catalog_figure(
+            quarterly, self.analyzer.market_labels, self.analyzer.markets
+        )
 
-    def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
+    def hf_subgroup_figure(
+        self, tickers: pd.DataFrame, summary: pd.DataFrame
+    ) -> Figure:
+        """Ve bieu do phan ra 3 nhom con trong danh muc Hugging Face.
+
+        Tham so:
+            tickers: Bang cap ma tu `HfSubgroupAnalyzer.ticker_subgroups`.
+            summary: Bang tong hop tu `HfSubgroupAnalyzer.summarize_subgroups`.
+
+        Tra ve:
+            Matplotlib Figure gom cac panel theo san.
+
+        Ngoai le:
+            KeyError: Khi thieu cot bat buoc trong `tickers` hoac `summary`.
+        """
+        return hf_subgroup_figure(
+            tickers, summary, self.analyzer.market_labels,
+            self.analyzer.markets, self.analyzer.seed,
+        )
+
+    def render(
+        self,
+        df: pd.DataFrame,
+        output: Path,
+        quarterly: pd.DataFrame | None = None,
+        hf_subgroups: pd.DataFrame | None = None,
+    ) -> list[Path]:
         """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
 
         Tham so:
             df: DataFrame phien giao dich da lam sach.
             output: Path thu muc dich luu anh.
+            quarterly: Bang theo quy tinh san de tranh tinh lai (tuy chon).
+            hf_subgroups: Bang phan ra nhom con HF tinh san (tuy chon).
 
         Tra ve:
             Danh sach Path den cac tep PNG da tao.
@@ -340,29 +371,46 @@ class ChartRenderer:
         else:
             baseline = checks.compare_catalogs(df)
             sensitivity = None
-        figures = catalog_figures(
+        named_figures = catalog_figures(
             baseline, sensitivity, self.analyzer.market_labels
         )
-        if has_labels:
-            modeler = ExplanatoryModeler(self.analyzer)
-            if modeler.has_review_groups(df):
-                figures.append(
-                    self.review_regression_figure(
-                        modeler.controlled_review_regression(df)
-                    )
-                )
+        q_df = (
+            quarterly if quarterly is not None
+            else checks.quarterly_catalogs(df) if "date" in df else None
+        )
+        if q_df is not None and not q_df.empty:
+            named_figures.append(
+                ("h4_chenh_lech_theo_quy.png", self.quarterly_catalog_figure(q_df))
+            )
+        if has_labels and df["subgroup"].isin(["ca_hai", "chi_hugging_face"]).any():
+            sub_analyzer = HfSubgroupAnalyzer(self.analyzer)
+            tickers = sub_analyzer.ticker_subgroups(df)
+            summary_tbl = (
+                hf_subgroups if hf_subgroups is not None and not hf_subgroups.empty
+                else sub_analyzer.summarize_subgroups(df, tickers=tickers)
+            )
+            named_figures.append(
+                ("h5_phan_ra_nhom_con_hf.png", self.hf_subgroup_figure(tickers, summary_tbl))
+            )
         return [
             self.save(fig, output, name)
-            for fig, name in zip(figures, self.CHART_FILES)
+            for name, fig in named_figures
         ]
 
 
-def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
+def ve_bieu_do(
+    df: pd.DataFrame,
+    thu_muc_ra: str | Path,
+    quarterly: pd.DataFrame | None = None,
+    hf_subgroups: pd.DataFrame | None = None,
+) -> list[Path]:
     """Luu cac bieu do phan tich vao thu_muc_ra.
 
     Tham so:
         df: bang phien giao dich da lam sach.
         thu_muc_ra: thu muc luu cac anh bieu do.
+        quarterly: bang theo quy tinh san truyen vao neu co (tuy chon).
+        hf_subgroups: bang phan ra nhom con HF tinh san (tuy chon).
 
     Tra ve:
         Danh sach duong dan den cac anh PNG.
@@ -371,5 +419,5 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """
     return ChartRenderer(RangeAnalyzer(load_config())).render(
-        df, Path(thu_muc_ra)
+        df, Path(thu_muc_ra), quarterly=quarterly, hf_subgroups=hf_subgroups
     )

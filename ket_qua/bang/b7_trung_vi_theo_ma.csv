@@ -13,7 +13,7 @@ HNX,ca_hai,ca_hai,PTI,2.0879120879120876,322
 HNX,ca_hai,ca_hai,PVI,3.4229828850855744,379
 HNX,ca_hai,ca_hai,SHS,5.152050225622915,379
 HNX,ca_hai,ca_hai,VIG,6.0606060606060606,379
-HNX,ca_hai,ca_hai,VNR,3.494677646113677,379
+HNX,ca_hai,ca_hai,VNR,3.4946776461136775,379
 HNX,ca_hai,ca_hai,WSS,5.128205128205128,375
 HNX,chi_mot,chi_hugging_face,AAV,5.555555555555555,379
 HNX,chi_mot,chi_hugging_face,API,5.813953488372093,379
@@ -24,7 +24,7 @@ HNX,chi_mot,chi_hugging_face,HUT,6.372549019607843,379
 HNX,chi_mot,chi_hugging_face,ICG,5.448058001911965,362
 HNX,chi_mot,chi_hugging_face,IDJ,7.330927164073133,379
 HNX,chi_mot,chi_hugging_face,IDV,2.6111400915782763,379
-HNX,chi_mot,chi_hugging_face,NDN,3.92156862745098,379
+HNX,chi_mot,chi_hugging_face,NDN,3.9215686274509802,379
 HNX,chi_mot,chi_hugging_face,NRC,4.441585492862831,379
 HNX,chi_mot,chi_hugging_face,PGT,6.25,369
 HNX,chi_mot,chi_hugging_face,PIC,1.0571326760897968,302
@@ -34,7 +34,7 @@ HNX,chi_mot,chi_hugging_face,SDU,3.224563587326991,202
 HNX,chi_mot,chi_hugging_face,SZB,2.8759774950917434,378
 HNX,chi_mot,chi_hugging_face,THD,1.7605633802816902,379
 HNX,chi_mot,chi_hugging_face,TIG,4.938271604938271,379
-HNX,chi_mot,chi_hugging_face,V21,5.904139433551199,370
+HNX,chi_mot,chi_hugging_face,V21,5.904139433551198,370
 HNX,chi_mot,chi_hugging_face,VTJ,5.0,321
 HNX,chi_mot,chi_mendeley,TVC,5.1020408163265305,379
 HOSE,ca_hai,ca_hai,ACB,2.084934665641814,379
@@ -56,8 +56,8 @@ HOSE,ca_hai,ca_hai,MBB,2.4239085525409725,379
 HOSE,ca_hai,ca_hai,MIG,4.134235038917954,379
 HOSE,ca_hai,ca_hai,MSB,2.632048006654388,379
 HOSE,ca_hai,ca_hai,OCB,2.707581227436823,379
-HOSE,ca_hai,ca_hai,PGI,1.8346901314363435,372
-HOSE,ca_hai,ca_hai,SSB,1.9852794907499505,379
+HOSE,ca_hai,ca_hai,PGI,1.8346901314363437,372
+HOSE,ca_hai,ca_hai,SSB,1.9852794907499502,379
 HOSE,ca_hai,ca_hai,SSI,3.6502157084722944,379
 HOSE,ca_hai,ca_hai,STB,3.296703296703297,379
 HOSE,ca_hai,ca_hai,TCB,2.2130013831258646,379
@@ -88,7 +88,7 @@ HOSE,chi_mot,chi_hugging_face,HAG,5.2,379
 HOSE,chi_mot,chi_hugging_face,HAR,5.352112676056338,379
 HOSE,chi_mot,chi_hugging_face,HDC,4.863458158712992,379
 HOSE,chi_mot,chi_hugging_face,HDG,4.26751444550159,379
-HOSE,chi_mot,chi_hugging_face,HPX,2.985074626865672,379
+HOSE,chi_mot,chi_hugging_face,HPX,2.9850746268656714,379
 HOSE,chi_mot,chi_hugging_face,HQC,5.2,379
 HOSE,chi_mot,chi_hugging_face,HU1,3.819628647214854,338
 HOSE,chi_mot,chi_hugging_face,IJC,4.240489252630632,379
@@ -108,7 +108,7 @@ HOSE,chi_mot,chi_hugging_face,SGR,4.331247917669271,379
 HOSE,chi_mot,chi_hugging_face,SGT,4.871060171919771,379
 HOSE,chi_mot,chi_hugging_face,SZC,4.204385435526051,379
 HOSE,chi_mot,chi_hugging_face,SZL,2.463677550382753,367
-HOSE,chi_mot,chi_hugging_face,TCH,3.994327582131884,379
+HOSE,chi_mot,chi_hugging_face,TCH,3.9943275821318838,379
 HOSE,chi_mot,chi_hugging_face,TDC,5.125,379
 HOSE,chi_mot,chi_hugging_face,TDH,5.0,379
 HOSE,chi_mot,chi_hugging_face,TEG,4.196805844016329,379
@@ -121,9 +121,9 @@ HOSE,chi_mot,chi_hugging_face,VPI,2.166377816291161,379
 HOSE,chi_mot,chi_hugging_face,VRC,5.669291338582677,379
 HOSE,chi_mot,chi_hugging_face,VRE,2.857142857142857,379
 HOSE,chi_mot,chi_mendeley,OGC,5.508474576271186,379
-UPCOM,ca_hai,ca_hai,ABB,3.391562906522952,379
+UPCOM,ca_hai,ca_hai,ABB,3.3915629065229513,379
 UPCOM,ca_hai,ca_hai,ABI,3.712302714451552,379
-UPCOM,ca_hai,ca_hai,BLI,2.941919191919192,352
+UPCOM,ca_hai,ca_hai,BLI,2.9419191919191916,352
 UPCOM,ca_hai,ca_hai,BMS,5.597741433021807,379
 UPCOM,ca_hai,ca_hai,KLB,3.6341535398139175,376
 UPCOM,ca_hai,ca_hai,PGB,4.49438202247191,379

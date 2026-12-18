@@ -25,6 +25,7 @@ from src.bien_do_co_phieu.lop_co_so import (
     ProjectError,
 )
 from src.bien_do_co_phieu.phan_tich import RangeAnalyzer
+from src.bien_do_co_phieu.xuat_ket_qua import ANALYSIS_NAMES, AUDIT_NAMES
 
 SAMPLE_CLEAN = Path("tests/du_lieu_mau/phien_sach_mau.csv")
 
@@ -46,7 +47,7 @@ def test_public_package_exports() -> None:
         assert callable(fn)
 
 
-def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
+def test_ve_bieu_do_tao_nam_tep_png(tmp_path: Path) -> None:
     df = load_sample().assign(
         industry="Bất động sản", sector="Finance"
     )
@@ -58,7 +59,8 @@ def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
         "h1_so_sanh_danh_muc.png",
         "h2_giao_va_bat_dong.png",
         "h3_do_nhay_danh_muc.png",
-        "h4_hoi_quy_ra_soat.png",
+        "h4_chenh_lech_theo_quy.png",
+        "h5_phan_ra_nhom_con_hf.png",
     ]
     assert [p.name for p in paths] == expected
     for path in paths:
@@ -67,7 +69,27 @@ def test_ve_bieu_do_tao_bon_tep_png(tmp_path: Path) -> None:
         raw_bytes = path.read_bytes()
         assert len(raw_bytes) > 0
         assert raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    assert len(list(out_dir.iterdir())) == 4
+    assert len(list(out_dir.iterdir())) == 5
+
+
+def test_chart_renderer_dung_bang_truyen_vao(tmp_path: Path) -> None:
+    df = load_sample().assign(industry="Bất động sản", sector="Finance")
+    df.loc[df["subgroup"] == "ca_hai", "industry"] = "Trung gian tín dụng"
+    config = load_config()
+    custom_q = pd.DataFrame([
+        {"quarter": "2022Q1", "market": "HOSE", "chenh_nguon_dpt": -0.3},
+        {"quarter": "2022Q2", "market": "HOSE", "chenh_nguon_dpt": -0.5},
+    ])
+    custom_sub = pd.DataFrame([
+        {"market": "HOSE", "nhom_hf": "dong_thuan", "so_ma": 2, "median_pct": 2.0, "q1_pct": 1.0, "q3_pct": 3.0},
+        {"market": "HOSE", "nhom_hf": "bds_chi_hf", "so_ma": 2, "median_pct": 4.0, "q1_pct": 3.5, "q3_pct": 4.5},
+    ])
+    paths = ChartRenderer(RangeAnalyzer(config)).render(
+        df, tmp_path / "with_tables", quarterly=custom_q, hf_subgroups=custom_sub
+    )
+    assert len(paths) == 5
+    assert paths[-2].name == "h4_chenh_lech_theo_quy.png"
+    assert paths[-1].name == "h5_phan_ra_nhom_con_hf.png"
 
 
 def test_ve_bieu_do_tai_lap_hai_lan(tmp_path: Path) -> None:
@@ -93,15 +115,15 @@ def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
     with pytest.raises(ProjectError, match="range_pct"):
         ve_bieu_do(all_na, tmp_path / "all_na")
 
-    no_review = df.assign(industry="Ban le", sector="Finance")
-    paths_3 = ve_bieu_do(no_review, tmp_path / "no_review")
-    assert len(paths_3) == 3
+    no_hf = df[df["subgroup"] == "chi_mendeley"].assign(industry="Trung gian tín dụng", sector="Retail")
+    paths_4 = ve_bieu_do(no_hf, tmp_path / "no_hf")
+    assert len(paths_4) == 4
 
 
 def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
     renderer = ChartRenderer(analyzer, dpi=180)
-    assert len(renderer) == 4
+    assert len(renderer) == 5
     assert renderer.dpi == 180
     assert "dpi=180" in repr(renderer)
     assert renderer == renderer
@@ -269,20 +291,23 @@ def test_chay_cli_tat_ca_va_loi(
     }
     assert set(summary) == expected_keys
     assert summary["so_dong_sach"] == 24
-    assert len(summary["hinh"]) == 4
-    assert len(summary["bang"]) == 18
+    assert len(summary["hinh"]) == 5
+    assert len(summary["bang"]) == len(AUDIT_NAMES) + len(ANALYSIS_NAMES)
     assert "ket_qua/bang/so_sanh_danh_muc.csv" in summary["bang"]
     assert "ket_qua/bang/b13_do_nhay_hai_danh_muc.csv" in summary["bang"]
-    assert "ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv" in summary["bang"]
-    assert "ket_qua/bang/b11_phan_loai_uu_tien_ra.csv" in summary["bang"]
-    assert "ket_qua/bang/b12_xep_hang_ra_soat_ml.csv" in summary["bang"]
+    assert "ket_qua/bang/b10_phan_ra_nhom_con_hf.csv" in summary["bang"]
+    assert "ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv" not in summary["bang"]
+    assert "ket_qua/bang/b11_phan_loai_uu_tien_ra.csv" not in summary["bang"]
+    assert "ket_qua/bang/b12_xep_hang_ra_soat_ml.csv" not in summary["bang"]
     assert "chenh_nguon_dpt_hose" in summary["ket_qua"]
     assert "so_ma_uu_tien_ra" in summary["ket_qua"]
-    assert "ml_roc_auc_uu_tien_ra" in summary["ket_qua"]
+    assert "hf_bds_chi_hf_pct_hnx" in summary["ket_qua"]
+    assert "so_quy_am_hose" in summary["ket_qua"]
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
-    chart_line = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()[-1]
-    assert "giai_doan=bieu-do" in chart_line and "loai=0 " in chart_line
+    log_lines = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()
+    assert "giai_doan=phan-tich" in log_lines[-2] and "ra_bang=14" in log_lines[-2]
+    assert "giai_doan=bieu-do" in log_lines[-1] and "ra_hinh=5" in log_lines[-1]
 
     with pytest.raises(SystemExit) as exc_info:
         cli_main(["--giai-doan", "sai-ten"])
@@ -351,28 +376,15 @@ def test_cli_doi_nguong_vo_hieu_hoa_ket_qua_cu(tmp_path, monkeypatch):
     Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
     assert cli_main(["--giai-doan", "phan-tich"]) == 0
     summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
-    assert len(summary["bang"]) == 18 and not summary["hinh"]
-    assert "ml_roc_auc_uu_tien_ra" in summary["ket_qua"]
-    assert Path("ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv").exists()
-    assert not Path("ket_qua/hinh/h4_hoi_quy_ra_soat.png").exists()
+    assert len(summary["bang"]) == len(AUDIT_NAMES) + len(ANALYSIS_NAMES) and not summary["hinh"]
+    assert "hf_bds_chi_hf_pct_hnx" in summary["ket_qua"]
+    assert Path("ket_qua/bang/b10_phan_ra_nhom_con_hf.csv").exists()
+    assert not Path("ket_qua/hinh/h4_chenh_lech_theo_quy.png").exists()
+    assert not Path("ket_qua/hinh/h5_phan_ra_nhom_con_hf.png").exists()
     assert cli_main(["--giai-doan", "nap"]) == 0
     summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
     assert summary["so_dong_sach"] == 0 and not summary["ket_qua"]
     assert not summary["hinh"] and not summary["bang"]
-
-
-def test_cli_doi_ridge_alpha_giu_ban_sach_va_cap_nhat_ml(tmp_path, monkeypatch):
-    build_mini_repo(tmp_path)
-    monkeypatch.chdir(tmp_path)
-    cfg = load_config()
-    assert cli_main(["--giai-doan", "tat-ca"]) == 0
-    old_summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
-    cfg["phan_tich"]["ridge_alpha"] = 5.0
-    Path("cau_hinh.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
-    assert cli_main(["--giai-doan", "phan-tich"]) == 0
-    new_summary = json.loads(Path(cfg["dau_ra"]["tom_tat"]).read_text(encoding="utf-8"))
-    assert not new_summary["hinh"]
-    assert new_summary["ket_qua"]["ml_ridge_uu_tien_ra_hnx"] != old_summary["ket_qua"]["ml_ridge_uu_tien_ra_hnx"]
 
 
 def test_changed_manifest_invalidates_interim(tmp_path, monkeypatch):
