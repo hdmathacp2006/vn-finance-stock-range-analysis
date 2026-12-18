@@ -1,0 +1,7 @@
+2026-12-18 09:49:29 | INFO | bat_dau_lan_chay=2026-12-18T09:49:29.521492 | yeu_cau=tat-ca
+2026-12-18 09:50:06 | INFO | local=17 | SHA-256 OK
+2026-12-18 09:50:16 | INFO | giai_doan=nap | bat_dau=2026-12-18 09:49:29 | vao=3825898 | ra=597081 | loai=3228817 | ly_do=Loc khung ngay cau hinh va ghep 3 nguon doc lap
+2026-12-18 09:50:28 | INFO | lam-sach | CleaningLog(31 steps, {'gia_tri_thieu': 350, 'ban_ghi_trung': 149, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 2273})
+2026-12-18 09:50:30 | INFO | giai_doan=lam-sach | bat_dau=2026-12-18 09:50:16 | vao=592598 | ra=52075 | loai=540523 | ly_do=Phien gia: 592598 | Mendeley: 3161 | API: 1322 | Sau ghep: 592449 | Loai trung, thieu, gia/volume loi, loc nganh va san
+2026-12-18 09:50:33 | INFO | giai_doan=phan-tich | bat_dau=2026-12-18 09:50:30 | vao=52075 | ra=52075 | loai=0 | ly_do=So sanh danh muc, ma bat dong, do nhay
+2026-12-18 09:50:34 | INFO | giai_doan=bieu-do | bat_dau=2026-12-18 09:50:33 | vao=52075 | ra=52075 | loai=0 | ly_do=Xuat 3 bieu do PNG do phan giai >= 150 dpi

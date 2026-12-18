@@ -66,7 +66,7 @@ vn-finance-stock-range-analysis/
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
 
-Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp `.gitkeep` giữ sẵn cây thư mục đầu ra. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Git bỏ qua các tệp kết quả do pipeline sinh ra.
+Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp `.gitkeep` giữ sẵn cây thư mục đầu ra. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Kho kèm [bộ kết quả của lượt kiểm chứng](ket_qua), gồm bảng CSV, biểu đồ PNG, JSON tổng hợp và nhật ký.
 
 ## Danh sach lop
 

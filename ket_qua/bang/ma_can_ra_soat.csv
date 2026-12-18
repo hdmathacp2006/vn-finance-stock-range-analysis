@@ -1,0 +1,89 @@
+market,ticker,subgroup,range_pct,so_phien,industry,sector,uu_tien_ra,ly_do
+HNX,API,chi_hugging_face,5.813953488372093,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,CEO,chi_hugging_face,7.796610169491526,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,D11,chi_hugging_face,3.4406597536685632,360,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,HUT,chi_hugging_face,6.372549019607843,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,ICG,chi_hugging_face,5.448058001911965,362,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,IDV,chi_hugging_face,2.6111400915782763,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,NDN,chi_hugging_face,3.9215686274509802,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,NRC,chi_hugging_face,4.441585492862831,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,PV2,chi_hugging_face,6.666666666666667,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,RCL,chi_hugging_face,1.014801279024994,324,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,SDU,chi_hugging_face,3.224563587326991,202,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,SZB,chi_hugging_face,2.8759774950917434,378,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,TIG,chi_hugging_face,4.938271604938271,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,AGG,chi_hugging_face,2.354123522962602,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,BCE,chi_hugging_face,4.297994269340974,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,CCL,chi_hugging_face,4.355108877721943,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,CDC,chi_hugging_face,1.9283746556473829,377,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,CIG,chi_hugging_face,6.5,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,CRE,chi_hugging_face,3.278688524590164,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,D2D,chi_hugging_face,2.696078431372549,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,DRH,chi_hugging_face,5.741626794258373,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,DTA,chi_hugging_face,5.579399141630901,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,DXG,chi_hugging_face,5.024186455584872,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,FIR,chi_hugging_face,2.0513648845097725,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,HAR,chi_hugging_face,5.352112676056338,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,HDC,chi_hugging_face,4.863458158712992,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,HDG,chi_hugging_face,4.26751444550159,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,HPX,chi_hugging_face,2.9850746268656714,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,HQC,chi_hugging_face,5.2,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,HU1,chi_hugging_face,3.819628647214854,338,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,IJC,chi_hugging_face,4.240489252630632,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,ITC,chi_hugging_face,4.465660609793655,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,KOS,chi_hugging_face,1.4492753623188406,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,LDG,chi_hugging_face,5.356789879422811,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,LHG,chi_hugging_face,4.089870155133006,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,NBB,chi_hugging_face,5.121951219512195,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,NLG,chi_hugging_face,3.825023906399415,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,NTL,chi_hugging_face,3.782409166642308,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,NVL,chi_hugging_face,2.136493866953174,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,PDR,chi_hugging_face,2.498225691980128,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,PTL,chi_hugging_face,5.555555555555555,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,QCG,chi_hugging_face,5.405405405405405,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,SCR,chi_hugging_face,5.136226034308779,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,SGR,chi_hugging_face,4.331247917669271,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,SZC,chi_hugging_face,4.204385435526051,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,SZL,chi_hugging_face,2.463677550382753,367,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,TDC,chi_hugging_face,5.125,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,TDH,chi_hugging_face,5.0,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,TIP,chi_hugging_face,3.942176354530278,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,TIX,chi_hugging_face,1.1980199527514572,286,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,TN1,chi_hugging_face,1.4664639297178577,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,VHM,chi_hugging_face,2.294445550467848,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,VIC,chi_hugging_face,2.3529411764705883,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,VPI,chi_hugging_face,2.166377816291161,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,VRC,chi_hugging_face,5.669291338582677,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HOSE,VRE,chi_hugging_face,2.857142857142857,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,C21,chi_hugging_face,2.2587596775480887,307,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,NTC,chi_hugging_face,2.3392575480954334,379,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,PXA,chi_hugging_face,8.333333333333332,75,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,PXL,chi_hugging_face,6.4,289,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,VCR,chi_hugging_face,3.75,379,Phát triển bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,VES,chi_hugging_face,9.523809523809524,47,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+UPCOM,VNI,chi_hugging_face,0.0,62,Bất động sản,Finance,True,bat_dong_nhan_bat_dong_san
+HNX,AAV,chi_hugging_face,5.555555555555555,379,Bán buôn hàng tiêu dùng,Finance,False,bat_dong_nhan_tai_chinh
+HNX,FID,chi_hugging_face,6.25,379,Bán buôn hàng lâu bền,Finance,False,bat_dong_nhan_tai_chinh
+HNX,IDJ,chi_hugging_face,7.330927164073133,379,"Xây dựng nhà cửa, cao ốc",Finance,False,bat_dong_nhan_tai_chinh
+HNX,PGT,chi_hugging_face,6.25,369,Vận tải trung chuyển và vận tải hành khách bằng đường bộ,Finance,False,bat_dong_nhan_tai_chinh
+HNX,PIC,chi_hugging_face,1.0571326760897968,302,"Phát, truyền tải và phân phối điện năng",Finance,False,bat_dong_nhan_tai_chinh
+HNX,THD,chi_hugging_face,1.7605633802816902,379,Xây dựng công nghiệp nặng và dân dụng,Finance,False,bat_dong_nhan_tai_chinh
+HNX,TVC,chi_mendeley,5.1020408163265305,379,"Môi giới chứng khoán, hàng hóa, đầu tư tài chính khác và các hoạt động liên quan",Commercial services,False,bat_dong_nhan_tai_chinh
+HNX,V21,chi_hugging_face,5.904139433551198,370,"Xây dựng nhà cửa, cao ốc",Finance,False,bat_dong_nhan_tai_chinh
+HNX,VTJ,chi_hugging_face,5.0,321,Cửa hàng đồ nội thất và đồ dùng gia đình,Finance,False,bat_dong_nhan_tai_chinh
+HOSE,BCG,chi_hugging_face,4.803514300721004,379,Xây dựng công nghiệp nặng và dân dụng,Finance,False,bat_dong_nhan_tai_chinh
+HOSE,CII,chi_hugging_face,4.885057471264368,379,Xây dựng công nghiệp nặng và dân dụng,Finance,False,bat_dong_nhan_tai_chinh
+HOSE,HAG,chi_hugging_face,5.2,379,Trồng trọt,Finance,False,bat_dong_nhan_tai_chinh
+HOSE,OGC,chi_mendeley,5.508474576271186,379,"Môi giới chứng khoán, hàng hóa, đầu tư tài chính khác và các hoạt động liên quan",Retail trade,False,bat_dong_nhan_tai_chinh
+HOSE,SGT,chi_hugging_face,4.871060171919771,379,Bán buôn hàng lâu bền,Finance,False,bat_dong_nhan_tai_chinh
+HOSE,TCH,chi_hugging_face,3.9943275821318838,379,Bán buôn hàng lâu bền,Finance,False,bat_dong_nhan_tai_chinh
+HOSE,TEG,chi_hugging_face,4.196805844016329,379,Sản xuất sản phẩm khoáng chất phi kim,Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,CMI,chi_hugging_face,11.11111111111111,73,Khai khoáng (ngoại trừ dầu mỏ và khí đốt),Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,LMH,chi_hugging_face,7.0588235294117645,343,Bán buôn hàng tiêu dùng,Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,PBT,chi_hugging_face,0.0,118,Sản xuất các sản phẩm nhựa và cao su,Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,PIV,chi_hugging_face,8.695652173913043,76,"Kinh doanh vật liệu xây dựng, trang thiết bị làm vườn",Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,PVR,chi_mendeley,11.76470588235294,76,"Môi giới chứng khoán, hàng hóa, đầu tư tài chính khác và các hoạt động liên quan",Consumer durables,False,bat_dong_nhan_tai_chinh
+UPCOM,PVX,chi_hugging_face,11.11111111111111,76,Xây dựng công nghiệp nặng và dân dụng,Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,SJM,chi_hugging_face,7.342747111681643,294,"Xây dựng nhà cửa, cao ốc",Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,TID,chi_hugging_face,5.291005291005291,379,Sản xuất thực phẩm,Finance,False,bat_dong_nhan_tai_chinh
+UPCOM,VGV,chi_hugging_face,3.5505584732598563,339,"Kiến trúc, tư vấn xây dựng và dịch vụ liên quan",Finance,False,bat_dong_nhan_tai_chinh
