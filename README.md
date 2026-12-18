@@ -127,7 +127,7 @@ Chênh lệch bằng Mendeley Data trừ danh mục đăng trên Hugging Face, t
 
 ## Moi truong
 
-Đã kiểm tra trên Windows 11, Python 3.12.5/3.14.4. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 73 hàm kiểm thử, 85 trường hợp sau khi tham số hóa. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
+Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 73 hàm kiểm thử, 85 trường hợp sau khi tham số hóa. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
 
 ```powershell
 Push-Location tai_lieu
