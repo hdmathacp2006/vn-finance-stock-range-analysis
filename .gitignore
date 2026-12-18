@@ -13,3 +13,13 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# LaTeX build artifacts
+/tai_lieu/*.aux
+/tai_lieu/*.log
+/tai_lieu/*.out
+/tai_lieu/*.nav
+/tai_lieu/*.snm
+/tai_lieu/*.toc
+/tai_lieu/*.xdv
+/tai_lieu/*.synctex.gz

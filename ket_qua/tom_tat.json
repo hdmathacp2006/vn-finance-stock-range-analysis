@@ -1,0 +1,113 @@
+{
+  "nhom": "21",
+  "thanh_vien": [
+    "24110164",
+    "24110165",
+    "24110095",
+    "24110242"
+  ],
+  "cau_hoi": "Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao nhiêu điểm phần trăm trên từng sàn HOSE, HNX và UPCoM, và nhóm mã bất đồng nào nên được rà soát trước khi công bố kết quả?",
+  "nguon_du_lieu": [
+    {
+      "ten": "Gia OHLC hang ngay (Kaggle)",
+      "loai": "zip_csv",
+      "duong_dan": "data/raw/vietnam-stock-market-ohlc-price-data.zip"
+    },
+    {
+      "ten": "Danh muc co phieu lich su (Mendeley)",
+      "loai": "csv",
+      "duong_dan": "data/raw/Company_list.csv"
+    },
+    {
+      "ten": "Danh muc phan nganh REST API (Hugging Face)",
+      "loai": "json_paginated",
+      "duong_dan": "data/raw/hf_pages"
+    }
+  ],
+  "so_dong_tho": 3825898,
+  "so_dong_sach": 52075,
+  "thong_ke_lam_sach": {
+    "gia_tri_thieu": 350,
+    "ban_ghi_trung": 149,
+    "kieu_sai": 0,
+    "danh_muc_chuan_hoa": 2273
+  },
+  "ket_qua": {
+    "so_ma_mendeley_hose": 35,
+    "mendeley_pct_hose": 3.4616514839847192,
+    "so_ma_hf_hose": 83,
+    "hf_pct_hose": 3.9943275821318838,
+    "so_ma_hop_hose": 84,
+    "so_ma_chung_hose": 34,
+    "chenh_nguon_dpt_hose": -0.5326760981471645,
+    "so_ma_mendeley_hnx": 17,
+    "mendeley_pct_hnx": 4.964539007092199,
+    "so_ma_hf_hnx": 37,
+    "hf_pct_hnx": 4.964539007092199,
+    "so_ma_hop_hnx": 38,
+    "so_ma_chung_hnx": 16,
+    "chenh_nguon_dpt_hnx": 0.0,
+    "so_ma_mendeley_upcom": 10,
+    "mendeley_pct_upcom": 3.6732281271327345,
+    "so_ma_hf_upcom": 24,
+    "hf_pct_upcom": 4.122191011235955,
+    "so_ma_hop_upcom": 25,
+    "so_ma_chung_upcom": 9,
+    "chenh_nguon_dpt_upcom": -0.4489628841032207,
+    "so_ma_bat_dong": 88,
+    "so_ma_chi_hugging_face": 85,
+    "so_ma_uu_tien_ra": 63,
+    "hf_pct_sau_ra_hose": 3.831796878512292,
+    "hf_pct_sau_ra_hnx": 5.064102564102564,
+    "hf_pct_sau_ra_upcom": 4.49438202247191,
+    "hf_dong_thuan_pct_hose": 3.3868,
+    "hf_bds_chi_hf_pct_hose": 4.2044,
+    "hf_chenh_bds_chi_hf_dpt_hose": 0.8176,
+    "hf_khac_chi_hf_pct_hose": 4.8373,
+    "hf_chenh_khac_chi_hf_dpt_hose": 1.4505,
+    "hf_dong_thuan_pct_hnx": 4.9288,
+    "hf_bds_chi_hf_pct_hnx": 4.4416,
+    "hf_chenh_bds_chi_hf_dpt_hnx": -0.4872,
+    "hf_khac_chi_hf_pct_hnx": 5.7298,
+    "hf_chenh_khac_chi_hf_dpt_hnx": 0.801,
+    "hf_dong_thuan_pct_upcom": 3.6342,
+    "hf_bds_chi_hf_pct_upcom": 3.75,
+    "hf_chenh_bds_chi_hf_dpt_upcom": 0.1158,
+    "hf_khac_chi_hf_pct_upcom": 7.2008,
+    "hf_chenh_khac_chi_hf_dpt_upcom": 3.5666,
+    "so_quy_so_sanh_hose": 6,
+    "so_quy_am_hose": 6,
+    "so_quy_so_sanh_hnx": 6,
+    "so_quy_am_hnx": 3,
+    "so_quy_so_sanh_upcom": 6,
+    "so_quy_am_upcom": 3
+  },
+  "hinh": [
+    "ket_qua/hinh/h1_so_sanh_danh_muc.png",
+    "ket_qua/hinh/h2_giao_va_bat_dong.png",
+    "ket_qua/hinh/h3_do_nhay_danh_muc.png",
+    "ket_qua/hinh/h4_chenh_lech_theo_quy.png",
+    "ket_qua/hinh/h5_phan_ra_nhom_con_hf.png"
+  ],
+  "bang": [
+    "ket_qua/bang/b10_phan_ra_nhom_con_hf.csv",
+    "ket_qua/bang/b13_do_nhay_hai_danh_muc.csv",
+    "ket_qua/bang/b14_hai_danh_muc_theo_quy.csv",
+    "ket_qua/bang/b15_bo_tung_ma_hai_danh_muc.csv",
+    "ket_qua/bang/b1_tong_hop_theo_san_nhom.csv",
+    "ket_qua/bang/b2_chenh_lech_theo_san.csv",
+    "ket_qua/bang/b3_tong_hop_nhom_con.csv",
+    "ket_qua/bang/b4_do_nhay_trong_so_nguong.csv",
+    "ket_qua/bang/b5_khoa_khong_khop.csv",
+    "ket_qua/bang/b6_phien_bi_loai.csv",
+    "ket_qua/bang/b7_trung_vi_theo_ma.csv",
+    "ket_qua/bang/b8_theo_quy.csv",
+    "ket_qua/bang/b9_bo_tung_ma.csv",
+    "ket_qua/bang/do_nhay_danh_muc.csv",
+    "ket_qua/bang/ma_can_ra_soat.csv",
+    "ket_qua/bang/so_sanh_danh_muc.csv"
+  ],
+  "seed": 20262,
+  "phien_ban_python": "3.12.5",
+  "thoi_gian_chay_giay": 47.75
+}

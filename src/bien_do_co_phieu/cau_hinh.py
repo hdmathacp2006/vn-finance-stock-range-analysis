@@ -1,4 +1,4 @@
-"""Load and validate project config using relative paths."""
+"""Doc va kiem tra cau hinh co duong dan tuong doi."""
 from datetime import date
 from pathlib import Path
 
@@ -7,55 +7,60 @@ import yaml
 from .lop_co_so import ProjectError
 
 REQUIRED_SECTIONS = ("gia", "mendeley", "api", "phan_tich", "dau_ra")
-INTERIM_KEYS = {"tiep_nhan", "thong_tin_nap", "thong_tin_sach"}
+INTERIM_KEYS = {"tiep_nhan", "thong_tin_nap", "thong_tin_sach",
+                "thong_tin_phan_tich", "thong_tin_bieu_do"}
 OUTPUT_KEYS = INTERIM_KEYS | {"sach", "bang", "hinh", "tom_tat", "log"}
 
 
 def validate_sections(config: object) -> None:
-    """Validate top-level sections, column maps, and seed value.
+    """Kiem tra cac muc YAML, anh xa cot va seed.
 
     Tham so:
-        config: Parsed YAML root object.
+        config: Dict cau hinh.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ValueError: If any required section, map, or seed is invalid.
+        ProjectError: Thieu muc bat buoc, anh xa cot hoac seed sai kieu.
     """
     if not isinstance(config, dict):
-        raise ValueError("root config must be a mapping")
+        raise ProjectError("root config must be a mapping")
     for section in REQUIRED_SECTIONS:
         if not isinstance(config.get(section), dict):
-            raise ValueError(f"{section} must be a mapping")
+            raise ProjectError(f"{section} must be a mapping")
     for source in ("gia", "mendeley", "api"):
         col_map = config[source].get("cot")
         if not isinstance(col_map, dict) or not col_map:
-            raise ValueError(f"{source}.cot must be a non-empty mapping")
+            raise ProjectError(f"{source}.cot must be a non-empty mapping")
     seed = config.get("seed")
     if isinstance(seed, bool) or not isinstance(seed, int):
-        raise ValueError("seed must be an integer")
+        raise ProjectError("seed must be an integer")
     validate_analysis_and_api(config)
 
 
 def validate_date_and_markets(analysis: dict) -> None:
-    """Validate date window, format, markets, and market labels.
+    """Kiem tra khoang ngay, dinh dang ngay, san va nhan hien thi.
 
     Tham so:
-        analysis: Parsed `phan_tich` configuration dictionary.
+        analysis: Muc phan_tich cua cau hinh.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ValueError: If dates, format, markets, or labels fail.
+        ProjectError: Khoang ngay sai thu tu hoac thieu nhan san.
     """
     start = date.fromisoformat(analysis["tu_ngay"])
     end = date.fromisoformat(analysis["den_truoc"])
     if start >= end:
-        raise ValueError("tu_ngay must precede den_truoc")
+        raise ProjectError("tu_ngay must precede den_truoc")
     fmt = analysis.get("dinh_dang_ngay")
     if not isinstance(fmt, str) or not fmt.strip():
-        raise ValueError("dinh_dang_ngay must be a non-empty string")
+        raise ProjectError("dinh_dang_ngay must be a non-empty string")
     markets = analysis.get("thi_truong")
     if not isinstance(markets, list) or not markets:
-        raise ValueError("thi_truong must be a non-empty list")
+        raise ProjectError("thi_truong must be a non-empty list")
     labels = analysis.get("nhan_thi_truong")
     if (
         not isinstance(labels, dict)
@@ -71,20 +76,22 @@ def validate_date_and_markets(analysis: dict) -> None:
             for m in markets
         )
     ):
-        raise ValueError(
+        raise ProjectError(
             "nhan_thi_truong must map every market to a non-empty label"
         )
 
 
 def validate_sector_and_thresholds(analysis: dict) -> None:
-    """Validate session thresholds and financial sector identifiers.
+    """Kiem tra nguong so phien va danh sach nhan tai chinh.
 
     Tham so:
-        analysis: Parsed `phan_tich` configuration dictionary.
+        analysis: Muc phan_tich cua cau hinh.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ValueError: If thresholds or financial labels are invalid.
+        ProjectError: Nguong phien sai, lap lai hoac nhan nganh rong.
     """
     thresholds = analysis.get("nguong_phien")
     if (
@@ -93,7 +100,7 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
         or any(type(x) is not int or x < 1 for x in thresholds)
         or len(set(thresholds)) != len(thresholds)
     ):
-        raise ValueError(
+        raise ProjectError(
             "nguong_phien must contain distinct positive integers"
         )
     fin_industries = analysis.get("nganh_tai_chinh")
@@ -102,77 +109,63 @@ def validate_sector_and_thresholds(analysis: dict) -> None:
         or not fin_industries
         or any(not isinstance(x, str) or not x.strip() for x in fin_industries)
     ):
-        raise ValueError("nganh_tai_chinh must be a non-empty string list")
+        raise ProjectError("nganh_tai_chinh must be a non-empty string list")
     fin_sector = analysis.get("sector_tai_chinh")
     if not isinstance(fin_sector, str) or not fin_sector.strip():
-        raise ValueError("sector_tai_chinh must be a non-empty string")
-
-
-def validate_optional_analysis_params(analysis: dict) -> None:
-    """Validate optional Ridge regularization parameter in `phan_tich`.
-
-    Tham so:
-        analysis: Parsed `phan_tich` configuration dictionary.
-    Tra ve:
-        None.
-    Ngoai le:
-        ValueError: If `ridge_alpha` is not a positive number.
-    """
-    if "ridge_alpha" not in analysis:
-        return
-    val = analysis["ridge_alpha"]
-    if isinstance(val, bool) or not isinstance(val, (int, float)):
-        raise ValueError("ridge_alpha must be a number")
-    if float(val) <= 0.0:
-        raise ValueError("ridge_alpha must be > 0")
+        raise ProjectError("sector_tai_chinh must be a non-empty string")
 
 
 def validate_api_page_size(api_cfg: dict) -> None:
-    """Validate REST API pagination page size between 1 and 100.
+    """Kiem tra kich thuoc trang REST API tu 1 den 100.
 
     Tham so:
-        api_cfg: Parsed `api` configuration dictionary.
+        api_cfg: Muc cau hinh API.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ValueError: If `kich_thuoc_trang` is not an int in 1..100.
+        ProjectError: Kich thuoc trang nam ngoai khoang 1 den 100.
     """
     page_size = api_cfg["kich_thuoc_trang"]
     if isinstance(page_size, bool) or not isinstance(page_size, int):
-        raise ValueError("kich_thuoc_trang must be an integer")
+        raise ProjectError("kich_thuoc_trang must be an integer")
     if not 1 <= page_size <= 100:
-        raise ValueError("kich_thuoc_trang must be between 1 and 100")
+        raise ProjectError("kich_thuoc_trang must be between 1 and 100")
 
 
 def validate_analysis_and_api(config: dict) -> None:
-    """Validate date window, analysis options, and API page size.
+    """Kiem tra khoang ngay, tuy chon phan tich va tham so API.
 
     Tham so:
-        config: Configuration mapping with validated sections.
+        config: Dict cau hinh.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ValueError: If date window, analysis fields, or page size fail.
+        ProjectError: Tham so phan tich hoac phan trang sai.
     """
     analysis = config["phan_tich"]
     validate_date_and_markets(analysis)
     validate_sector_and_thresholds(analysis)
-    validate_optional_analysis_params(analysis)
     validate_api_page_size(config["api"])
 
 
 def build_path_rules(config: dict) -> list[tuple[str, str, tuple[str, ...]]]:
-    """Collect expected directory prefixes for all configured paths.
+    """Lap danh sach rang buoc thu muc va duong dan dau vao, dau ra.
 
     Tham so:
-        config: Configuration mapping with validated sections.
+        config: Dict cau hinh.
+
     Tra ve:
-        List of `(key_label, raw_path, required_prefix_tuple)`.
+        list[tuple[str, str, tuple[str, ...]]].
+
     Ngoai le:
-        ValueError: If `dau_ra` lacks required keys.
+        ProjectError: Thieu cau hinh thu muc hoac ten tep.
     """
     if set(config["dau_ra"]) != OUTPUT_KEYS:
-        raise ValueError("dau_ra must define all required output keys")
+        raise ProjectError("dau_ra must define all required output keys")
     rules: list[tuple[str, str, tuple[str, ...]]] = [
         (s, config[s]["duong_dan"], ("data", "raw"))
         for s in ("gia", "mendeley", "api")
@@ -191,55 +184,78 @@ def build_path_rules(config: dict) -> list[tuple[str, str, tuple[str, ...]]]:
 
 
 def validate_paths(config: dict) -> None:
-    """Validate all configured input and output relative paths.
+    """Kiem tra duong dan tuong doi va rang buoc thu muc.
 
     Tham so:
-        config: Configuration mapping with validated sections.
+        config: Dict cau hinh.
+
     Tra ve:
         None.
+
     Ngoai le:
-        ValueError: If a path is missing, rooted, or escapes its dir.
+        ProjectError: Duong dan tuyet doi hoac vuot thu muc cho phep.
     """
     for name, raw_path, prefix in build_path_rules(config):
         if not isinstance(raw_path, str) or not raw_path.strip():
-            raise ValueError(f"{name} must be a non-empty string")
+            raise ProjectError(f"{name} must be a non-empty string")
         path = Path(raw_path)
         if path.anchor or ".." in path.parts:
-            raise ValueError(f"{name} must stay in repo: {path}")
+            raise ProjectError(f"{name} must stay in repo: {path}")
         if path.parts[:len(prefix)] != prefix or len(path.parts) <= len(
             prefix
         ):
-            raise ValueError(
+            raise ProjectError(
                 f"{name} must reside under {'/'.join(prefix)}"
             )
 
 
 def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
-    """Read YAML config and validate sections and relative paths.
+    """Doc YAML va xac minh cac muc cau hinh, duong dan, thu muc doi chieu.
 
     Tham so:
-        config_path: Path to the YAML configuration file.
+        config_path: Duong dan tep YAML.
+
     Tra ve:
-        Validated configuration dictionary.
+        Dict ket qua.
+
     Ngoai le:
-        ProjectError: If file or paths violate config rules.
+        ProjectError: Khong doc duoc YAML hoac quy tac khong dat rang buoc.
     """
     try:
         with Path(config_path).open(encoding="utf-8") as handle:
             config = yaml.safe_load(handle)
         validate_sections(config)
-        settings = config.get("nguon_du_lieu", {})
-        if not isinstance(settings, dict) or settings.get("che_do", "local") not in (
-            "auto", "local", "drive"
+        files = config.get("tep_nguon")
+        if not isinstance(files, dict) or not files:
+            raise ProjectError("tep_nguon must contain the local snapshot")
+        for name, entry in files.items():
+            path = Path(name)
+            if path.anchor or ".." in path.parts or path.as_posix() != name:
+                raise ProjectError(f"Invalid manifest path: {name}")
+            if path.parts[:2] not in (("data", "raw"), ("data", "external")):
+                raise ProjectError(f"Source path must be in raw or external: {name}")
+            if not isinstance(entry, dict) or type(entry.get("bytes")) is not int:
+                raise ProjectError(f"Invalid byte count for {name}")
+            digest = entry.get("sha256")
+            if entry["bytes"] < 1 or not isinstance(digest, str) or len(digest) != 64:
+                raise ProjectError(f"Invalid size or SHA-256 for {name}")
+        doi_chieu = config.get("doi_chieu")
+        review = (
+            doi_chieu.get("nhan_uu_tien")
+            if isinstance(doi_chieu, dict)
+            else None
+        )
+        if not isinstance(review, list) or not review or any(
+            not isinstance(label, str) or not label.strip() for label in review
         ):
-            raise ValueError("nguon_du_lieu.che_do must be auto, local or drive")
-        if settings.get("che_do") in ("auto", "drive") and not isinstance(
-            config.get("drive"), dict
-        ):
-            raise ValueError("Missing drive settings")
+            raise ProjectError("doi_chieu.nhan_uu_tien must contain non-empty labels")
         validate_paths(config)
+        if "thu_muc" in doi_chieu and Path(doi_chieu["thu_muc"]) != Path(config["dau_ra"]["bang"]):
+            raise ProjectError("doi_chieu.thu_muc must agree with dau_ra.bang")
+        doi_chieu["thu_muc"] = config["dau_ra"]["bang"]
+        doi_chieu["thi_truong"] = config["phan_tich"]["thi_truong"]
         return config
-    except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
+    except (OSError, KeyError, TypeError, ValueError, ProjectError, yaml.YAMLError) as exc:
         raise ProjectError(
             f"{config_path}: invalid configuration ({exc})"
         ) from exc

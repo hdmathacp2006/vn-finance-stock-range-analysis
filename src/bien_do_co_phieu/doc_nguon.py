@@ -1,4 +1,4 @@
-"""Read ZIP prices, CSV catalogs and paginated API snapshots."""
+"""Doc gia tu ZIP, danh muc CSV va snapshot API phan trang."""
 
 import json
 from pathlib import Path
@@ -10,30 +10,45 @@ from .lop_co_so import DataSource, ProjectError, validate_columns
 
 
 class ZipPriceSource(DataSource):
-    """Read daily OHLCV CSV members directly from a ZIP archive.
+    """Doc truc tiep cac tep CSV OHLCV trong ZIP, khong giai nen toan bo.
 
     Tham so:
-        config: ZIP member, date and column settings.
+        config: Anh xa cot gia va khoang ngay can doc.
+
     Tra ve:
-        ZipPriceSource instance.
+        Doi tuong ZipPriceSource.
+
     Ngoai le:
-        KeyError: Missing source setting.
+        KeyError: Thieu muc gia hoac phan_tich.
     """
 
     def __init__(self, config: dict) -> None:
+        """Luu cau hinh bo doc ZIP va khoang ngay.
+
+        Tham so:
+            config: Dict cau hinh.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         self.price_cfg = config["gia"]
         self.analysis_cfg = config["phan_tich"]
 
     @staticmethod
     def count_outside_defects(outside: pd.DataFrame) -> tuple[int, int]:
-        """Count missing and non-numeric OHLCV cells outside window.
+        """Dem o thieu va o OHLCV sai kieu o ngoai khoang ngay.
 
         Tham so:
-            outside: Subset of rows outside the analysis date range.
+            outside: Phien nam ngoai khoang ngay.
+
         Tra ve:
-            Tuple of (missing_count, type_error_count).
+            Tuple hai so dem.
+
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         missing_out = 0
         type_err_out = 0
@@ -47,14 +62,16 @@ class ZipPriceSource(DataSource):
     def filter_window(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, dict[str, int]]:
-        """Filter rows inside date window and collect raw counts.
+        """Giu phien trong khoang ngay, giu ngay loi de kiem toan, ghi so dem goc.
 
         Tham so:
-            df: Standardized single-ticker price DataFrame.
+            df: DataFrame dau vao.
+
         Tra ve:
-            Tuple of filtered DataFrame and raw diagnostic counts.
+            tuple[pd.DataFrame, dict[str, int]].
+
         Ngoai le:
-            None.
+            Khong co ngoai le rieng.
         """
         dates = pd.to_datetime(
             df.date,
@@ -78,16 +95,18 @@ class ZipPriceSource(DataSource):
     def read_member(
         self, archive: ZipFile, member: str, file_path: Path
     ) -> tuple[pd.DataFrame, dict[str, int]]:
-        """Read one CSV member from the ZIP and validate ticker name.
+        """Doc mot CSV trong ZIP, kiem tra cot va ticker khop ten tep.
 
         Tham so:
-            archive: Open ZipFile handle.
-            member: Member path inside the ZIP archive.
-            file_path: Archive path for error reporting.
+            archive: ZipFile dang mo.
+            member: Ten CSV trong ZIP.
+            file_path: Duong dan tep dau vao.
+
         Tra ve:
-            Tuple of filtered DataFrame and raw diagnostic counts.
+            tuple[pd.DataFrame, dict[str, int]].
+
         Ngoai le:
-            ProjectError: If columns are missing or ticker mismatches.
+            ProjectError: CSV thieu cot hoac ticker khac ten tep.
         """
         col_map = self.price_cfg["cot"]
         with archive.open(member) as handle:
@@ -102,14 +121,16 @@ class ZipPriceSource(DataSource):
         return self.filter_window(df)
 
     def read(self, file_path: Path) -> pd.DataFrame:
-        """Read all price CSVs in the ZIP and store raw audit counts.
+        """Doc tat ca CSV gia trong ZIP, ghi so dong va khuyet tat vao attrs.
 
         Tham so:
-            file_path: Path to the OHLC ZIP archive.
+            file_path: Duong dan tep dau vao.
+
         Tra ve:
-            Combined price DataFrame with audit counts in `attrs`.
+            DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: If ZIP is invalid or has no price CSVs.
+            ProjectError: Tep khong doc duoc hoac khong dung luoc do nguon.
         """
         frames: list[pd.DataFrame] = []
         totals = {"raw": 0, "dup": 0, "missing": 0, "type_err": 0}
@@ -125,7 +146,11 @@ class ZipPriceSource(DataSource):
                         for key in totals:
                             totals[key] += counts[key]
         except (
-            OSError, BadZipFile, pd.errors.ParserError, pd.errors.EmptyDataError
+            OSError,
+            BadZipFile,
+            UnicodeDecodeError,
+            pd.errors.ParserError,
+            pd.errors.EmptyDataError,
         ) as exc:
             raise ProjectError(
                 f"{file_path}: failed to read ZIP ({exc})"
@@ -142,33 +167,48 @@ class ZipPriceSource(DataSource):
 
 
 class CatalogCsvSource(DataSource):
-    """Read historical stock catalog CSV and map column names.
+    """Doc danh muc lich su CSV va anh xa ten cot.
 
     Tham so:
-        col_map: Mapping from source fields to canonical names.
+        col_map: Anh xa ten cot Mendeley sang luoc do chung.
+
     Tra ve:
-        CatalogCsvSource instance.
+        Doi tuong CatalogCsvSource.
+
     Ngoai le:
-        None.
+        Khong co khi khoi tao.
     """
 
     def __init__(self, col_map: dict) -> None:
+        """Luu anh xa cot danh muc CSV.
+
+        Tham so:
+            col_map: Anh xa ten cot goc sang ten chuan.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         self.col_map = col_map
 
     def read(self, file_path: Path) -> pd.DataFrame:
-        """Read the CSV catalog and standardize its columns.
+        """Doc CSV danh muc va chuan hoa ten cot.
 
         Tham so:
-            file_path: Path to the catalog CSV file.
+            file_path: Duong dan tep dau vao.
+
         Tra ve:
-            Catalog DataFrame tagged with `nguon="mendeley"`.
+            DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: If CSV is unreadable, empty, or missing cols.
+            ProjectError: Tep khong doc duoc hoac khong dung luoc do nguon.
         """
         try:
             df = pd.read_csv(file_path, dtype="string", keep_default_na=False)
         except (
-            OSError, pd.errors.ParserError, pd.errors.EmptyDataError
+            OSError, UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError
         ) as exc:
             raise ProjectError(
                 f"{file_path}: failed to read CSV ({exc})"
@@ -179,35 +219,50 @@ class CatalogCsvSource(DataSource):
 
 
 class PaginatedApiSource(DataSource):
-    """Validate paginated REST JSON files and rebuild rows by index.
+    """Kiem tra trang REST JSON va dung lai dong theo chi so row_idx.
 
     Tham so:
-        api_cfg: Expected page size and field mapping.
+        api_cfg: Anh xa cot, kich thuoc trang va vi tri snapshot.
+
     Tra ve:
-        PaginatedApiSource instance.
+        Doi tuong PaginatedApiSource.
+
     Ngoai le:
-        KeyError: Missing API settings.
+        KeyError: Thieu anh xa cot hoac kich thuoc trang.
     """
 
     def __init__(self, api_cfg: dict) -> None:
+        """Luu cau hinh trang REST API va anh xa cot.
+
+        Tham so:
+            api_cfg: Muc cau hinh API.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         self.api_cfg = api_cfg
 
     def validate_page_payload(
         self, payload: object, offset: int, total_rows: int | None
     ) -> int:
-        """Check page metadata, offset alignment, and row list type.
+        """Kiem tra metadata, offset, kich thuoc trang va danh sach dong API.
 
         Tham so:
-            payload: Parsed JSON object from one API page.
-            offset: Non-negative offset parsed from the page filename.
-            total_rows: Expected total row count from prior pages.
+            payload: Dict noi dung JSON.
+            offset: Chi so dong bat dau cua trang API.
+            total_rows: Tong so dong API khai bao.
+
         Tra ve:
-            Verified `num_rows_total` integer.
+            So nguyen.
+
         Ngoai le:
-            ValueError: If metadata, offset, or rows list is invalid.
+            ProjectError: Offset, metadata hoac danh sach dong sai.
         """
         if not isinstance(payload, dict):
-            raise ValueError("page payload must be a JSON object")
+            raise ProjectError("page payload must be a JSON object")
         n_total = payload["num_rows_total"]
         page_size = self.api_cfg["kich_thuoc_trang"]
         rows = payload.get("rows")
@@ -224,22 +279,24 @@ class PaginatedApiSource(DataSource):
             or len(rows) != min(page_size, n_total - offset)
         )
         if bad_meta:
-            raise ValueError("invalid page metadata or offset")
+            raise ProjectError("invalid page metadata or offset")
         return n_total
 
     def parse_page(
         self, page_path: Path, total_rows: int | None, records: dict
     ) -> int:
-        """Validate one API page JSON and populate `records`.
+        """Kiem tra mot trang JSON va them dong vao records theo row_idx.
 
         Tham so:
-            page_path: Path to a `page-*.json` file.
-            total_rows: Expected total row count from prior pages.
-            records: Mapping from `row_idx` to row dictionary.
+            page_path: Duong dan trang JSON.
+            total_rows: Tong so dong API khai bao.
+            records: Dict ban ghi theo row_idx.
+
         Tra ve:
-            Verified `num_rows_total` integer from this page.
+            So nguyen.
+
         Ngoai le:
-            ProjectError: If metadata, offset, or row_idx is invalid.
+            ProjectError: Trang JSON loi, thieu cot hoac trung row_idx.
         """
         try:
             payload = json.loads(page_path.read_text(encoding="utf-8"))
@@ -253,25 +310,27 @@ class PaginatedApiSource(DataSource):
                     or item.get("truncated_cells")
                     or not isinstance(item.get("row"), dict)
                 ):
-                    raise ValueError(f"row_idx {idx} invalid or duplicated")
+                    raise ProjectError(f"row_idx {idx} invalid or duplicated")
                 if not self.api_cfg["cot"].keys() <= item["row"].keys():
-                    raise ValueError(f"row_idx {idx} missing columns")
+                    raise ProjectError(f"row_idx {idx} missing columns")
                 records[idx] = item["row"]
             return n_total
-        except (OSError, KeyError, TypeError, ValueError) as exc:
+        except (OSError, KeyError, TypeError, ValueError, ProjectError) as exc:
             raise ProjectError(
                 f"{page_path}: invalid rows/row_idx ({exc})"
             ) from exc
 
     def read(self, file_path: Path) -> pd.DataFrame:
-        """Read one JSON page or verify a full directory of pages.
+        """Doc mot trang hoac xac minh day du thu muc cac trang JSON.
 
         Tham so:
-            file_path: Path to a JSON page or directory of pages.
+            file_path: Duong dan tep dau vao.
+
         Tra ve:
-            API catalog DataFrame tagged with `nguon="api"`.
+            DataFrame ket qua.
+
         Ngoai le:
-            ProjectError: If pages are missing or row_idx is incomplete.
+            ProjectError: Tep khong doc duoc hoac khong dung luoc do nguon.
         """
         single = file_path.suffix.lower() == ".json"
         pages = [file_path] if single else sorted(file_path.glob("page-*.json"))

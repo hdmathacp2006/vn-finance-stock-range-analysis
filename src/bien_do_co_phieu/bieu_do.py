@@ -1,4 +1,4 @@
-"""Render descriptive, quarterly, and ML regression charts to PNG."""
+"""Ve va xuat cac bieu do mo ta so sanh danh muc ra dinh dang PNG."""
 from pathlib import Path
 
 import numpy as np
@@ -6,13 +6,19 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .cau_hinh import load_config
+from .do_nhay import FINANCE_GROUPS
 from .lop_co_so import ProjectError, order_markets
-from .phan_tich import FINANCE_GROUPS, ExplanatoryModeler, RangeAnalyzer
+from .phan_tich import (
+    HfSubgroupAnalyzer,
+    RangeAnalyzer,
+    ReportChecks,
+)
 from .trinh_bay_bieu_do import (
     COLORS,
-    annotate_focal_series,
     annotate_range_gaps,
-    distribution_figure,
+    catalog_figures,
+    hf_subgroup_figure,
+    quarterly_catalog_figure,
     range_subtitle,
     style_axes,
     style_legend,
@@ -20,40 +26,42 @@ from .trinh_bay_bieu_do import (
 
 GROUP_LABELS = ["Cả hai nguồn", "Chỉ một nguồn"]
 SCENARIO_COLORS = ["#0F766E", "#D97706", "#2563EB", "#64748B", "#7C3AED"]
-MARKET_COLORS = {"HOSE": "#2563EB", "HNX": "#D97706", "UPCOM": "#C2592B"}
-REG_COLORS = ("#0F766E", "#C2592B", "#2563EB")
 
 
 class ChartRenderer:
-    """Create PNG charts from RangeAnalyzer and ExplanatoryModeler.
+    """Tao cac bieu do PNG tu doi tuong RangeAnalyzer.
 
     Tham so:
-        analyzer: Shared range analyzer.
-        dpi: PNG resolution, at least 150.
+        analyzer: Doi tuong RangeAnalyzer dung chung.
+        dpi: Do phan giai anh PNG (toi thieu 150).
+
     Tra ve:
-        ChartRenderer instance.
+        Thuc the ChartRenderer da khoi tao.
+
     Ngoai le:
-        ProjectError: Invalid analyzer or resolution.
+        ProjectError: Khi analyzer hoac gia tri dpi khong hop le.
     """
 
     CHART_FILES = (
-        "h1_muc.png",
-        "h2_do_nhay.png",
-        "h3_phan_bo_ma.png",
-        "h4_theo_quy.png",
-        "h5_hoi_quy_kiem_soat.png",
+        "h1_so_sanh_danh_muc.png",
+        "h2_giao_va_bat_dong.png",
+        "h3_do_nhay_danh_muc.png",
+        "h4_chenh_lech_theo_quy.png",
+        "h5_phan_ra_nhom_con_hf.png",
     )
 
     def __init__(self, analyzer: RangeAnalyzer, dpi: int = 180) -> None:
-        """Initialize renderer via composition with RangeAnalyzer.
+        """Khoi tao bo ve bieu do qua thanh phan (composition) voi RangeAnalyzer.
 
         Tham so:
-            analyzer: RangeAnalyzer providing stats and configuration.
-            dpi: PNG export resolution in DPI (must be >= 150).
+            analyzer: RangeAnalyzer cung cap thong ke va cau hinh.
+            dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
+
         Tra ve:
-            None.
+            Khong co (None).
+
         Ngoai le:
-            ProjectError: If `analyzer` or `dpi` is invalid.
+            ProjectError: Khi `analyzer` hoac `dpi` khong hop le.
         """
         if not isinstance(analyzer, RangeAnalyzer):
             raise ProjectError("ChartRenderer: invalid RangeAnalyzer")
@@ -66,50 +74,76 @@ class ChartRenderer:
     def from_config_path(
         cls, config_path: str | Path = "cau_hinh.yaml", dpi: int = 180
     ) -> "ChartRenderer":
-        """Create a ChartRenderer directly from a YAML config file.
+        """Tao ChartRenderer truc tiep tu tep cau hinh YAML.
 
         Tham so:
-            config_path: Relative path to the YAML configuration file.
-            dpi: PNG export resolution in DPI (must be >= 150).
+            config_path: Duong dan tuong doi den tep cau hinh YAML.
+            dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
+
         Tra ve:
-            Initialized ChartRenderer instance.
+            Thuc the ChartRenderer da khoi tao.
+
         Ngoai le:
-            ProjectError: If configuration or `dpi` is invalid.
+            ProjectError: Khi cau hinh hoac `dpi` khong hop le.
         """
         return cls(RangeAnalyzer(load_config(config_path)), dpi=dpi)
 
     @property
     def dpi(self) -> int:
-        """Return the configured PNG export resolution in DPI.
+        """Tra ve do phan giai xuat PNG da cau hinh theo don vi DPI.
 
         Tham so:
-            None.
+            Khong co (None).
+
         Tra ve:
-            Integer resolution in dots per inch.
+            So nguyen bieu thi do phan giai (dots per inch).
+
         Ngoai le:
-            None.
+            Khong co (None).
         """
         return self._dpi
 
     def __repr__(self) -> str:
-        """Return an unambiguous string representation."""
+        """Tra ve chuoi bieu dien ro rang cua doi tuong ChartRenderer.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta DPI va so hinh.
+
+        Ngoai le:
+            Khong co.
+        """
         return (
             f"{type(self).__name__}(dpi={self.dpi}, charts={len(self)})"
         )
 
     def __len__(self) -> int:
-        """Return the maximum number of charts produced by render."""
+        """Tra ve so luong bieu do toi da duoc tao boi ham render.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So tep PNG toi da.
+
+        Ngoai le:
+            Khong co.
+        """
         return len(self.CHART_FILES)
 
     def market_labels(self, markets: pd.Index | list[str]) -> list[str]:
-        """Map internal market codes to display labels.
+        """Anh xa ma san noi bo sang nhan hien thi tren bieu do.
 
         Tham so:
-            markets: Sequence or Index of internal market codes.
+            markets: Day hoac Index chua cac ma san giao dich noi bo.
+
         Tra ve:
-            Display labels in the same order as `markets`.
+            Danh sach nhan hien thi theo dung thu tu cua `markets`.
+
         Ngoai le:
-            None.
+            Khong co (None).
         """
         labels = self.analyzer.market_labels
         return [labels.get(str(code), str(code)) for code in markets]
@@ -117,17 +151,18 @@ class ChartRenderer:
     style_axes = staticmethod(style_axes)
     style_legend = staticmethod(style_legend)
     annotate_range_gaps = staticmethod(annotate_range_gaps)
-    annotate_focal_series = staticmethod(annotate_focal_series)
 
     def range_figure(self, levels: pd.DataFrame) -> Figure:
-        """Plot group medians by market with y-axis starting at zero.
+        """Ve trung vi cac nhom theo san voi truc tung bat dau tu 0.
 
         Tham so:
-            levels: Summary table from `RangeAnalyzer.group_levels`.
+            levels: Bang tong hop tu `RangeAnalyzer.group_levels`.
+
         Tra ve:
-            Matplotlib Figure comparing both groups across markets.
+            Matplotlib Figure so sanh hai nhom tren tung san giao dich.
+
         Ngoai le:
-            None.
+            Khong co (None).
         """
         raw_medians = levels.pivot(
             index="market", columns="group", values="median_pct"
@@ -161,11 +196,10 @@ class ChartRenderer:
             )
         self.annotate_range_gaps(ax, positions, medians)
         ax.set_xticks(positions, self.market_labels(medians.index))
-        subtitle = range_subtitle(medians, self.analyzer.market_labels)
         self.style_axes(
             ax,
             "Biên độ trong phiên theo thị trường và nhóm phân ngành",
-            subtitle,
+            range_subtitle(medians, self.analyzer.market_labels),
             "Thị trường",
             "Biên độ điển hình (%)",
         )
@@ -175,14 +209,16 @@ class ChartRenderer:
         return fig
 
     def sensitivity_figure(self, gaps: pd.DataFrame) -> Figure:
-        """Plot signed group gaps across weighting and cutoff scenarios.
+        """Ve chenh lech co dau cua hai nhom qua cac kich ban trong so va nguong phien.
 
         Tham so:
-            gaps: Sensitivity table from `RangeAnalyzer.sensitivity`.
+            gaps: Bang do nhay tu `RangeAnalyzer.sensitivity`.
+
         Tra ve:
-            Matplotlib Figure showing sensitivity across scenarios.
+            Matplotlib Figure bieu dien do nhay qua tung kich ban.
+
         Ngoai le:
-            None.
+            Khong co (None).
         """
         fig = Figure(
             figsize=(8.6, 5.0), layout="constrained", facecolor="#FFF"
@@ -219,8 +255,7 @@ class ChartRenderer:
         self.style_axes(
             ax,
             "Độ nhạy chênh lệch theo cách tổng hợp và ngưỡng số phiên",
-            "Cả hai − Chỉ một (đpt): so sánh theo cách tổng hợp "
-            "và ngưỡng số phiên",
+            "Cả hai − Chỉ một (đpt): so sánh theo cách tổng hợp và ngưỡng số phiên",
             "Thị trường (chỉ vẽ cột khi đủ cả hai nhóm)",
             "Cả hai − Chỉ một (điểm phần trăm)",
         )
@@ -234,198 +269,19 @@ class ChartRenderer:
         self.style_legend(ax, loc=leg_loc)
         return fig
 
-    def distribution_figure(self, df: pd.DataFrame) -> Figure:
-        """Plot per-ticker medians on the largest-gap market.
-
-        Tham so:
-            df: Cleaned session-level stock DataFrame.
-        Tra ve:
-            Matplotlib Figure with boxplots and jittered ticker points.
-        Ngoai le:
-            ProjectError: If no market contains both comparison groups.
-        """
-        return distribution_figure(self.analyzer, df)
-
-    def quarterly_figure(self, qtr: pd.DataFrame) -> Figure:
-        """Plot quarterly signed gaps across exchanges.
-
-        Tham so:
-            qtr: Quarterly summary table from `quarterly_summary`.
-        Tra ve:
-            Matplotlib Figure tracking quarterly signed gaps.
-        Ngoai le:
-            None.
-        """
-        fig = Figure(
-            figsize=(8.6, 4.9), layout="constrained", facecolor="#FFF"
-        )
-        ax = fig.subplots()
-        quarters = sorted(qtr["quarter"].unique())
-        positions = np.arange(len(quarters))
-        q_map = {q: idx for idx, q in enumerate(quarters)}
-        markets = order_markets(
-            qtr["market"].drop_duplicates(), self.analyzer.markets
-        )
-        labels = self.analyzer.market_labels
-        valid_q = qtr.dropna(subset=["chenh_dpt"])
-        focal = (
-            str(valid_q.loc[valid_q["chenh_dpt"].abs().idxmax(), "market"])
-            if not valid_q.empty
-            else ""
-        )
-        for market in markets:
-            sub = qtr[qtr["market"] == market].dropna(subset=["chenh_dpt"])
-            if sub.empty:
-                continue
-            xs = [q_map[str(q)] for q in sub["quarter"]]
-            ys = sub["chenh_dpt"].to_numpy(dtype=float)
-            is_focal = market == focal
-            ax.plot(
-                xs,
-                ys,
-                marker="o",
-                markersize=6.8 if is_focal else 5.8,
-                markeredgecolor="white",
-                markeredgewidth=0.9,
-                linewidth=2.4 if is_focal else 1.8,
-                color=MARKET_COLORS.get(market, "#555555"),
-                label=labels.get(market, market),
-                zorder=4 if is_focal else 3,
-            )
-            if is_focal:
-                self.annotate_focal_series(ax, xs, ys)
-        ax.axhline(0, color="#334155", linewidth=1.0, linestyle="--", zorder=2)
-        ax.set_xticks(positions, quarters)
-        focal_lbl = labels.get(focal, focal)
-        q_subtitle = (
-            f"Cả hai − Chỉ một (đpt) theo từng quý; "
-            f"nhấn mạnh {focal_lbl}"
-            if focal
-            else "Cả hai − Chỉ một (đpt) theo từng quý"
-        )
-        self.style_axes(
-            ax,
-            "Diễn biến chênh lệch biên độ theo quý (07/2021–12/2022)",
-            q_subtitle,
-            "Quý giao dịch",
-            "Cả hai − Chỉ một (điểm phần trăm)",
-        )
-        ax.margins(y=0.24)
-        y_low, y_high = ax.get_ylim()
-        if y_low < 0:
-            ax.axhspan(y_low, 0, color="#F1F5F9", alpha=0.6, zorder=0)
-            ax.set_ylim(y_low, y_high)
-        if ax.get_legend_handles_labels()[0]:
-            self.style_legend(ax, loc="upper left", ncol=3)
-        return fig
-
-    def regression_figure(self, reg: pd.DataFrame) -> Figure:
-        """Plot OLS, controlled OLS, and Ridge gaps by market.
-
-        Tham so:
-            reg: Regression table from `controlled_gap_regression`.
-        Tra ve:
-            Matplotlib Figure comparing covariate-adjusted market gaps.
-        Ngoai le:
-            None.
-        """
-        ordered = order_markets(reg["market"], self.analyzer.markets)
-        reg_ord = (
-            reg.set_index("market").reindex(ordered).reset_index()
-        )
-        fig = Figure(
-            figsize=(8.6, 5.0), layout="constrained", facecolor="#FFF"
-        )
-        ax = fig.subplots()
-        positions = np.arange(len(reg_ord))
-        width = 0.25
-        alpha_val = self.analyzer.settings.get("ridge_alpha", 1.0)
-        specs = (
-            (
-                "chenh_ols_khong_kiem_soat_dpt",
-                REG_COLORS[0],
-                "OLS chưa kiểm soát",
-            ),
-            (
-                "chenh_ols_co_kiem_soat_dpt",
-                REG_COLORS[1],
-                "OLS có kiểm soát",
-            ),
-            (
-                "chenh_ridge_co_kiem_soat_dpt",
-                REG_COLORS[2],
-                f"Ridge (alpha={alpha_val})",
-            ),
-        )
-        for idx, (col, color, label) in enumerate(specs):
-            values = reg_ord[col].to_numpy(dtype=float)
-            bars = ax.bar(
-                positions + (idx - 1) * width,
-                values,
-                width=width,
-                color=color,
-                edgecolor="white",
-                linewidth=0.7,
-                label=label,
-            )
-            ax.bar_label(
-                bars,
-                fmt="%+.2f",
-                padding=3,
-                fontsize=8.1,
-                fontweight="bold",
-                color="#1E293B",
-            )
-        ax.axhline(0, color="#334155", linewidth=1.0)
-        ax.set_xticks(positions, reg_ord["nhan_san"].tolist())
-        r2_val = float(reg_ord["r2_cv_ridge"].iloc[0])
-        corr_val = float(reg_ord["tuong_quan_gia_bien_do"].iloc[0])
-        cov_text = str(reg_ord["bien_kiem_soat"].iloc[0])
-        if np.isfinite(r2_val) and np.isfinite(corr_val):
-            subtitle = (
-                f"Kiểm soát {cov_text} "
-                f"(R² CV Ridge = {r2_val:.3f} · "
-                f"r giá–biên độ = {corr_val:+.3f})"
-            )
-        else:
-            subtitle = (
-                "So sánh chênh lệch ước lượng trước và sau khi "
-                "kiểm soát biến nhiễu"
-            )
-        self.style_axes(
-            ax,
-            "Chênh lệch ước lượng trước và sau khi kiểm soát biến nhiễu",
-            subtitle,
-            "Thị trường",
-            "Cả hai − Chỉ một (điểm phần trăm)",
-        )
-        ax.margins(y=0.22)
-        all_vals = reg_ord[
-            [
-                "chenh_ols_khong_kiem_soat_dpt",
-                "chenh_ols_co_kiem_soat_dpt",
-                "chenh_ridge_co_kiem_soat_dpt",
-            ]
-        ].to_numpy(dtype=float)
-        leg_loc = (
-            "lower left"
-            if np.isfinite(all_vals).all() and float(all_vals.max()) <= 0
-            else "best"
-        )
-        self.style_legend(ax, loc=leg_loc)
-        return fig
-
     def save(self, fig: Figure, output: Path, filename: str) -> Path:
-        """Save a Matplotlib figure as a PNG file into `output`.
+        """Luu mot bieu do Matplotlib Figure thanh tep PNG trong thu muc `output`.
 
         Tham so:
-            fig: Matplotlib Figure instance to save.
-            output: Destination directory Path.
-            filename: Output PNG filename.
+            fig: Doi tuong Matplotlib Figure can luu.
+            output: Path thu muc dich de luu anh.
+            filename: Ten tep anh PNG dau ra.
+
         Tra ve:
-            Path to the written PNG file.
+            Path den tep PNG da ghi thanh cong.
+
         Ngoai le:
-            ProjectError: If the path is a symlink or cannot be written.
+            ProjectError: Khi duong dan la symlink hoac khong the ghi tep.
         """
         path = output / filename
         try:
@@ -437,51 +293,109 @@ class ChartRenderer:
             raise ProjectError(f"{path}: cannot save chart ({exc})") from exc
         return path
 
-    def render(self, df: pd.DataFrame, output: Path) -> list[Path]:
-        """Validate data and save charts into `output`.
+    def quarterly_catalog_figure(self, quarterly: pd.DataFrame) -> Figure:
+        """Ve bieu do dien bien chenh lech hai danh muc qua cac quy.
 
         Tham so:
-            df: Cleaned session-level stock DataFrame.
-            output: Destination directory Path.
+            quarterly: Bang `b14_hai_danh_muc_theo_quy.csv` tu `ReportChecks`.
+
         Tra ve:
-            List of Paths to the generated PNG chart files.
+            Matplotlib Figure bieu do duong theo quy va san.
+
         Ngoai le:
-            ProjectError: If validation fails or writing images fails.
+            KeyError: Khi thieu cot bat buoc trong `quarterly`.
         """
-        levels = self.analyzer.group_levels(df)
-        gaps = self.analyzer.sensitivity(df)
-        has_date = "date" in df.columns
-        qtr = self.analyzer.quarterly_summary(df) if has_date else None
-        reg = (
-            ExplanatoryModeler(self.analyzer).controlled_gap_regression(df)
-            if has_date
-            else None
+        return quarterly_catalog_figure(
+            quarterly, self.analyzer.market_labels, self.analyzer.markets
         )
-        paths = [
-            self.save(self.range_figure(levels), output, self.CHART_FILES[0]),
-            self.save(
-                self.sensitivity_figure(gaps), output, self.CHART_FILES[1]
-            ),
-        ]
-        if has_date and qtr is not None and reg is not None:
-            paths.extend(
-                [
-                    self.save(
-                        self.distribution_figure(df),
-                        output,
-                        self.CHART_FILES[2],
-                    ),
-                    self.save(
-                        self.quarterly_figure(qtr), output, self.CHART_FILES[3]
-                    ),
-                    self.save(
-                        self.regression_figure(reg),
-                        output,
-                        self.CHART_FILES[4],
-                    ),
-                ]
+
+    def hf_subgroup_figure(
+        self, tickers: pd.DataFrame, summary: pd.DataFrame
+    ) -> Figure:
+        """Ve bieu do phan ra 3 nhom con trong danh muc Hugging Face.
+
+        Tham so:
+            tickers: Bang cap ma tu `HfSubgroupAnalyzer.ticker_subgroups`.
+            summary: Bang tong hop tu `HfSubgroupAnalyzer.summarize_subgroups`.
+
+        Tra ve:
+            Matplotlib Figure gom cac panel theo san.
+
+        Ngoai le:
+            KeyError: Khi thieu cot bat buoc trong `tickers` hoac `summary`.
+        """
+        return hf_subgroup_figure(
+            tickers, summary, self.analyzer.market_labels,
+            self.analyzer.markets, self.analyzer.seed,
+        )
+
+    def render(
+        self,
+        df: pd.DataFrame,
+        output: Path,
+        quarterly: pd.DataFrame | None = None,
+        hf_subgroups: pd.DataFrame | None = None,
+    ) -> list[Path]:
+        """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
+
+        Tham so:
+            df: DataFrame phien giao dich da lam sach.
+            output: Path thu muc dich luu anh.
+            quarterly: Bang theo quy tinh san de tranh tinh lai (tuy chon).
+            hf_subgroups: Bang phan ra nhom con HF tinh san (tuy chon).
+
+        Tra ve:
+            Danh sach Path den cac tep PNG da tao.
+
+        Ngoai le:
+            ProjectError: Khi kiem tra du lieu hoac ghi anh that bai.
+        """
+        if "subgroup" not in df:
+            levels = self.analyzer.group_levels(df)
+            gaps = self.analyzer.sensitivity(df)
+            return [
+                self.save(self.range_figure(levels), output, "h1_muc.png"),
+                self.save(
+                    self.sensitivity_figure(gaps), output, "h2_do_nhay.png"
+                ),
+            ]
+        doi_chieu = self.analyzer.config.get("doi_chieu")
+        if not isinstance(doi_chieu, dict):
+            raise ProjectError("ChartRenderer: missing 'doi_chieu' config")
+        checks = ReportChecks(doi_chieu)
+        has_labels = {"industry", "sector"}.issubset(df)
+        if {"industry", "sector"}.intersection(df) and not has_labels:
+            raise ProjectError("Can dong thoi hai cot industry va sector.")
+        if has_labels:
+            baseline, _, sensitivity = checks.tables(df)
+        else:
+            baseline = checks.compare_catalogs(df)
+            sensitivity = None
+        named_figures = catalog_figures(
+            baseline, sensitivity, self.analyzer.market_labels
+        )
+        q_df = (
+            quarterly if quarterly is not None
+            else checks.quarterly_catalogs(df) if "date" in df else None
+        )
+        if q_df is not None and not q_df.empty:
+            named_figures.append(
+                ("h4_chenh_lech_theo_quy.png", self.quarterly_catalog_figure(q_df))
             )
-        return paths
+        if has_labels and df["subgroup"].isin(["ca_hai", "chi_hugging_face"]).any():
+            sub_analyzer = HfSubgroupAnalyzer(self.analyzer)
+            tickers = sub_analyzer.ticker_subgroups(df)
+            summary_tbl = (
+                hf_subgroups if hf_subgroups is not None and not hf_subgroups.empty
+                else sub_analyzer.summarize_subgroups(df, tickers=tickers)
+            )
+            named_figures.append(
+                ("h5_phan_ra_nhom_con_hf.png", self.hf_subgroup_figure(tickers, summary_tbl))
+            )
+        return [
+            self.save(fig, output, name)
+            for name, fig in named_figures
+        ]
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
@@ -490,8 +404,10 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     Tham so:
         df: bang phien giao dich da lam sach.
         thu_muc_ra: thu muc luu cac anh bieu do.
+
     Tra ve:
         Danh sach duong dan den cac anh PNG.
+
     Ngoai le:
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """

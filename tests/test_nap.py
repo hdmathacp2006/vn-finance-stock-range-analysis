@@ -1,4 +1,4 @@
-"""Unit and boundary tests for configuration, base types, and ingestion."""
+"""Kiem thu cau hinh, lop co so va nap du lieu."""
 import json
 import sys
 from pathlib import Path
@@ -58,6 +58,21 @@ def test_nap_du_lieu_zip(tmp_path):
     assert len(df) == df.attrs["so_dong_tho"] == 1
     assert zip_path.read_bytes() == original_bytes
     assert list(tmp_path.iterdir()) == [zip_path]
+
+
+@pytest.mark.parametrize("extension", [".csv", ".zip"])
+def test_nap_du_lieu_reports_bad_encoding_with_path(tmp_path, extension):
+    path = tmp_path / f"bad_encoding{extension}"
+    if extension == ".csv":
+        path.write_bytes(b"Code,Name,IndustryName,Exchange\nTST,\xff,Finance,HOSE\n")
+    else:
+        with ZipFile(path, "w") as archive:
+            archive.writestr(
+                "OHLC_data_all_time/TST.csv",
+                b"time,ticker,open,high,low,close,volume\n2022-01-03,\xff,1,2,1,1,3\n",
+            )
+    with pytest.raises(ProjectError, match=r"bad_encoding"):
+        nap_du_lieu(path)
 
 
 def test_nap_du_lieu_pagination_and_missing_page(tmp_path):

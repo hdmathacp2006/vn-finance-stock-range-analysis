@@ -1,4 +1,4 @@
-"""Public interface required by section 5.2."""
+"""Giao dien cong khai theo yeu cau muc 5.2."""
 from .bieu_do import ve_bieu_do
 from .lam_sach import lam_sach, thong_ke_lam_sach
 from .nap import nap_du_lieu

@@ -1,4 +1,4 @@
-"""Unit and boundary tests for data cleaning and defect statistics."""
+"""Kiem thu lam sach va thong ke khuyet tat."""
 
 import sys
 from pathlib import Path
@@ -17,7 +17,7 @@ from src.bien_do_co_phieu.lop_co_so import ProjectError
 
 
 def test_lam_sach_bang_rong() -> None:
-    """Verify cleaning raises ProjectError on an empty DataFrame."""
+    """Kiem tra ProjectError khi DataFrame dau vao rong."""
     df = pd.DataFrame(columns=["nguon", "ticker"])
 
     with pytest.raises(ProjectError):
@@ -25,7 +25,7 @@ def test_lam_sach_bang_rong() -> None:
 
 
 def test_lam_sach_thieu_cot() -> None:
-    """Verify cleaning raises ProjectError when required cols lack."""
+    """Kiem tra ProjectError khi thieu cot bat buoc."""
     df = pd.DataFrame({"nguon": ["gia"]})
 
     with pytest.raises(ProjectError):
@@ -33,7 +33,7 @@ def test_lam_sach_thieu_cot() -> None:
 
 
 def test_xu_ly_du_lieu_thieu_cot_toan_thieu() -> None:
-    """Verify all-missing required column raises ProjectError."""
+    """Kiem tra ProjectError khi toan bo cot bat buoc bi thieu."""
     table = pd.DataFrame({"ticker": ["VCB", "VCB"], "open": [None, None]})
 
     with pytest.raises(ProjectError):
@@ -41,7 +41,7 @@ def test_xu_ly_du_lieu_thieu_cot_toan_thieu() -> None:
 
 
 def build_sample_data() -> pd.DataFrame:
-    """Build a minimal valid combined DataFrame from three sources."""
+    """Tao DataFrame hop le toi thieu tu ba nguon."""
     prices = pd.DataFrame(
         {
             "nguon": ["gia"],
@@ -79,11 +79,11 @@ def build_sample_data() -> pd.DataFrame:
 
 
 def test_lam_sach_binh_thuong() -> None:
-    """Verify normal cleaning output columns, labels, and range_pct."""
+    """Kiem tra cot, nhan va range_pct cua bang sach hop le."""
     df = build_sample_data()
     cleaned = lam_sach(df)
 
-    assert cleaned.shape == (1, 11)
+    assert cleaned.shape == (1, 13)
     assert cleaned.iloc[0]["ticker"] == "VCB"
     assert cleaned.iloc[0]["market"] == "HOSE"
     assert cleaned.iloc[0]["group"] == "ca_hai"
@@ -92,7 +92,7 @@ def test_lam_sach_binh_thuong() -> None:
 
 
 def build_dirty_sample_data() -> pd.DataFrame:
-    """Build sample data containing duplicate, missing, and bad rows."""
+    """Tao du lieu mau co dong trung, thieu va gia tri loi."""
     df = build_sample_data()
 
     dup_row = df.iloc[[0]].copy()
@@ -110,7 +110,7 @@ def build_dirty_sample_data() -> pd.DataFrame:
 
 @pytest.mark.parametrize("raw_dup_count", [0, 1])
 def test_thong_ke_lam_sach_binh_thuong(raw_dup_count: int) -> None:
-    """Verify hand-calculated stats and avoid double-counting dups."""
+    """Doi chieu bo dem tinh tay, tranh dem trung hai lan."""
     df = pd.read_csv("tests/du_lieu_mau/lam_sach_mau.csv", dtype=str)
     df.attrs["gia_tho_trung"] = raw_dup_count
 
@@ -129,7 +129,7 @@ def test_thong_ke_lam_sach_binh_thuong(raw_dup_count: int) -> None:
 
 
 def test_thong_ke_lam_sach_thieu_thong_ke() -> None:
-    """Verify missing cleaning_stats in attrs raises ProjectError."""
+    """Kiem tra ProjectError khi thieu cleaning_stats trong attrs."""
     df = build_sample_data()
     cleaned = lam_sach(df)
 
@@ -146,7 +146,7 @@ def test_thong_ke_lam_sach_thieu_thong_ke() -> None:
 
 
 def test_lam_sach_khong_lam_thay_doi_du_lieu_goc() -> None:
-    """Verify cleaning does not mutate the caller's input DataFrame."""
+    """Kiem tra lam sach khong thay doi DataFrame dau vao."""
     df = build_dirty_sample_data()
     before = df.copy()
 
@@ -156,7 +156,7 @@ def test_lam_sach_khong_lam_thay_doi_du_lieu_goc() -> None:
 
 
 def test_lam_sach_tinh_nhat_quan() -> None:
-    """Verify calling lam_sach twice produces identical results."""
+    """Kiem tra hai lan goi lam_sach cho cung ket qua."""
     df = build_dirty_sample_data()
 
     cleaned_1 = lam_sach(df)
@@ -192,7 +192,7 @@ def test_lam_sach_loai_gia_tri_vo_han(cot: str) -> None:
 
 
 def test_xung_dot_khoa_va_trung_hoan_toan() -> None:
-    """One identical repeat and two conflicting values are removed separately."""
+    """Dem rieng mot dong lap va hai dong xung dot."""
     base = build_sample_data()
     first = base.iloc[[0]]
     later = first.assign(date="2022-01-05")
@@ -202,4 +202,53 @@ def test_xung_dot_khoa_va_trung_hoan_toan() -> None:
     steps = result.attrs["cleaning_steps"]
     assert steps["gia_sau_xu_ly_trung_trung_het"] == 1
     assert steps["gia_sau_xu_ly_trung_xung_dot"] == 2
+    assert thong_ke_lam_sach(raw, result)["ban_ghi_trung"] == 3
+
+
+def test_reuse_cleaner_resets_log_and_rejects_unknown_source():
+    from src.bien_do_co_phieu.cau_hinh import load_config
+    from src.bien_do_co_phieu.lam_sach import CatalogRules, LamSachDuLieu
+    from src.bien_do_co_phieu.lop_co_so import CleaningLog
+
+    raw = build_dirty_sample_data()
+    cleaner = LamSachDuLieu(CleaningLog(), CatalogRules(load_config()["phan_tich"]))
+    first, second = cleaner.process(raw), cleaner.process(raw)
+    pd.testing.assert_frame_equal(first, second)
+    assert first.attrs["cleaning_stats"] == second.attrs["cleaning_stats"]
+    with pytest.raises(ProjectError, match="nguon"):
+        cleaner.process(pd.concat([raw, raw.iloc[[0]].assign(nguon="unknown")]))
+
+
+def test_lam_sach_window_and_empty_result():
+    raw = build_sample_data()
+    extra = raw.iloc[[0]].assign(date="2020-01-01")
+    result = lam_sach(pd.concat([raw, extra], ignore_index=True))
+    assert len(result) == 1
+    outside = raw.copy()
+    outside.loc[outside["nguon"].eq("gia"), "date"] = "2020-01-01"
+    with pytest.raises(ProjectError, match="Khong con phien"):
+        lam_sach(outside)
+
+
+def test_thong_ke_lam_sach_sai_cap_bang() -> None:
+    raw = build_sample_data()
+    clean = lam_sach(raw)
+    with pytest.raises(ProjectError, match="Bang truoc"):
+        thong_ke_lam_sach(raw.assign(high="200"), clean)
+    with pytest.raises(ProjectError, match="Bang sach"):
+        thong_ke_lam_sach(raw, clean.assign(range_pct=0.0))
+
+
+def test_lam_sach_ma_na_khong_phai_gia_tri_thieu() -> None:
+    result = lam_sach(build_sample_data().assign(ticker="NA"))
+    assert result["ticker"].tolist() == ["NA"]
+
+
+def test_lam_sach_lap_du_lieu_va_doi_thang_gia() -> None:
+    raw = build_sample_data()
+    for col in ["open", "high", "low", "close"]:
+        raw.loc[0, col] = str(int(raw.loc[0, col]) * 1000)
+    raw = pd.concat([raw, raw], ignore_index=True)
+    result = lam_sach(raw)
+    assert result["range_pct"].tolist() == [20.0]
     assert thong_ke_lam_sach(raw, result)["ban_ghi_trung"] == 3

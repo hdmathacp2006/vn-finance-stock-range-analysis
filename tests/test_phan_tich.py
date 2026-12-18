@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -18,7 +19,7 @@ from src.bien_do_co_phieu.lop_co_so import (
     write_json_mapping,
 )
 from src.bien_do_co_phieu.phan_tich import (
-    ExplanatoryModeler,
+    HfSubgroupAnalyzer,
     RangeAnalyzer,
     ReportChecks,
     tong_hop,
@@ -90,27 +91,24 @@ def test_tong_hop_invalid_grouping(
         tong_hop(sessions, columns)
 
 
-def test_tra_loi_cau_hoi_signed_and_absolute(sessions: pd.DataFrame) -> None:
-    result = tra_loi_cau_hoi(sessions)
-    assert result == {
-        "chenh_dpt_hose": -3.0,
-        "san_chenh_lon_nhat": "HOSE",
-        "do_lon_chenh_dpt": 3.0,
-    }
+def test_tra_loi_cau_hoi_signed_and_absolute() -> None:
+    frame = pd.DataFrame({
+        "ticker": ["A", "A", "B", "C"], "market": ["HOSE"] * 4,
+        "subgroup": ["ca_hai", "ca_hai", "chi_mendeley", "chi_hugging_face"],
+        "range_pct": [1.0, 3.0, 4.0, 8.0],
+    })
+    result = tra_loi_cau_hoi(frame)
+    assert result["chenh_nguon_dpt_hose"] == -2.0
+    assert result["so_ma_chung_hose"] == 1
     json.dumps(result, allow_nan=False)
 
 
-def test_tra_loi_cau_hoi_without_comparable_market(
-    sessions: pd.DataFrame,
-) -> None:
-    with pytest.raises(ProjectError, match="both groups"):
-        tra_loi_cau_hoi(sessions.query("group == 'ca_hai'"))
-
-
-def test_tra_loi_cau_hoi_tied_markets(sessions: pd.DataFrame) -> None:
-    upcom = sessions.query("market == 'HOSE'").assign(market="UPCOM")
-    result = tra_loi_cau_hoi(pd.concat([upcom, sessions], ignore_index=True))
-    assert result["san_chenh_lon_nhat"] == "HOSE, UPCoM"
+def test_tra_loi_cau_hoi_without_comparable_market(sessions: pd.DataFrame) -> None:
+    frame = sessions.assign(subgroup="chi_mendeley")
+    result = tra_loi_cau_hoi(frame)
+    assert result["chenh_nguon_dpt_hose"] == "khong_du_du_lieu"
+    with pytest.raises(ProjectError, match="subgroup"):
+        tra_loi_cau_hoi(frame.drop(columns="subgroup"))
 
 
 def test_sensitivity_cutoff_and_pooled_sessions(
@@ -186,7 +184,8 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
     })
     row = ReportChecks.compare_catalogs(data).iloc[0]
     assert row.so_ma_hf == 0 and pd.isna(row.chenh_nguon_dpt)
-    assert ReportChecks.compare_catalogs(data.iloc[:0]).empty
+    with pytest.raises(ProjectError, match='empty table'):
+        ReportChecks.compare_catalogs(data.iloc[:0])
     with pytest.raises(ProjectError):
         ReportChecks.compare_catalogs(pd.concat([data, data.assign(subgroup="ca_hai")]))
     with pytest.raises(ProjectError):
@@ -196,7 +195,7 @@ def test_so_sanh_danh_muc_thieu_nguon_va_nhan_mau_thuan() -> None:
 
 
 def load_sample() -> pd.DataFrame:
-    """Read the clean fixture for descriptive and model checks."""
+    """Doc bang sach mau de kiem thu thong ke va do nhay."""
     return pd.read_csv(Path("tests/du_lieu_mau/phien_sach_mau.csv"))
 
 
@@ -263,15 +262,6 @@ def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
     with pytest.raises(ProjectError, match="nguong_phien"):
         load_config(dup_path)
 
-    cfg_alpha = load_config()
-    cfg_alpha["phan_tich"]["ridge_alpha"] = 0
-    alpha_path = tmp_path / "bad_alpha.yaml"
-    alpha_path.write_text(
-        yaml.safe_dump(cfg_alpha, allow_unicode=True), encoding="utf-8"
-    )
-    with pytest.raises(ProjectError, match="ridge_alpha"):
-        load_config(alpha_path)
-
     assert order_markets(["UPCOM", "HOSE", "EXTRA"], ["HOSE", "HNX"]) == [
         "HOSE",
         "EXTRA",
@@ -283,61 +273,172 @@ def test_cau_hinh_va_lop_co_so_mo_rong(tmp_path: Path) -> None:
     assert read_json_mapping(json_path) == {"ok": 1}
 
 
-def test_explanatory_modeler_hoi_quy_va_phan_loai() -> None:
+def test_tra_loi_cau_hoi_tam_tach_nhom_uu_tien() -> None:
+    rows = pd.DataFrame({
+        "ticker": ["A", "B", "C"],
+        "market": ["HOSE"] * 3,
+        "subgroup": ["ca_hai", "chi_hugging_face", "chi_mendeley"],
+        "range_pct": [3.0, 9.0, 5.0],
+        "industry": ["Tài chính", "Bất động sản", "Tài chính"],
+        "sector": ["Finance", "Finance", "Other"],
+    })
+    original = rows.copy()
+    result = tra_loi_cau_hoi(rows)
+    assert result["so_ma_uu_tien_ra"] == 1
+    assert result["so_ma_bat_dong"] == 2
+    assert result["hf_pct_hose"] == 6.0
+    assert result["hf_pct_sau_ra_hose"] == 3.0
+    assert result["mendeley_pct_hose"] == 4.0
+    pd.testing.assert_frame_equal(rows, original)
+
+
+def labeled_sample() -> pd.DataFrame:
+    """Gan nhan nganh (industry) va linh vuc (sector) vao du lieu mau de test."""
     df = load_sample()
-    analyzer = RangeAnalyzer.from_config_path()
-    modeler = ExplanatoryModeler(analyzer)
-    assert modeler.ridge_alpha > 0.0
-    assert "ridge_alpha=" in repr(modeler)
+    is_hf_only = df["subgroup"] == "chi_hugging_face"
+    return df.assign(
+        industry=is_hf_only.map(
+            {True: "Bất động sản", False: "Trung gian tín dụng"}
+        ),
+        sector=(df["subgroup"] != "chi_mendeley").map(
+            {True: "Finance", False: "Retail"}
+        ),
+    )
 
-    reg1 = modeler.controlled_gap_regression(df)
-    reg2 = modeler.controlled_gap_regression(df)
-    pd.testing.assert_frame_equal(reg1, reg2)
-    assert set(reg1["market"]) == {"HOSE", "HNX", "UPCOM"}
-    for col in (
-        "chenh_ols_khong_kiem_soat_dpt",
-        "chenh_ols_co_kiem_soat_dpt",
-        "chenh_ridge_co_kiem_soat_dpt",
-        "tuong_quan_gia_bien_do",
-    ):
-        assert reg1[col].notna().all()
 
-    cls1 = modeler.classify_group_behavior(df)
-    cls2 = modeler.classify_group_behavior(df)
-    pd.testing.assert_frame_equal(cls1, cls2)
-    assert list(cls1["mo_hinh"]) == ["LogisticRegression"]
-    assert 0.0 <= float(cls1.iloc[0]["roc_auc_tb"]) <= 1.0
+def test_conflicting_classification_and_missing_labels():
+    analyzer = RangeAnalyzer(load_config())
+    df = labeled_sample()
+    conflicting = pd.concat([df, df.iloc[[0]].assign(group="chi_mot")], ignore_index=True)
+    with pytest.raises(ProjectError, match="conflicting classifications"):
+        analyzer.group_levels(conflicting)
+    with pytest.raises(ProjectError, match="missing label"):
+        ReportChecks(load_config()["doi_chieu"]).tables(df.assign(industry=pd.NA))
 
-    summary = modeler.summary_metrics(df, "UPCOM")
-    assert set(summary) == {
-        "ols_khong_kiem_soat_san_lon_nhat_dpt",
-        "ols_co_kiem_soat_san_lon_nhat_dpt",
-        "ridge_co_kiem_soat_san_lon_nhat_dpt",
-        "ml_logistic_roc_auc",
+
+def test_tra_loi_cau_hoi_do_nhay_tinh_tay():
+    df = pd.DataFrame({"ticker": ["A", "A", "B", "C"], "market": ["HOSE"] * 4,
+                       "subgroup": ["ca_hai", "ca_hai", "chi_mendeley", "chi_hugging_face"],
+                       "range_pct": [1., 5., 7., 11.],
+                       "date": ["2021-07-01", "2021-07-02", "2021-07-01", "2021-07-01"]})
+    checks = ReportChecks(load_config()["doi_chieu"])
+    table = checks.weighting_sensitivity(df, [2, 3]).set_index(["kich_ban", "nguong_phien"])
+    assert table.loc[("theo_ma", 0), "chenh_nguon_dpt"] == -2
+    assert table.loc[("gop_phien", 0), "chenh_nguon_dpt"] == 0
+    assert table.loc[("nguong_phien", 2), "chenh_nguon_dpt"] == 0
+    assert pd.isna(table.loc[("nguong_phien", 3), "chenh_nguon_dpt"])
+    quarter = checks.quarterly_catalogs(df)
+    assert quarter.iloc[0]["quarter"] == "2021Q3"
+    assert quarter.iloc[0]["chenh_nguon_dpt"] == -2
+    loo = checks.leave_one_out_catalogs(df).set_index("ticker")
+    assert loo.loc["A", "chenh_moi_dpt"] == -4
+    assert loo.loc["B", "chenh_moi_dpt"] == -4
+    assert loo.loc["C", "chenh_moi_dpt"] == 2
+
+
+def test_tra_loi_cau_hoi_doi_ma_va_thu_tu() -> None:
+    df = labeled_sample()
+    renamed = df.assign(ticker="ZZ" + df.ticker).iloc[::-1]
+    assert tra_loi_cau_hoi(df) == tra_loi_cau_hoi(renamed)
+
+
+def test_tra_loi_cau_hoi_mot_san_dong_thuan() -> None:
+    df = labeled_sample()
+    data = df[df.subgroup == "ca_hai"].assign(market="HNX")
+    answer = tra_loi_cau_hoi(data)
+    assert answer["chenh_nguon_dpt_hnx"] == 0
+    assert answer["so_ma_bat_dong"] == answer["so_ma_uu_tien_ra"] == 0
+    assert answer["hf_pct_hnx"] == answer["hf_pct_sau_ra_hnx"]
+
+
+def test_tra_loi_cau_hoi_khong_co_ma_uu_tien() -> None:
+    data = labeled_sample().assign(industry="Khác")
+    result = tra_loi_cau_hoi(data)
+    assert result["so_ma_uu_tien_ra"] == 0
+    for market in data.market.unique():
+        key = market.lower()
+        assert result[f"hf_pct_{key}"] == result[f"hf_pct_sau_ra_{key}"]
+
+
+def test_ve_bieu_do_thieu_mot_nhan_nganh(tmp_path: Path) -> None:
+    data = labeled_sample().drop(columns="industry")
+    with pytest.raises(ProjectError, match="industry"):
+        ve_bieu_do(data, tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_tra_loi_cau_hoi_chi_mot_danh_muc() -> None:
+    data = labeled_sample()
+    data = data[data.subgroup == "chi_hugging_face"].assign(market="HOSE")
+    answer = tra_loi_cau_hoi(data)
+    assert answer["so_ma_mendeley_hose"] == 0
+    assert answer["chenh_nguon_dpt_hose"] == "khong_du_du_lieu"
+
+
+def test_hf_subgroup_analyzer_phan_nhom_va_tinh_tay() -> None:
+    df = pd.DataFrame([
+        ("DT1", "2022-01-03", 10000.0, "HOSE", "ca_hai", "ca_hai", "Ngân hàng", "Finance", 2.0),
+        ("DT2", "2022-01-03", 12000.0, "HOSE", "ca_hai", "ca_hai", "Ngân hàng", "Finance", 4.0),
+        ("BDS1", "2022-01-03", 15000.0, "HOSE", "chi_mot", "chi_hugging_face", "Bất động sản", "Finance", 4.0),
+        ("BDS2", "2022-01-03", 15000.0, "HOSE", "chi_mot", "chi_hugging_face", "Phát triển bất động sản", "Finance", 6.0),
+        ("KH1", "2022-01-03", 8000.0, "HOSE", "chi_mot", "chi_hugging_face", "Xây dựng", "Finance", 8.0),
+        ("MEN1", "2022-01-03", 9000.0, "HOSE", "chi_mot", "chi_mendeley", "Ngân hàng", "Finance", 10.0),
+    ], columns=["ticker", "date", "close", "market", "group", "subgroup", "industry", "sector", "range_pct"])
+    analyzer = HfSubgroupAnalyzer(RangeAnalyzer.from_config_path())
+    assert "markets=" in repr(analyzer) and len(analyzer.priority_labels) >= 1
+
+    tbl = analyzer.summarize_subgroups(df).set_index("nhom_hf")
+    assert list(tbl.index) == ["dong_thuan", "bds_chi_hf", "khac_chi_hf"]
+    assert tbl["so_ma"].to_dict() == {"dong_thuan": 2, "bds_chi_hf": 2, "khac_chi_hf": 1}
+    assert np.allclose(tbl["ty_trong_hf_pct"], [40.0, 40.0, 20.0])
+    assert np.allclose(tbl["median_pct"], [3.0, 5.0, 8.0])
+    assert pd.isna(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"]) or np.isclose(tbl.loc["dong_thuan", "chenh_voi_dong_thuan_dpt"], 0.0)
+    assert np.isclose(tbl.loc["bds_chi_hf", "chenh_voi_dong_thuan_dpt"], 2.0)
+    assert np.isclose(tbl.loc["khac_chi_hf", "chenh_voi_dong_thuan_dpt"], 5.0)
+
+    metrics = analyzer.summary_metrics(df, table=tbl.reset_index())
+    assert metrics == {
+        "hf_dong_thuan_pct_hose": 3.0,
+        "hf_bds_chi_hf_pct_hose": 5.0,
+        "hf_chenh_bds_chi_hf_dpt_hose": 2.0,
+        "hf_khac_chi_hf_pct_hose": 8.0,
+        "hf_chenh_khac_chi_hf_dpt_hose": 5.0,
     }
 
-    minimal = df.drop(columns=["volume", "close", "open"])
-    reg_min = modeler.controlled_gap_regression(minimal)
-    assert reg_min["bien_kiem_soat"].iloc[0] == "log_so_phien"
-    assert reg_min["tuong_quan_gia_bien_do"].isna().all()
 
-    too_few = df[df["ticker"].isin(["ABB", "BVB", "AAS"])]
-    with pytest.raises(ProjectError, match="at least 2 tickers"):
-        modeler.classify_group_behavior(too_few)
+def test_hf_subgroup_analyzer_tai_lap_va_ca_bien() -> None:
+    df = labeled_sample()
+    analyzer = HfSubgroupAnalyzer(RangeAnalyzer.from_config_path())
+    res1 = analyzer.summarize_subgroups(df)
+    res2 = analyzer.summarize_subgroups(df)
+    pd.testing.assert_frame_equal(res1, res2)
 
-    import warnings
+    no_close = df.drop(columns=["close"])
+    assert analyzer.summarize_subgroups(no_close)["trung_vi_gia_dong_cua"].isna().all()
 
-    small4 = df[df["market"] == "UPCOM"].copy()
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        reg4 = modeler.controlled_gap_regression(small4)
-        feats_const = modeler.build_ticker_features(df.assign(range_pct=2.0))
-        corr_const = modeler.compute_price_correlation(feats_const)
-    assert reg4["r2_cv_ridge"].notna().all()
-    assert pd.isna(corr_const)
-    assert not caught
+    only_mendeley = df[df["subgroup"] == "chi_mendeley"]
+    with pytest.raises(ProjectError, match="no Hugging Face"):
+        analyzer.summarize_subgroups(only_mendeley)
 
-    bad_cfg = load_config()
-    bad_cfg["phan_tich"]["ridge_alpha"] = -1.0
-    with pytest.raises(ProjectError, match="ridge_alpha"):
-        ExplanatoryModeler(RangeAnalyzer(bad_cfg))
+    conflict = df.copy()
+    conflict.loc[conflict.index[0], "industry"] = "Nganh khac"
+    with pytest.raises(ProjectError, match="conflicting source labels"):
+        analyzer.summarize_subgroups(conflict)
+
+    with pytest.raises(ProjectError, match="invalid analyzer"):
+        HfSubgroupAnalyzer("invalid")  # type: ignore[arg-type]
+
+
+def test_quarterly_summary_metrics_dem_quy_am() -> None:
+    q_df = pd.DataFrame([
+        {"quarter": "2021Q3", "market": "HOSE", "chenh_nguon_dpt": -0.2},
+        {"quarter": "2021Q4", "market": "HOSE", "chenh_nguon_dpt": -0.5},
+        {"quarter": "2021Q3", "market": "HNX", "chenh_nguon_dpt": 0.4},
+        {"quarter": "2021Q4", "market": "HNX", "chenh_nguon_dpt": np.nan},
+    ])
+    assert HfSubgroupAnalyzer.quarterly_summary_metrics(q_df) == {
+        "so_quy_so_sanh_hose": 2,
+        "so_quy_am_hose": 2,
+        "so_quy_so_sanh_hnx": 1,
+        "so_quy_am_hnx": 0,
+    }
