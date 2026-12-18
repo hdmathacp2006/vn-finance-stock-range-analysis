@@ -200,15 +200,9 @@ def find_unmatched_tickers(
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
     # lay rieng mot cot duoi dang dataFrame, xuat hien 1 lan
-<<<<<<< HEAD
-    # Ko can copy vi khi su dung lenh drop_duplicates thi no da tro
-    # thanh mot dataFrame moi
+    # Lay rieng mot cot duoi dang DataFrame, moi ma xuat hien 1 lan.
+    # Khong can copy vi drop_duplicates tra ve mot DataFrame moi.
     table = prices[["ticker"]].drop_duplicates(keep="first")
-=======
-    # Khong can copy vi drop_duplicates tra ve
-    # mot DataFrame moi
-    table = prices[["ticker"]].drop_duplicates()
->>>>>>> origin/main
 
     # isin: kiem tra ma khong co o nguon danh muc
     table["thieu_mendeley"] = ~table["ticker"].isin(catalog["ticker"])
@@ -394,13 +388,7 @@ class CatalogRules:
         """
 
         table = table.replace("", pd.NA)  # Xu ly chuoi rong
-<<<<<<< HEAD
-        # Dk1 : Cung san
-        # Chi giu nhung san ma nguon medeley va api deu ghi cung mot san giao dich 
-        # tai moi san co bien do san khac nhau
-=======
-        # Hai danh muc phai ghi cung san.
->>>>>>> origin/main
+        # Dk1: Cung san - chi giu ma ma Mendeley va API ghi cung mot san giao dich.
         same_market = table["market_history"] == table["market_api"]
 
         # Chi giu san trong cau hinh.

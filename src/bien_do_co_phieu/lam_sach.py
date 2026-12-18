@@ -422,15 +422,6 @@ class LamSachDuLieu:
             "industry",
             "sector",
         ]
-<<<<<<< HEAD
-        industries = (
-            table.drop_duplicates("ticker").set_index("ticker")["industry"].to_dict()
-        )
-        #moi ma giu mot dong , lay ticker lam index (key) , lay cot industry (value)
-        # to_dict() doi thanh dang dict {ticker : industry}
-        
-=======
->>>>>>> origin/main
         table = table[output_columns].copy()
 
         # Luu nhat ky lam sach
