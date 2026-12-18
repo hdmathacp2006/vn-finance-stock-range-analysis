@@ -79,8 +79,9 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `CatalogCsvSource` | `src/bien_do_co_phieu/doc_nguon.py` | Đọc danh mục Mendeley và chuẩn hóa tên cột. |
 | `PaginatedApiSource` | `src/bien_do_co_phieu/doc_nguon.py` | Kiểm tra phân trang và ghép các trang JSON thành một bảng. |
 | `DataLoader` | `src/bien_do_co_phieu/nap.py` | Điều phối ba bộ đọc và đối chiếu API với CSV. |
-| `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra sàn, nhãn ngành và xác định nhóm. |
-| `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Làm sạch, ghép nguồn và tính biên độ từng phiên. |
+| `CatalogJoiner` | `src/bien_do_co_phieu/ghep_danh_muc.py` | Ghép trái bảng giá với hai danh mục theo `ticker`, kiểm khóa duy nhất và lập bảng mã không khớp. |
+| `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra kỳ phân tích, sàn, nhãn ngành và xác định nhóm tài chính. |
+| `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Điều phối làm sạch bằng quan hệ chứa với `CleaningLog`, `CatalogRules` và `CatalogJoiner`. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị hai cấp và chênh lệch giữa các nhóm. |
 | `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | Kiểm tra độ nhạy theo cách tổng hợp, quý và khi bỏ từng mã. |
 | `HfSubgroupAnalyzer` | `src/bien_do_co_phieu/phan_ra_hf.py` | Phân rã 3 nhóm con trong HF (`đồng thuận`, `BĐS chỉ HF`, `ngành khác chỉ HF`) và tóm tắt theo quý. |

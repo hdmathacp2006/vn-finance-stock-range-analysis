@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 
+from .ghep_danh_muc import CatalogJoiner
 from .lop_co_so import ProjectError
 
 
@@ -197,20 +198,10 @@ def find_unmatched_tickers(
         DataFrame ket qua.
 
     Ngoai le:
-        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
+        ProjectError: Khi thieu cot ticker o mot trong ba bang.
     """
-    # lay rieng mot cot duoi dang dataFrame, xuat hien 1 lan
-    # Lay rieng mot cot duoi dang DataFrame, moi ma xuat hien 1 lan.
-    # Khong can copy vi drop_duplicates tra ve mot DataFrame moi.
-    table = prices[["ticker"]].drop_duplicates(keep="first")
-
-    # isin: kiem tra ma khong co o nguon danh muc
-    table["thieu_mendeley"] = ~table["ticker"].isin(catalog["ticker"])
-    table["thieu_api"] = ~table["ticker"].isin(api["ticker"])
-
-    condition = table["thieu_mendeley"] | table["thieu_api"]
-
-    return table[condition]
+    # Dung chung trien khai voi CatalogJoiner de tranh trung lap code
+    return CatalogJoiner().find_unmatched(prices, catalog, api)
 
 
 def merge_data(
@@ -227,31 +218,10 @@ def merge_data(
         DataFrame ket qua.
 
     Ngoai le:
-        KeyError: Thieu cot hoac khoa cau hinh bat buoc.
-        pd.errors.MergeError: Khoa ticker ben danh muc khong duy nhat.
-        ProjectError: So phien thay doi sau khi ghep trai.
+        ProjectError: Khi thieu cot, trung khoa danh muc hoac so dong doi.
     """
-    # Lay nhieu cot nen dung [[]]
-    prices = prices[["ticker", "date", "open", "high", "low", "close", "volume"]]
-    catalog = catalog[["ticker", "company_history", "industry", "market_history"]]
-    api = api[["ticker", "company_api", "sector", "market_api"]]
-
-    # Ghep bang gia voi bang danh muc
-    table = prices.merge(
-        catalog,  # Bang can ghep vao
-        on="ticker",  # Ghep dua tren ma co phieu
-        how="left",  # Giu tat ca dong cua bang gia
-        validate="many_to_one",  # Nhieu phien ung voi mot ma
-    )
-
-    if len(table) != len(prices):
-        raise ProjectError("So dong thay doi sau khi ghep Mendeley.")
-    # Ghep API
-    table = table.merge(api, on="ticker", how="left", validate="many_to_one")
-
-    if len(table) != len(prices):  # kiem tra so dong co thay doi khong
-        raise ProjectError("So dong thay doi sau khi ghep.")
-    return table
+    # Dung chung trien khai voi CatalogJoiner de tranh trung lap code
+    return CatalogJoiner().merge_sources(prices, catalog, api)
 
 
 def validate_prices(table: pd.DataFrame) -> pd.DataFrame:

@@ -11,8 +11,6 @@ from .bo_tro_lam_sach import (
     convert_data_types,
     count_missing_values,
     count_normalized_values,
-    find_unmatched_tickers,
-    merge_data,
     normalize_text,
     normalize_uppercase,
     remove_duplicates,
@@ -23,6 +21,12 @@ from .bo_tro_lam_sach import (
     handle_missing_data as handle_missing_data,
 )
 from .cau_hinh import load_config
+from .ghep_danh_muc import (
+    API_JOIN_COLUMNS,
+    MENDELEY_JOIN_COLUMNS,
+    PRICE_JOIN_COLUMNS,
+    CatalogJoiner,
+)
 from .lop_co_so import CleaningLog, ProjectError, validate_columns
 
 
@@ -32,30 +36,34 @@ class LamSachDuLieu:
     Tham so:
         log: CleaningLog ghi nhan cac moc va so dem.
         rules: CatalogRules loc phien va phan nganh.
-
+        joiner: CatalogJoiner ghep bang gia voi hai danh muc.
     Tra ve:
         Doi tuong LamSachDuLieu.
-
     Ngoai le:
         ProjectError: Du lieu thieu cot hoac khong con phien hop le.
     """
 
-    def __init__(self, log: CleaningLog, rules: CatalogRules) -> None:
-        """Khoi tao bo lam sach bang composition voi log va rules.
+    def __init__(
+        self,
+        log: CleaningLog,
+        rules: CatalogRules,
+        joiner: CatalogJoiner | None = None,
+    ) -> None:
+        """Khoi tao bo lam sach bang composition voi log, rules va joiner.
 
         Tham so:
             log: Doi tuong CleaningLog.
             rules: Doi tuong CatalogRules.
-
+            joiner: Doi tuong CatalogJoiner (mac dinh tao moi neu bo trong).
         Tra ve:
             None.
-
         Ngoai le:
             Khong co ngoai le rieng.
         """
-
         self.log = log
         self.rules = rules
+        # Neu khong truyen joiner thi tu tao CatalogJoiner mac dinh
+        self.joiner = joiner if joiner is not None else CatalogJoiner()
 
     def normalize_column(
         self, table: pd.DataFrame, column: str, uppercase: bool = False
@@ -249,94 +257,109 @@ class LamSachDuLieu:
             for key in self.log.stats
         }
 
+    def prepare_prices(self, prices: pd.DataFrame) -> pd.DataFrame:
+        """Chuan hoa, ep kieu, loc ngay va khu trung cho bang gia.
+
+        Tham so:
+            prices: Bang gia da tach va chuyen o rong thanh NA.
+        Tra ve:
+            Bang gia sach khoa (ticker, date) san sang de ghep.
+        Ngoai le:
+            ProjectError: Khi cot bat buoc toan thieu hoac loi so dem.
+        """
+        # Chuan hoa ma co phieu de ghep bang (viet in hoa)
+        self.normalize_column(prices, "ticker", True)
+        self.log.record_step("gia_sau_chuan_hoa", len(prices))
+        # Buoc 3: Chuyen kieu du lieu (ngay va 5 cot OHLCV)
+        prices = self.process_data_types(prices)
+        # Buoc 4: Xu ly du lieu thieu va loc theo cua so ngay cau hinh
+        prices = self.process_missing_data(
+            prices, PRICE_JOIN_COLUMNS, "gia_sau_xu_ly_thieu"
+        )
+        # Ham cong khai lam_sach cung phai tuan thu cua so ngay cau hinh.
+        prices = prices.loc[
+            prices["date"].between(
+                self.rules.start_date, self.rules.end_date, inclusive="left"
+            )
+        ].copy()
+        self.log.record_step("gia_sau_loc_ngay", len(prices))
+        # Buoc 5: Xu ly trung lap va xung dot tren khoa (ticker, date)
+        return self.process_duplicates(
+            prices, ["ticker", "date"], "gia_sau_xu_ly_trung"
+        )
+
+    def prepare_catalog(
+        self,
+        table: pd.DataFrame,
+        text_columns: list[str],
+        market_column: str,
+        prefix: str,
+    ) -> pd.DataFrame:
+        """Chuan hoa, loai thieu ticker va khu trung mot bang danh muc.
+
+        Tham so:
+            table: Bang danh muc Mendeley hoac API da chuyen o rong thanh NA.
+            text_columns: Cac cot chu giu nguyen hoa/thuong (ten, nganh).
+            market_column: Ten cot san giao dich can viet in hoa.
+            prefix: Tien to ten moc ghi vao CleaningLog (mendeley/api).
+        Tra ve:
+            Bang danh muc co khoa ticker duy nhat.
+        Ngoai le:
+            ProjectError: Khi cot ticker toan gia tri thieu.
+        """
+        # Chuan hoa ticker (in hoa), cot ten/nganh (giu hoa/thuong) va san (in hoa)
+        self.normalize_column(table, "ticker", True)
+        for column in text_columns:
+            self.normalize_column(table, column)
+        self.normalize_column(table, market_column, True)
+        self.log.record_step(f"{prefix}_sau_chuan_hoa", len(table))
+        # Chi loai dong thieu ticker, giu nguyen dau thieu o cot nganh de doi soat
+        table = self.process_missing_data(
+            table, ["ticker"], f"{prefix}_sau_xu_ly_thieu"
+        )
+        return self.process_duplicates(
+            table, ["ticker"], f"{prefix}_sau_xu_ly_trung"
+        )
+
     def prepare_sources(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        """Chuan hoa tung nguon truoc khi kiem tra khoa duy nhat.
+        """Tach ba nguon, dem thieu ban dau va chuan bi tung bang truoc khi ghep.
 
         Tham so:
             df: DataFrame dau vao.
-
         Tra ve:
-            Tuple ba DataFrame.
-
+            Tuple ba DataFrame (prices, catalog, api).
         Ngoai le:
             ProjectError: Thieu nguon hoac cot khoa bat buoc.
         """
         log = self.log
-        # Buoc 1: Tach nguon
+        # Buoc 1: Tach nguon va kiem tra du cot bat buoc
         prices, catalog, api = split_sources(df)
-        price_columns = ["ticker", "date", "open", "high", "low", "close", "volume"]
-        mendeley_columns = ["ticker", "company_history", "industry", "market_history"]
-        api_columns = ["ticker", "company_api", "sector", "market_api"]
-
-        validate_columns(prices, price_columns, "Bang gia")
-        validate_columns(catalog, mendeley_columns, "Mendeley")
-        validate_columns(api, api_columns, "API")
-
+        validate_columns(prices, PRICE_JOIN_COLUMNS, "Bang gia")
+        validate_columns(catalog, MENDELEY_JOIN_COLUMNS, "Mendeley")
+        validate_columns(api, API_JOIN_COLUMNS, "API")
         log.record_step("bang_gia", len(prices))
         log.record_step("bang_mendeley", len(catalog))
         log.record_step("bang_api", len(api))
-
-        prices = prices[price_columns].replace(
+        # Chuyen cac ki tu chuoi rong, khoang trang thanh NA truoc khi dem thieu
+        prices = prices[PRICE_JOIN_COLUMNS].replace(r"^\s*$", pd.NA, regex=True)
+        catalog = catalog[MENDELEY_JOIN_COLUMNS].replace(
             r"^\s*$", pd.NA, regex=True
-        )  # chuyen cac ki tu chuoi rong , khoang trang thanh NA
-        catalog = catalog[mendeley_columns].replace(r"^\s*$", pd.NA, regex=True)
-        api = api[api_columns].replace(r"^\s*$", pd.NA, regex=True)
-
-        missing_count = count_missing_values(prices, price_columns)
-        missing_count += count_missing_values(catalog, mendeley_columns)
-        missing_count += count_missing_values(api, api_columns)
-
+        )
+        api = api[API_JOIN_COLUMNS].replace(r"^\s*$", pd.NA, regex=True)
+        missing_count = count_missing_values(prices, PRICE_JOIN_COLUMNS)
+        missing_count += count_missing_values(catalog, MENDELEY_JOIN_COLUMNS)
+        missing_count += count_missing_values(api, API_JOIN_COLUMNS)
         log.record_defect("gia_tri_thieu", missing_count)
-
-        # Buoc 2: Chuan hoa cot de ghep bang
-        for table in [prices, catalog, api]:
-            self.normalize_column(table, "ticker", True)
-
-        # Chuan hoa Mendeley
-        for column in ["company_history", "industry"]:
-            self.normalize_column(catalog, column)
-
-        # Chuan hoa API
-        for column in ["company_api", "sector"]:
-            self.normalize_column(api, column)
-
-        # Chuan hoa san giao dich
-        self.normalize_column(catalog, "market_history", True)
-
-        self.normalize_column(api, "market_api", True)
-
-        log.record_step("gia_sau_chuan_hoa", len(prices))
-        log.record_step("mendeley_sau_chuan_hoa", len(catalog))
-        log.record_step("api_sau_chuan_hoa", len(api))
-
-        # Buoc 3: Chuyen kieu du lieu
-        prices = self.process_data_types(prices)
-
-        # Buoc 4: Xu ly du lieu thieu
-        prices = self.process_missing_data(prices, price_columns, "gia_sau_xu_ly_thieu")
-        # Ham cong khai lam_sach cung phai tuan thu cua so ngay cau hinh.
-        prices = prices.loc[prices["date"].between(
-            self.rules.start_date, self.rules.end_date, inclusive="left"
-        )].copy()
-        log.record_step("gia_sau_loc_ngay", len(prices))
-        catalog = self.process_missing_data(
-            catalog, ["ticker"], "mendeley_sau_xu_ly_thieu"
+        # Buoc 2-5: Chuan bi rieng bang gia va tung bang danh muc
+        prices = self.prepare_prices(prices)
+        catalog = self.prepare_catalog(
+            catalog, ["company_history", "industry"], "market_history", "mendeley"
         )
-        api = self.process_missing_data(api, ["ticker"], "api_sau_xu_ly_thieu")
-
-        # Buoc 5: Xu ly trung lap
-        prices = self.process_duplicates(
-            prices, ["ticker", "date"], "gia_sau_xu_ly_trung"
+        api = self.prepare_catalog(
+            api, ["company_api", "sector"], "market_api", "api"
         )
-
-        catalog = self.process_duplicates(
-            catalog, ["ticker"], "mendeley_sau_xu_ly_trung"
-        )
-
-        api = self.process_duplicates(api, ["ticker"], "api_sau_xu_ly_trung")
-    
         return prices, catalog, api
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -364,10 +387,10 @@ class LamSachDuLieu:
         # Chi buoc nap ghi khuyet tat cua phien nam ngoai khoang ngay.
 
         prices, catalog, api = self.prepare_sources(df)
-        # Buoc 6: Ghep du lieu
-        unmatched_tickers = find_unmatched_tickers(prices, catalog, api)
-
-        table = merge_data(prices, catalog, api)
+        # Buoc 6: Ghep du lieu va doi soat ma khong khop qua CatalogJoiner
+        table, unmatched_tickers = self.joiner.join_and_audit(
+            prices, catalog, api
+        )
         log.record_step("sau_ghep", len(table))
 
         table, invalid_prices = self.filter_data(
@@ -408,30 +431,17 @@ class LamSachDuLieu:
 
         # Buoc 11: Chon cac cot dau ra
         output_columns = [
-            "ticker",
-            "date",
-            "open",
-            "high",
-            "low",
-            "close",
-            "volume",
-            "market",
-            "group",
-            "subgroup",
-            "range_pct",
-            "industry",
-            "sector",
+            "ticker", "date", "open", "high", "low", "close", "volume",
+            "market", "group", "subgroup", "range_pct", "industry", "sector",
         ]
         table = table[output_columns].copy()
-
         # Luu nhat ky lam sach
         table.attrs["source_digest"] = self.fingerprint(df)
         table.attrs["clean_digest"] = self.fingerprint(table)
         table.attrs["cleaning_steps"] = log.steps
         table.attrs["cleaning_stats"] = log.stats
-        table.attrs["ma_khong_khop"] = unmatched_tickers.to_dict(
-            "records"
-        )  # chuyen dataframe thanh cac dict luu trong attrs
+        # Chuyen dataframe thanh cac dict luu trong attrs
+        table.attrs["ma_khong_khop"] = unmatched_tickers.to_dict("records")
         table.attrs["phien_bi_loai"] = removed_rows.to_dict("records")
         return table
 
@@ -441,21 +451,14 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
 
     Tham so:
         df: DataFrame dau vao.
-
     Tra ve:
         DataFrame ket qua.
-
     Ngoai le:
-        ProjectError: Thieu nguon, cot bat buoc hoac khong con phien hop le.
+        ProjectError: Thieu nguon, cot bat buoc, trung khoa hoac rong.
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
-        pd.errors.MergeError: Khoa ticker ben danh muc khong duy nhat.
     """
-
     config = load_config()["phan_tich"]
-    log = CleaningLog()
-    rules = CatalogRules(config)
-
-    cleaner = LamSachDuLieu(log, rules)
+    cleaner = LamSachDuLieu(CleaningLog(), CatalogRules(config), CatalogJoiner())
     return cleaner.process(df)
 
 
@@ -465,19 +468,12 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
     Tham so:
         truoc: DataFrame goc khong thay doi noi dung hay thu tu.
         sau: Ket qua lam_sach(truoc) con giu attrs, chua luu va doc lai CSV.
-
     Tra ve:
         dict[str, int].
-
     Ngoai le:
         ProjectError: Hai bang khong khop, mat attrs hoac bo dem sai.
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
-
     config = load_config()["phan_tich"]
-    log = CleaningLog()
-    rules = CatalogRules(config)
-
-    cleaner = LamSachDuLieu(log, rules)
-
+    cleaner = LamSachDuLieu(CleaningLog(), CatalogRules(config), CatalogJoiner())
     return cleaner.get_statistics(truoc, sau)
