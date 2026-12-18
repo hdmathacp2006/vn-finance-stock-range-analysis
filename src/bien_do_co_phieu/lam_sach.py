@@ -199,8 +199,18 @@ class LamSachDuLieu:
         return filtered_table, removed_rows
 
     @staticmethod
-    def _fingerprint(frame: pd.DataFrame) -> str:
-        """Nhan dien cau truc, thu tu va noi dung bang, khong phu thuoc attrs."""
+    def fingerprint(frame: pd.DataFrame) -> str:
+        """Tinh ma bam cua cau truc, thu tu va noi dung bang.
+
+        Tham so:
+            frame: Bang du lieu can nhan dien.
+
+        Tra ve:
+            Ma bam SHA-256 cua bang, khong tinh metadata trong attrs.
+
+        Ngoai le:
+            Khong co ngoai le rieng.
+        """
         schema = tuple(zip(frame.columns, frame.dtypes.astype(str)))
         digest = hashlib.sha256(repr(schema).encode())
         digest.update(pd.util.hash_pandas_object(frame, index=True).values.tobytes())
@@ -222,9 +232,9 @@ class LamSachDuLieu:
 
         validate_columns(before, ["nguon", "ticker"], "Bang truoc lam sach")
         validate_columns(after, ["ticker", "date", "range_pct"], "Bang sau lam sach")
-        if after.attrs.get("source_digest") != self._fingerprint(before):
+        if after.attrs.get("source_digest") != self.fingerprint(before):
             raise ProjectError("Bang truoc khong khop voi nguon da lam sach.")
-        if after.attrs.get("clean_digest") != self._fingerprint(after):
+        if after.attrs.get("clean_digest") != self.fingerprint(after):
             raise ProjectError("Bang sach da thay doi hoac mat metadata.")
         if "cleaning_stats" not in after.attrs:
             raise ProjectError("Khong tim thay thong ke lam sach.")
@@ -414,8 +424,8 @@ class LamSachDuLieu:
         table = table[output_columns].copy()
 
         # Luu nhat ky lam sach
-        table.attrs["source_digest"] = self._fingerprint(df)
-        table.attrs["clean_digest"] = self._fingerprint(table)
+        table.attrs["source_digest"] = self.fingerprint(df)
+        table.attrs["clean_digest"] = self.fingerprint(table)
         table.attrs["cleaning_steps"] = log.steps
         table.attrs["cleaning_stats"] = log.stats
         table.attrs["ma_khong_khop"] = unmatched_tickers.to_dict(
