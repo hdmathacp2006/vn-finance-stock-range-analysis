@@ -36,10 +36,10 @@
     "so_ma_mendeley_hose": 35,
     "mendeley_pct_hose": 3.4616514839847192,
     "so_ma_hf_hose": 83,
-    "hf_pct_hose": 3.9943275821318838,
+    "hf_pct_hose": 3.994327582131884,
     "so_ma_hop_hose": 84,
     "so_ma_chung_hose": 34,
-    "chenh_nguon_dpt_hose": -0.5326760981471645,
+    "chenh_nguon_dpt_hose": -0.532676098147165,
     "so_ma_mendeley_hnx": 17,
     "mendeley_pct_hnx": 4.964539007092199,
     "so_ma_hf_hnx": 37,
@@ -59,14 +59,25 @@
     "so_ma_uu_tien_ra": 63,
     "hf_pct_sau_ra_hose": 3.831796878512292,
     "hf_pct_sau_ra_hnx": 5.064102564102564,
-    "hf_pct_sau_ra_upcom": 4.49438202247191
+    "hf_pct_sau_ra_upcom": 4.49438202247191,
+    "ml_roc_auc_uu_tien_ra": 0.6531,
+    "ml_bal_acc_uu_tien_ra": 0.6422,
+    "ml_r2_cv_ridge": 0.4115,
+    "ml_roc_auc_bat_dong": 0.6399,
+    "ml_ridge_uu_tien_ra_hose": 0.6354,
+    "ml_ridge_uu_tien_ra_hnx": 0.0908,
+    "ml_ridge_uu_tien_ra_upcom": -0.2228
   },
   "hinh": [
     "ket_qua/hinh/h1_so_sanh_danh_muc.png",
     "ket_qua/hinh/h2_giao_va_bat_dong.png",
-    "ket_qua/hinh/h3_do_nhay_danh_muc.png"
+    "ket_qua/hinh/h3_do_nhay_danh_muc.png",
+    "ket_qua/hinh/h4_hoi_quy_ra_soat.png"
   ],
   "bang": [
+    "ket_qua/bang/b10_hoi_quy_kiem_soat_ra_soat.csv",
+    "ket_qua/bang/b11_phan_loai_uu_tien_ra.csv",
+    "ket_qua/bang/b12_xep_hang_ra_soat_ml.csv",
     "ket_qua/bang/b13_do_nhay_hai_danh_muc.csv",
     "ket_qua/bang/b14_hai_danh_muc_theo_quy.csv",
     "ket_qua/bang/b15_bo_tung_ma_hai_danh_muc.csv",
@@ -84,6 +95,6 @@
     "ket_qua/bang/so_sanh_danh_muc.csv"
   ],
   "seed": 20262,
-  "phien_ban_python": "3.12.5",
-  "thoi_gian_chay_giay": 64.814
+  "phien_ban_python": "3.14.4",
+  "thoi_gian_chay_giay": 1.695
 }
