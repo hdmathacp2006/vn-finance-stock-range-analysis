@@ -13,7 +13,7 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}{\hspace{1em}\footnotesize MTH10605 \textbullet\ Nhóm 21\hfill\insertframenumber/\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
 \graphicspath{{./}{tai_lieu/}{../ket_qua/hinh/}{ket_qua/hinh/}}
-\newcommand{\fig}[1]{\centering\includegraphics[width=\linewidth,height=0.56\textheight,keepaspectratio]{#1}}
+\newcommand{\fig}[1]{\centering\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{#1}}
 \begin{document}
 \begin{frame}[plain]
 \begin{columns}
@@ -24,9 +24,10 @@
 Khoa Toán -- Tin học \quad MTH10605, lớp 24TTH, Nhóm 21
 \end{columns}
 \vspace{.7em}
-{\color{deep}\LARGE\bfseries So sánh biên độ giá trong phiên\\ của cổ phiếu tài chính Việt Nam\par}
+{\color{deep}\Large\bfseries So sánh biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành\par}
 \vspace{.3em}
-{\large Hai danh mục phân ngành, 07/2021 -- 12/2022\par}
+{\large Tháng 7/2021 -- tháng 12/2022\par}
+
 \vspace{.5em}
 \small
 \begin{tabular}{ll}
@@ -41,7 +42,7 @@ Trần Phương Thảo (24110242) & trình bày slide 9--11
 \begin{frame}{Cùng một bảng giá, vì sao danh sách mã khác nhau?}
 \begin{block}{Câu hỏi nghiên cứu}
 \normalsize
-Từ tháng 7/2021 đến hết tháng 12/2022, biên độ giá trong phiên điển hình của cổ phiếu tài chính trên HOSE, HNX và UPCoM chênh nhau bao nhiêu điểm phần trăm khi thay đổi danh mục phân ngành, và nhóm mã nào cần được rà soát trước khi công bố kết quả?
+Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao nhiêu điểm phần trăm trên từng sàn HOSE, HNX và UPCoM, và nhóm mã bất đồng nào nên được rà soát trước khi công bố kết quả?
 \end{block}
 \smallskip
 \small
@@ -52,7 +53,6 @@ Từ tháng 7/2021 đến hết tháng 12/2022, biên độ giá trong phiên đ
 \end{tabularx}
 \par\medskip
 \centering\color{deep}\bfseries Riêng trên HOSE, một danh mục chọn 35 mã tài chính, danh mục kia chọn 83 mã.\par
-
 
 \end{frame}
 
@@ -88,63 +88,75 @@ Dòng giá trùng & 149 & 0 & Giữ một bản cho mỗi dòng giống hệt\\
 Ô sai kiểu & 0 & 0 & Ép kiểu ngày, giá, khối lượng\\
 Ô cần chuẩn hóa & 2.273 & 0 & Chuẩn hóa Unicode, khoảng trắng và chữ hoa\\\hline
 \end{tabularx}
-\medskip
+\par\smallskip\textbf{Ba trong bốn loại có phát sinh.} Sau khi ép kiểu ngày và số, không có ô mới thiếu.
 \begin{block}{147 mã đáp ứng điều kiện chọn mẫu}
 Sau khi bỏ 149 dòng trùng, nhóm loại thêm 540.374 phiên. Hai danh mục cùng chọn 59 mã tài chính, chỉ M chọn 3 mã và chỉ HF chọn 85 mã.
 \end{block}
 \end{frame}
 
 \begin{frame}{Sơ đồ quan hệ giữa các lớp}
-\centering
-\resizebox{0.9\linewidth}{!}{%
-\begin{tikzpicture}[box/.style={draw=deep,fill=mist,rounded corners,inner sep=6pt,align=center,font=\normalsize},a/.style={-{Latex[length=2mm]},deep}]
-\node[box](p)at(0,1.3){PipelineRunner};
-\node[box](n)at(-5,0){DataLoader};
-\node[box](l)at(0,0){LamSachDuLieu};
-\node[box](r)at(5,0){RangeAnalyzer};
-\node[box](s)at(-5,-1.4){DataSource (ABC)};
-\node[box](rules)at(-1.65,-1.4){CatalogRules};
-\node[box](log)at(1.45,-1.4){CleaningLog};
-\node[box](c)at(5,-1.4){ReportChecks};
-\node[box](v)at(5,-2.85){ChartRenderer};
-\node[box](d)at(5,-4.05){RangeSensitivity};
-\node[box](ml)at(5,-5.25){HfSubgroupAnalyzer};
-\node[box](read)at(-5,-3.35){ZipPriceSource\\CatalogCsvSource\\PaginatedApiSource};
-\node[box](err)at(0,-3.15){ProjectError\\Ngoại lệ dùng chung};
-\draw[a](p)--(n);\draw[a](p)--(l);\draw[a](p)--(r);\draw[a](n)--(s);
-\draw[a](l)--(rules);\draw[a](l)--(log);
-\draw[a,dashed](read)--(s); \draw[a](d.west)--++(-.6,0)|-(r.west);\draw[a](c)--(r);\draw[a](v.east)--++(.55,0)|-([yshift=-3pt]r.east);\draw[a](ml.east)--++(1.05,0)|-([yshift=3pt]r.east);
-\end{tikzpicture}}
-\par\smallskip\small Nét liền: quan hệ sử dụng. Nét đứt: quan hệ kế thừa.
+\centering \begin{tikzpicture}[every node/.style={font=\sffamily\fontsize{10.2}{11}\selectfont},b/.style={draw=teal!65!black,rounded corners=2pt,fill=teal!7,minimum height=.54cm,inner sep=3pt},a/.style={-{Latex[length=1.6mm]},draw=teal!65!black},p/.style={b,fill=orange!12,draw=orange!70!black}]
+\node[b,fill=teal!75!black,text=white] (r) at (7,-0) {PipelineRunner};
+\node[b] (v) at (2,-1) {SourceSnapshotVerifier};
+\node[b] (l) at (5.4,-1) {DataLoader};
+\node[b] (d) at (5.4,-2) {DataSource};
+\node[b] (z) at (2,-2) {ZipPriceSource};
+\node[b] (y) at (2,-2.85) {CatalogCsvSource};
+\node[b] (x) at (2,-3.7) {PaginatedApiSource};
+\node[b] (ls) at (2,-4.83) {LamSachDuLieu};
+\node[b] (lo) at (5.4,-4.83) {CleaningLog};
+\node[b] (ru) at (8.7,-4.83) {CatalogRules};
+\node[b] (jo) at (12.1,-4.83) {CatalogJoiner};
+\node[b] (an) at (8.7,-2.85) {RangeAnalyzer};
+\node[b] (c) at (8.7,-1) {ReportChecks};
+\node[b] (se) at (5.85,-3.7) {RangeSensitivity};
+\node[b] (hf) at (12.1,-3.7) {HfSubgroupAnalyzer};
+\node[p] (ca) at (12.1,-5.8) {CatalogTables};
+\node[p] (re) at (8.7,-5.8) {AnalysisResult};
+\node[p] (cd) at (12.1,-2) {ChartData};
+\node[b] (g) at (12.1,-1) {ChartRenderer};
+\node[b] (er) at (2,-5.8) {ProjectError};
+\draw (r.south)--(7,-.5) (2,-.5)--(12.1,-.5);
+\foreach \n in {v,l,c,g}{\draw[a] (\n.north |- 0,-.5)--(\n.north);}
+\draw[a] (l)--(d);
+\foreach \n in {z,y,x}{\draw[a,dashed] (\n.east)--(4,0 |- \n.east)|-(d.west);}
+\draw[a] (c)--(an);
+\draw[a] (se.east)-|([xshift=-5mm]an.south);
+\draw[a] (hf.west)-|([xshift=5mm]an.south);
+\draw[a] (se.north)--(5.85,-2.46)-|(7.13,-1)--(c.west);
+\draw[a] (hf.north)--(12.1,-2.46)-|(10.33,-1)--(c.east);
+\draw[a,dotted,thick] (g)--(cd);
+\draw (ls.north)--(2,-4.3)--(12.1,-4.3);
+\foreach \n in {lo,ru,jo}{\draw[a] (\n.north |- 0,-4.3)--(\n.north);}
+\node (ex) at (5.4,-5.8) {Exception};
+\draw[a,dashed] (er)--(ex);
+\draw[a] (re)--(ca);
+\end{tikzpicture}\par\small Nét liền chỉ quan hệ chứa, nét đứt chỉ kế thừa, nét chấm chỉ dữ liệu đầu vào.
+
 \end{frame}
 
-\begin{frame}{Khi nguồn dữ liệu hoặc cách chọn mã thay đổi}
-\small\begin{columns}[T]
-\column{.48\textwidth}
-\begin{block}{Kế thừa}
-Ba lớp con của \texttt{DataSource} cùng cung cấp phương thức \texttt{read} để đọc ZIP, CSV và JSON phân trang.
+\begin{frame}{Vì sao tách bộ đọc và dùng chung phép tính?}
+\small
+\begin{block}{Kế thừa để thay đổi cách đọc từng nguồn}
+Ba lớp con của DataSource cùng thực hiện phương thức read cho ZIP, CSV và JSON. Khi API đổi cách phân trang, nhóm chỉ sửa PaginatedApiSource.
 \end{block}
-Nếu API thay đổi cấu trúc trang, nhóm chỉ sửa bộ đọc JSON.
-\column{.48\textwidth}
-\begin{block}{Quan hệ chứa}
-\texttt{LamSachDuLieu} nhận quy tắc chọn mã từ \texttt{CatalogRules} và ghi số dòng qua từng bước vào \texttt{CleaningLog}.
+\begin{block}{Quan hệ chứa để thay từng thành phần khi kiểm thử}
+Trong build\_runner(), nhóm truyền bộ xác minh, bộ nạp, bộ đối chiếu và bộ vẽ vào PipelineRunner. LamSachDuLieu nhận CatalogJoiner để kiểm khóa riêng. ReportChecks nhận RangeAnalyzer để các bảng dùng chung cách tính trung vị.
 \end{block}
-Nhóm có thể đổi quy tắc lọc và kiểm tra ngay số phiên bị loại.
-\end{columns}
-\medskip
-\centering\small Biên độ trong phiên (\%) $= 100 \times \dfrac{\text{giá cao nhất} - \text{giá thấp nhất}}{\text{giá mở cửa}}$.\par\medskip Nhóm lấy trung vị theo từng mã, rồi lấy trung vị các mã trên từng thị trường.
+\centering Biên độ phiên (\%) = $100\times(\text{giá cao nhất}-\text{giá thấp nhất})/\text{giá mở cửa}$.\par
+Lấy trung vị theo phiên của từng mã, sau đó lấy trung vị giữa các mã.
+
 \end{frame}
 
 \begin{frame}{HOSE có mức chênh lớn nhất giữa hai danh mục}
 \fig{h1_so_sanh_danh_muc.png}
-\begin{block}{Chênh lệch tính bằng điểm phần trăm (đpt), lấy M trừ HF}
-Trên HOSE, biên độ theo M thấp hơn theo HF 0,5327 đpt, còn trên HNX hai danh mục cùng cho kết quả 4,9645\%.
-\end{block}
+\par\small\color{deep}\bfseries Trên HOSE, M thấp hơn HF 0,5327 điểm phần trăm (đpt), mức chênh lớn nhất cả kỳ.
+
 \end{frame}
 
 \begin{frame}{Những mã nào cần được kiểm tra trước?}
-\centering\small Trong 85 mã chỉ được danh mục HF xếp vào tài chính\par\medskip
-\begin{tikzpicture}[x=.18cm,y=.85cm,font=\small]
+\centering\small Số mã chỉ HF theo thị trường và nhóm ngành trong M\par\medskip
+\begin{tikzpicture}[x=.211cm,y=1.12cm,font=\small]
 \foreach \y/\m/\b/\k in {2/HOSE/43/6,1/HNX/13/8,0/UPCoM/7/8}{
 \node[anchor=east] at (0,\y) {\m};
 \fill[deep] (0,\y-.29) rectangle (\b,\y+.29);
@@ -156,32 +168,33 @@ Trên HOSE, biên độ theo M thấp hơn theo HF 0,5327 đpt, còn trên HNX h
 \draw[gray] (0,-.45)--(50,-.45);
 \end{tikzpicture}\par
 \footnotesize\textcolor{deep}{\rule{1em}{.75em}} Bất động sản theo M \quad\textcolor{orange!55}{\rule{1em}{.75em}} Ngành khác theo M \quad (đơn vị tính bằng mã)\par
-\begin{block}{Nhóm ưu tiên rà soát}
-Nhóm đề xuất kiểm tra trước 63 mã mang nhãn bất động sản trong danh mục M vì riêng HOSE đã có 43 mã thuộc nhóm này.
-\end{block}
+\medskip\small\color{deep}\bfseries Ưu tiên rà 63 mã bất động sản trong 85 mã chỉ HF vì riêng HOSE đã có 43 mã.
+
 \end{frame}
 
 \begin{frame}{Mức chênh có giữ nguyên qua sáu quý?}
 \fig{h4_chenh_lech_theo_quy.png}
-\begin{block}{Kết quả theo quý}
-Biên độ theo M thấp hơn theo HF trong cả sáu quý trên HOSE, trong khi thứ tự hai danh mục thay đổi trên HNX và UPCoM.
-\end{block}
+\par\small\color{deep}\bfseries Hiệu M trừ HF âm cả 6 quý trên HOSE nhưng đổi dấu trên HNX và UPCoM.
+
 \end{frame}
 
 \begin{frame}{Chênh lệch cả kỳ và thứ tự rà soát}
-\small
-\renewcommand{\arraystretch}{1.3}
+\centering
+Mức chênh giữa hai danh mục là bao nhiêu và nên rà mã nào trước?\par\medskip
+\renewcommand{\arraystretch}{1.55}
+
 \begin{tabular}{lrrr}
 \textbf{Thị trường} & \textbf{Danh mục M} & \textbf{Danh mục HF} & \textbf{M trừ HF (đpt)}\\\hline
 HOSE & 3,4617\% (35 mã) & 3,9943\% (83 mã) & $-0{,}5327$\\
 HNX & 4,9645\% (17 mã) & 4,9645\% (37 mã) & $0{,}0000$\\
 UPCoM & 3,6732\% (10 mã) & 4,1222\% (24 mã) & $-0{,}4490$\\
 \end{tabular}
-\begin{itemize}
-\item Trên HOSE, mức theo M vẫn thấp hơn theo HF trong cả 84 lần thử bỏ từng mã.
-\item Ưu tiên 63 mã bất động sản và rà song song 22 mã ngành khác trong nhóm chỉ HF. Ba mã chỉ M cũng cần được đối chiếu.
-\item Nếu tạm tách 63 mã, biên độ theo HF trên UPCoM tăng từ 4,12\% lên 4,49\%. Khi đó UPCoM có khoảng cách lớn nhất (0,8212 đpt).
-\end{itemize}
+\par\medskip
+\begin{block}{Ưu tiên 63 trong 88 mã bất đồng}
+\small M xếp 63 mã này vào bất động sản, còn HF xếp vào tài chính. Rà song song 22 mã ngành khác chỉ HF và đối chiếu thêm 3 mã chỉ M.
+\end{block}
+\small Khi tách 63 mã, trung vị HF trên UPCoM tăng từ 4,1222\% lên 4,4944\%.
+
 \end{frame}
 
 \begin{frame}{Giới hạn của kết quả và bước kiểm tra tiếp theo}
@@ -189,7 +202,7 @@ UPCoM & 3,6732\% (10 mã) & 4,1222\% (24 mã) & $-0{,}4490$\\
 \item Danh mục M có từ tháng 4/2021, còn bản HF có mốc tháng 9/2025. Cả hai đều chưa cho biết ngành của từng doanh nghiệp vào đúng ngày giao dịch.
 \item Kết quả chỉ mô tả 147 mã có đủ dữ liệu và khớp thị trường ở hai nguồn.
 \item Trên UPCoM, nếu yêu cầu ít nhất 60 phiên, chỉ VES bị loại nhưng khoảng cách đã giảm từ 0,4490 xuống 0,0768 đpt.
-
+\item Nhóm chưa kiểm định ý nghĩa thống kê. Các mức chênh chỉ mô tả mẫu, chưa cho phép kết luận về quan hệ nhân quả.
 \end{itemize}
 \begin{block}{Trước khi công bố}
 Đối chiếu hoạt động chính và cơ cấu doanh thu trong báo cáo thường niên từng năm, sau đó tính lại biên độ với các nhãn đã kiểm tra.
