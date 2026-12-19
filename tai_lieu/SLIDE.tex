@@ -14,6 +14,9 @@
 \setbeamertemplate{footline}{\hspace{1em}\footnotesize MTH10605 \textbullet\ Nhóm 21\hfill\insertframenumber/\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
 \graphicspath{{./}{tai_lieu/}{../ket_qua/hinh/}{ket_qua/hinh/}}
 \newcommand{\fig}[1]{\centering\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{#1}}
+\newcommand{\barpair}[4]{%
+  \fill[#3] (0,{#1-.132}) rectangle ({10*#2},{#1+.132});
+  \node[anchor=west,font=\footnotesize\bfseries] at ({10*#2},#1) {#4};}
 \begin{document}
 \begin{frame}[plain]
 \begin{columns}
@@ -39,10 +42,9 @@ Trần Phương Thảo (24110242) & trình bày slide 9--11
 \vfill GVHD: ThS. Hà Minh Tuấn \hfill Tháng 12/2026
 \end{frame}
 
-\begin{frame}{Cùng một bảng giá, vì sao danh sách mã khác nhau?}
-\begin{block}{Câu hỏi nghiên cứu}
-\normalsize
-Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao nhiêu điểm phần trăm trên từng sàn HOSE, HNX và UPCoM, và nhóm mã bất đồng nào nên được rà soát trước khi công bố kết quả?
+\begin{frame}{Cùng một bảng giá trên HOSE, chọn 35 hay 83 mã?}
+\begin{block}{Nếu phải công bố một con số đại diện cho ngành tài chính, bạn sẽ chọn danh sách nào?}
+Biên độ trong phiên cho biết giá cổ phiếu dao động bao xa trong một ngày giao dịch, tính theo giá mở cửa.
 \end{block}
 \smallskip
 \small
@@ -52,7 +54,7 @@ Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân n
 \textbf{UPCoM} & Thị trường cổ phiếu công ty đại chúng chưa niêm yết do HNX tổ chức.\\
 \end{tabularx}
 \par\medskip
-\centering\color{deep}\bfseries Riêng trên HOSE, một danh mục chọn 35 mã tài chính, danh mục kia chọn 83 mã.\par
+\centering\color{deep}\bfseries Hai danh mục cho kết quả chênh nhau bao nhiêu trên từng sàn?\\Nhóm cần kiểm tra những mã nào trước khi công bố?\par
 
 \end{frame}
 
@@ -167,8 +169,8 @@ Lấy trung vị theo phiên của từng mã, sau đó lấy trung vị giữa 
 
 \begin{frame}{HOSE có mức chênh lớn nhất giữa hai danh mục}
 \fig{h1_so_sanh_danh_muc.png}
-\par\small\color{deep}\bfseries Trên HOSE, M thấp hơn HF 0,5327 điểm phần trăm (đpt), mức chênh lớn nhất cả kỳ.
-
+\par\small\color{deep}\bfseries Cùng bảng giá HOSE, M chọn 35 mã, HF chọn 83 mã. M thấp hơn HF 0,5327 đpt.
+% Nhật (7). Mỗi mã góp một trung vị. Hai danh sách có 34 mã chung. Vậy những mã nào khiến hai danh sách khác nhau?
 \end{frame}
 
 \begin{frame}{Những mã nào cần được kiểm tra trước?}
@@ -185,19 +187,39 @@ Lấy trung vị theo phiên của từng mã, sau đó lấy trung vị giữa 
 \draw[gray] (0,-.45)--(50,-.45);
 \end{tikzpicture}\par
 \footnotesize\textcolor{deep}{\rule{1em}{.75em}} Bất động sản theo M \quad\textcolor{orange!55}{\rule{1em}{.75em}} Ngành khác theo M \quad (đơn vị tính bằng mã)\par
-\medskip\small\color{deep}\bfseries Ưu tiên rà 63 mã bất động sản trong 85 mã chỉ HF vì riêng HOSE đã có 43 mã.
-
+\medskip\small\color{deep}\bfseries Trong 85 mã chỉ HF xếp vào tài chính, M xếp 63 mã vào bất động sản.
+% Nhật (8) chuyển sang Thảo. Nếu tạm để riêng 63 mã này và giữ nguyên bảng giá, HOSE còn chênh nhiều nhất không?
 \end{frame}
 
-\begin{frame}{Mức chênh có giữ nguyên qua sáu quý?}
-\fig{h4_chenh_lech_theo_quy.png}
-\par\small\color{deep}\bfseries Hiệu M trừ HF âm cả 6 quý trên HOSE nhưng đổi dấu trên HNX và UPCoM.
-
+\begin{frame}{Sau khi tạm tách 63 mã, UPCoM có mức chênh lớn nhất}
+\centering
+\definecolor{after}{RGB}{202,92,28}
+\small\textcolor{deep}{\rule{1.4em}{.72em}} Kết quả gốc
+\qquad\textcolor{after}{\rule{1.4em}{.72em}} Tạm tách 63 mã\par\medskip
+% do_nhay_danh_muc.csv, trị tuyệt đối của chenh_nguon_dpt_truoc và chenh_nguon_dpt_sau.
+\begin{tikzpicture}[x=1cm,y=1.32cm,font=\small]
+\foreach \x/\t in {0/0,2/{0,2},4/{0,4},6/{0,6},8/{0,8},10/{1,0}}{
+  \draw[black!14] (\x,-.46)--(\x,2.46);
+  \node[below,font=\footnotesize] at (\x,-.46) {\t};}
+\draw[black!55] (0,2.46)--(0,-.46)--(10,-.46);
+\node[anchor=east] at (-.15,2) {HOSE};
+\barpair{2.18}{0.53267610}{deep}{0,5327}
+\barpair{1.82}{0.37014539}{after}{0,3701}
+\node[anchor=east] at (-.15,1) {HNX};
+\barpair{1.18}{0.00000000}{deep}{0,0000}
+\barpair{0.82}{0.09956356}{after}{0,0996}
+\node[anchor=east] at (-.15,0) {UPCoM};
+\barpair{0.18}{0.44896288}{deep}{0,4490}
+\barpair{-0.18}{0.82115390}{after}{0,8212}
+\end{tikzpicture}\par
+\small Độ lớn chênh lệch giữa hai danh mục (điểm phần trăm)\par\medskip
+\color{deep}\bfseries Giữ nguyên bảng giá, chỉ tạm tách 63 mã khỏi danh sách tài chính của HF.
+% Thảo (9). Với danh sách gốc, HOSE đứng đầu. Sau khi tách, khoảng cách trên HOSE thu hẹp, còn trên UPCoM tăng lên 0,8212 điểm phần trăm. Đây là phép thử độ nhạy.
 \end{frame}
 
 \begin{frame}{Chênh lệch cả kỳ và thứ tự rà soát}
 \centering
-Mức chênh giữa hai danh mục là bao nhiêu và nên rà mã nào trước?\par\medskip
+Kết quả gốc. Hiệu có dấu bằng Mendeley trừ Hugging Face (đpt).\par\medskip
 \renewcommand{\arraystretch}{1.55}
 
 \begin{tabular}{lrrr}
@@ -207,22 +229,24 @@ HNX & 4,9645\% (17 mã) & 4,9645\% (37 mã) & $0{,}0000$\\
 UPCoM & 3,6732\% (10 mã) & 4,1222\% (24 mã) & $-0{,}4490$\\
 \end{tabular}
 \par\medskip
-\begin{block}{Ưu tiên 63 trong 88 mã bất đồng}
-\small M xếp 63 mã này vào bất động sản, còn HF xếp vào tài chính. Rà song song 22 mã ngành khác chỉ HF và đối chiếu thêm 3 mã chỉ M.
+\begin{block}{Ưu tiên kiểm tra 63 trong 88 mã bất đồng}
+\small Đối chiếu hoạt động chính và cơ cấu doanh thu trong báo cáo thường niên năm 2021 và 2022 của từng doanh nghiệp. Rà song song 22 mã ngành khác chỉ HF và 3 mã chỉ M.
 \end{block}
-\small Khi tách 63 mã, trung vị HF trên UPCoM tăng từ 4,1222\% lên 4,4944\%.
-
+\small\bfseries\color{deep} Công bố cả hai kết quả để người đọc thấy vì sao sàn đứng đầu thay đổi.
+% Thảo (10). Trở về danh sách gốc, dấu âm cho biết M thấp hơn HF. Vì thứ hạng đổi khi tách 63 mã, nhóm cần kiểm tra các nhãn này trước.
 \end{frame}
 
 \begin{frame}{Giới hạn của kết quả và bước kiểm tra tiếp theo}
 \begin{itemize}
 \item Danh mục M có từ tháng 4/2021, còn bản HF có mốc tháng 9/2025. Cả hai đều chưa cho biết ngành của từng doanh nghiệp vào đúng ngày giao dịch.
 \item Kết quả chỉ mô tả 147 mã có đủ dữ liệu và khớp thị trường ở hai nguồn.
-\item Trên UPCoM, nếu yêu cầu ít nhất 60 phiên, chỉ VES bị loại nhưng khoảng cách đã giảm từ 0,4490 xuống 0,0768 đpt.
+\item Riêng với mẫu gốc, yêu cầu tối thiểu 60 phiên chỉ loại VES. Khoảng cách trên UPCoM giảm từ 0,4490 còn 0,0768 đpt.
 \item Nhóm chưa kiểm định ý nghĩa thống kê. Các mức chênh chỉ mô tả mẫu, chưa cho phép kết luận về quan hệ nhân quả.
 \end{itemize}
-\begin{block}{Trước khi công bố}
-Đối chiếu hoạt động chính và cơ cấu doanh thu trong báo cáo thường niên từng năm, sau đó tính lại biên độ với các nhãn đã kiểm tra.
+\begin{block}{Kết luận phụ thuộc vào danh sách mã}
+HOSE chênh nhiều nhất với hai danh mục gốc. UPCoM đứng đầu khi tạm tách 63 mã. Nhóm cần kiểm tra nhãn ngành của 63 mã này trước khi công bố.
+% Thảo (11). Hai danh mục ghi nhận ở hai thời điểm khác nhau. Nhóm chưa kết luận bên nào xếp sai.
+% Khi tập, hỏi người nghe ngoài ngành: Sàn nào thay HOSE? Nhóm sẽ kiểm tra gì, trong tài liệu nào?
 \end{block}
 
 \end{frame}
