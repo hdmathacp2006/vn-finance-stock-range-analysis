@@ -1,4 +1,4 @@
-# Biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành
+# So sánh biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành
 
 **Trên HOSE, biên độ điển hình của cổ phiếu tài chính chênh 0,5327 điểm phần trăm giữa hai danh mục.** Đây là mức chênh lớn nhất trong ba thị trường được khảo sát.
 
@@ -48,7 +48,7 @@ Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng p
 
 Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
-**Kiểm tra tái lập.** Từ bản mã hiện tại đã kiểm tra lại toàn bộ trên Windows 11 với Python 3.12.5 hoàn tất trong 47,75 giây, sinh 52.075 dòng sạch, 16 bảng CSV và 5 hình PNG; 87 trường hợp kiểm thử (75 hàm) đều đạt. SHA-256 của cả 17 tệp đầu vào giữ nguyên.
+**Kiểm tra tái lập.** Trên Windows 11 với Python 3.12.5, lần chạy toàn bộ mất 29,578 giây, sinh 52.075 dòng sạch, 16 bảng CSV và 5 hình PNG. Cả 114 trường hợp kiểm thử (96 hàm) đều đạt. SHA-256 của cả 17 tệp đầu vào khớp cấu hình.
 
 
 ## Cau truc thu muc
@@ -139,7 +139,7 @@ Chênh lệch bằng trung vị của M trừ trung vị của HF, tính trướ
 
 ## Moi truong
 
-Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 75 hàm kiểm thử, 87 trường hợp sau khi tham số hóa đều đạt. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
+Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 96 hàm kiểm thử, 114 trường hợp sau khi tham số hóa đều đạt. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
 
 ```powershell
 Push-Location tai_lieu
