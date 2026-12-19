@@ -10,7 +10,7 @@ import pandas as pd
 
 from src.bien_do_co_phieu.bieu_do import ChartRenderer
 from src.bien_do_co_phieu.cau_hinh import load_config
-from src.bien_do_co_phieu.lam_sach import CatalogRules, LamSachDuLieu
+from src.bien_do_co_phieu.lam_sach import CatalogJoiner, CatalogRules, LamSachDuLieu
 from src.bien_do_co_phieu.lop_co_so import (
     CleaningLog,
     ProjectError,
@@ -207,7 +207,7 @@ class PipelineRunner:
         """
         analysis = self.config["phan_tich"]
         rules = CatalogRules(analysis)
-        cleaner = LamSachDuLieu(CleaningLog(), rules)
+        cleaner = LamSachDuLieu(CleaningLog(), rules, CatalogJoiner())
         try:
             clean_df = cleaner.process(raw_df)
         except ProjectError:

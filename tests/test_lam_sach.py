@@ -252,3 +252,135 @@ def test_lam_sach_lap_du_lieu_va_doi_thang_gia() -> None:
     result = lam_sach(raw)
     assert result["range_pct"].tolist() == [20.0]
     assert thong_ke_lam_sach(raw, result)["ban_ghi_trung"] == 3
+
+
+def test_catalog_joiner_join_and_audit_keeps_rows_and_flags_unmatched() -> None:
+    """Kiem tra ghep giu nguyen so phien va doi soat dung co ma thieu."""
+    from src.bien_do_co_phieu.ghep_danh_muc import CatalogJoiner
+
+    prices = pd.DataFrame(
+        {
+            "ticker": ["VCB", "AAA", "BBB", "CCC", "CCC"],
+            "date": ["2022-01-04", "2022-01-04", "2022-01-04", "2022-01-04", "2022-01-05"],
+            "open": [100, 10, 20, 30, 31],
+            "high": [110, 11, 22, 33, 34],
+            "low": [90, 9, 18, 28, 29],
+            "close": [105, 10, 21, 31, 32],
+            "volume": [1000, 100, 200, 300, 350],
+        }
+    )
+    catalog = pd.DataFrame(
+        {
+            "ticker": ["VCB", "BBB"],
+            "company_history": ["Vietcombank", "Cong ty B"],
+            "industry": ["Trung gian tín dụng và các hoạt động liên quan", "Khac"],
+            "market_history": ["HOSE", "HNX"],
+        }
+    )
+    api = pd.DataFrame(
+        {
+            "ticker": ["VCB", "AAA"],
+            "company_api": ["Vietcombank", "Cong ty A"],
+            "sector": ["Finance", "Finance"],
+            "market_api": ["HOSE", "UPCOM"],
+        }
+    )
+    prices_orig, catalog_orig, api_orig = prices.copy(), catalog.copy(), api.copy()
+
+    merged, unmatched = CatalogJoiner().join_and_audit(prices, catalog, api)
+
+    # Hai phep ghep trai giu nguyen so dong phien va khong sua bang dau vao
+    assert len(merged) == len(prices) == 5
+    pd.testing.assert_frame_equal(prices, prices_orig, check_exact=True)
+    pd.testing.assert_frame_equal(catalog, catalog_orig, check_exact=True)
+    pd.testing.assert_frame_equal(api, api_orig, check_exact=True)
+
+    # Moi ma thieu (ke ca CCC co 2 phien) chi xuat hien dung 1 dong voi 2 co dung
+    assert list(unmatched.columns) == ["ticker", "thieu_mendeley", "thieu_api"]
+    expected_flags = {
+        "AAA": (True, False),
+        "BBB": (False, True),
+        "CCC": (True, True),
+    }
+    actual_flags = {
+        row["ticker"]: (bool(row["thieu_mendeley"]), bool(row["thieu_api"]))
+        for _, row in unmatched.iterrows()
+    }
+    assert actual_flags == expected_flags
+
+
+def test_catalog_joiner_rejects_duplicate_key_and_missing_columns() -> None:
+    """Kiem tra trung khoa danh muc hoac thieu cot bao ProjectError."""
+    from src.bien_do_co_phieu.ghep_danh_muc import CatalogJoiner
+
+    prices = pd.DataFrame(
+        {
+            "ticker": ["VCB"],
+            "date": ["2022-01-04"],
+            "open": [100],
+            "high": [110],
+            "low": [90],
+            "close": [105],
+            "volume": [1000],
+        }
+    )
+    catalog = pd.DataFrame(
+        {
+            "ticker": ["VCB"],
+            "company_history": ["Vietcombank"],
+            "industry": ["Finance"],
+            "market_history": ["HOSE"],
+        }
+    )
+    api = pd.DataFrame(
+        {
+            "ticker": ["VCB"],
+            "company_api": ["Vietcombank"],
+            "sector": ["Finance"],
+            "market_api": ["HOSE"],
+        }
+    )
+    joiner = CatalogJoiner()
+
+    # Trung khoa ticker o Mendeley hoac API phai chan bang ProjectError truoc khi nhan dong
+    with pytest.raises(ProjectError, match="Mendeley"):
+        joiner.join_and_audit(prices, pd.concat([catalog, catalog], ignore_index=True), api)
+    with pytest.raises(ProjectError, match="API"):
+        joiner.join_and_audit(prices, catalog, pd.concat([api, api], ignore_index=True))
+
+    # Thieu cot bat buoc o bang nao cung phai bao ProjectError
+    with pytest.raises(ProjectError, match="Bang gia"):
+        joiner.join_and_audit(prices.drop(columns=["volume"]), catalog, api)
+    with pytest.raises(ProjectError, match="Mendeley"):
+        joiner.join_and_audit(prices, catalog.drop(columns=["industry"]), api)
+    with pytest.raises(ProjectError, match="API"):
+        joiner.join_and_audit(prices, catalog, api.drop(columns=["sector"]))
+
+
+def test_lam_sach_du_lieu_uses_injected_catalog_joiner() -> None:
+    """Kiem tra LamSachDuLieu thuc su goi CatalogJoiner duoc tiem qua __init__."""
+    from src.bien_do_co_phieu.cau_hinh import load_config
+    from src.bien_do_co_phieu.ghep_danh_muc import CatalogJoiner
+    from src.bien_do_co_phieu.lam_sach import CatalogRules, LamSachDuLieu
+    from src.bien_do_co_phieu.lop_co_so import CleaningLog
+
+    class SpyJoiner(CatalogJoiner):
+        def __init__(self) -> None:
+            self.call_count = 0
+
+        def join_and_audit(
+            self, prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
+        ) -> tuple[pd.DataFrame, pd.DataFrame]:
+            self.call_count += 1
+            return super().join_and_audit(prices, catalog, api)
+
+    spy = SpyJoiner()
+    cleaner = LamSachDuLieu(
+        CleaningLog(), CatalogRules(load_config()["phan_tich"]), spy
+    )
+    result = cleaner.process(build_sample_data())
+
+    # Xac nhan bo ghep duoc tiem qua composition da duoc goi dung 1 lan
+    assert spy.call_count == 1
+    assert len(result) == 1
+    assert result.attrs["ma_khong_khop"] == []
