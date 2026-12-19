@@ -155,6 +155,4 @@ try {
 
 Giữ `background.png` và hai logo trong `tai_lieu/`. Ảnh nền đã có màu nhạt. XeLaTeX đặt ảnh nguyên độ đậm sau phần nội dung, bắt đầu ở trang sau bìa. Lần biên dịch thứ hai cập nhật tọa độ, số trang và tham chiếu.
 
-Nhóm dùng công cụ hỗ trợ sinh mã và biên tập. Để đối chiếu phần việc cá nhân với lịch sử Git, dùng `git shortlog -sn --no-merges HEAD` và kiểm tra các thay đổi theo từng tác giả.
-
 [manifest]: cau_hinh.yaml
