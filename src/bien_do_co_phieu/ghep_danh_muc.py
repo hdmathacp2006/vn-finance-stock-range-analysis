@@ -53,8 +53,10 @@ class CatalogJoiner:
         Ngoai le:
             ProjectError: Khi bang thieu it nhat mot cot bat buoc.
         """
+        # Lấy các cột nằm trong required_columns nhưng không có trong table.columns
         missing = set(required_columns).difference(table.columns)
         if missing:
+            # Sắp xếp tên cột theo bảng chữ cái rồi nối bằng dấu phẩy để dễ đọc lỗi
             cols = ", ".join(sorted(missing))
             raise ProjectError(f"{source_name}: thieu cot {cols}")
 
@@ -72,7 +74,7 @@ class CatalogJoiner:
         Ngoai le:
             ProjectError: Khi danh muc co ma ticker bi trung lap.
         """
-        # Kiem tra truoc khi ghep de chan loi nhan doi so dong phien
+        # keep=False đánh dấu tất cả các dòng trùng; .any() trả True nếu có ít nhất 1 mã lặp
         if table["ticker"].duplicated(keep=False).any():
             raise ProjectError(
                 f"{source_name}: khoa ticker bi trung lap truoc khi ghep."
@@ -98,15 +100,16 @@ class CatalogJoiner:
         self.validate_required_columns(catalog, ["ticker"], "Mendeley")
         self.validate_required_columns(api, ["ticker"], "API")
 
-        # Lay rieng mot cot duoi dang DataFrame, moi ma xuat hien 1 lan.
-        # Khong can copy vi drop_duplicates tra ve mot DataFrame moi.
+        # Dùng ngoặc vuông 2 lớp [["ticker"]] để giữ dạng DataFrame
+        # Không cần .copy() vì drop_duplicates đã tự tạo ra một DataFrame mới.
         table = prices[["ticker"]].drop_duplicates(keep="first")
 
-        # isin: kiem tra ma khong co o nguon danh muc
+        # .isin() kiểm tra mã có nằm trong danh mục không; dấu ~ đảo ngược True/False
         table["thieu_mendeley"] = ~table["ticker"].isin(catalog["ticker"])
         table["thieu_api"] = ~table["ticker"].isin(api["ticker"])
 
         condition = table["thieu_mendeley"] | table["thieu_api"]
+        # reset_index(drop=True) đánh lại chỉ số dòng liên tục 0, 1, 2... và bỏ chỉ số cũ
         return table[condition].reset_index(drop=True)
 
     def merge_sources(
@@ -131,33 +134,35 @@ class CatalogJoiner:
             catalog, MENDELEY_JOIN_COLUMNS, "Mendeley"
         )
         self.validate_required_columns(api, API_JOIN_COLUMNS, "API")
+        # Chặn trùng khóa ở hai danh mục trước khi ghép để tránh nhân đôi dòng giá
         self.check_unique_key(catalog, "Mendeley")
         self.check_unique_key(api, "API")
 
-        # Lay nhieu cot nen dung [[]]
+        # Chỉ chọn đúng nhóm cột cần ghép từ mỗi bảng
         price_part = prices[PRICE_JOIN_COLUMNS]
         catalog_part = catalog[MENDELEY_JOIN_COLUMNS]
         api_part = api[API_JOIN_COLUMNS]
 
         try:
-            # Ghep bang gia voi bang danh muc Mendeley
+            # Ghép trái bảng giá với danh mục Mendeley theo mã cổ phiếu
             table = price_part.merge(
-                catalog_part,  # Bang can ghep vao
-                on="ticker",  # Ghep dua tren ma co phieu
-                how="left",  # Giu tat ca dong cua bang gia
-                validate="many_to_one",  # Nhieu phien ung voi mot ma
+                catalog_part,  # Bảng danh mục cần ghép thêm vào bên phải
+                on="ticker",  # Khóa ghép chung giữa hai bảng
+                how="left",  # Giữ toàn bộ các dòng phiên của bảng giá
+                validate="many_to_one",  # Nhiều phiên giá ứng với tối đa một dòng danh mục
             )
         except (KeyError, pd.errors.MergeError) as exc:
+            # Gói lỗi gốc vào ProjectError nhưng dùng `from exc` để giữ dấu vết nguyên nhân
             raise ProjectError(
                 f"Mendeley: loi ghep theo khoa ticker ({exc})"
             ) from exc
 
-        # Kiem tra so dong sau khi ghep Mendeley co thay doi khong
+        # ghép trái many_to_one không được làm thay đổi số dòng giá
         if len(table) != len(price_part):
             raise ProjectError("So dong thay doi sau khi ghep Mendeley.")
 
         try:
-            # Ghep tiep voi danh muc API
+            # Ghép tiếp kết quả ở trên với danh mục Hugging Face API
             table = table.merge(
                 api_part, on="ticker", how="left", validate="many_to_one"
             )
@@ -166,7 +171,7 @@ class CatalogJoiner:
                 f"API: loi ghep theo khoa ticker ({exc})"
             ) from exc
 
-        # Kiem tra so dong sau khi ghep API co thay doi khong
+        # số dòng sau lần ghép thứ hai vẫn phải bằng bảng giá ban đầu
         if len(table) != len(price_part):
             raise ProjectError("So dong thay doi sau khi ghep API.")
         return table
@@ -188,7 +193,7 @@ class CatalogJoiner:
             ProjectError: Khi thieu cot, trung khoa danh muc hoac
                 so phien thay doi sau khi ghep.
         """
-        # Chay ghep va kiem khoa truoc, roi lap bang doi soat ma thieu (B5)
+        # Chạy ghép và kiểm khóa trước, sau đó mới lập bảng đối soát mã thiếu (B5)
         merged = self.merge_sources(prices, catalog, api)
         unmatched = self.find_unmatched(prices, catalog, api)
         return merged, unmatched

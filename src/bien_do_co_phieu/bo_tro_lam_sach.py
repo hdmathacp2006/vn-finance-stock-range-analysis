@@ -1,5 +1,4 @@
 """Cac thao tac lam sach dung chung trong pipeline."""
-
 import numpy as np
 import pandas as pd
 
@@ -22,12 +21,13 @@ def split_sources(
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         ProjectError: Nhan nguon khac gia, mendeley, api hoac bi thieu.
     """
+    # Đảm bảo toàn bộ giá trị ở cột nguon chỉ thuộc đúng 3 nhãn cho phép
     if not df["nguon"].isin(["gia", "mendeley", "api"]).all():
         raise ProjectError("Cot nguon chua nhan khong hop le.")
-    # Tach va copy de khong sua du lieu dau vao.
+    # Tách từng nguồn kèm .copy() để thao tác sau không làm thay đổi df gốc
     prices = df[df["nguon"] == "gia"].copy()
-    catalog = df[df["nguon"] == "mendeley"].copy()  # Loc danh muc
-    api = df[df["nguon"] == "api"].copy()  # Loc API
+    catalog = df[df["nguon"] == "mendeley"].copy()  # Lọc danh mục Mendeley
+    api = df[df["nguon"] == "api"].copy()  # Lọc danh mục API
 
     return prices, catalog, api
 
@@ -44,12 +44,12 @@ def normalize_text(column: pd.Series) -> pd.Series:
     Ngoai le:
         AttributeError: Doi tuong khong ho tro thao tac tren cot.
     """
-    # chuyen cot thanh kieu str de tranh truong hop ca cot la Nan
-    # (python hieu la float)
+    # Ép sang kiểu "string" để tránh lỗi khi cả cột toàn NaN (pandas hiểu mặc định là float)
     column = column.astype("string")
-    column = column.str.normalize("NFC")  # Chuan hoa Unicode
-    column = column.str.split()  # Tach tu, bo khoang trang thua
-    column = column.str.join(" ")  # Ghep lai thanh chuoi
+    # Đưa dấu tiếng Việt về cùng dạng mã dựng sẵn NFC để so sánh chuỗi chính xác
+    column = column.str.normalize("NFC")
+    column = column.str.split()  # Cắt theo khoảng trắng, bỏ dấu cách thừa ở đầu/cuối/giữa
+    column = column.str.join(" ")  # Ghép lại các từ bằng đúng một dấu cách
 
     return column
 
@@ -66,8 +66,8 @@ def normalize_uppercase(column: pd.Series) -> pd.Series:
     Ngoai le:
         AttributeError: Doi tuong khong ho tro thao tac tren cot.
     """
-    column = normalize_text(column)  # Chuan hoa chuoi
-    column = column.str.upper()  # Chuyen thanh chu hoa
+    column = normalize_text(column)
+    column = column.str.upper()
 
     return column
 
@@ -87,7 +87,7 @@ def count_normalized_values(before: pd.Series, after: pd.Series) -> int:
     """
     valid = before.notna() & after.notna()
     changed = before[valid] != after[valid]
-    return int(changed.sum())
+    return int(changed.sum())  # Cộng tổng các giá trị True để ra số ô thay đổi
 
 
 def convert_data_types(table: pd.DataFrame, date_format: str) -> pd.DataFrame:
@@ -103,20 +103,21 @@ def convert_data_types(table: pd.DataFrame, date_format: str) -> pd.DataFrame:
     Ngoai le:
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
-    table = table.copy()  # Tranh thay doi bang goc
+    table = table.copy()  # Sao chép bảng để không sửa trực tiếp dữ liệu đầu vào
 
     table["date"] = pd.to_datetime(
         table["date"],
         format=date_format,
-        errors="coerce",  # Ngay khong hop le thanh NaT
+        errors="coerce",  # Ngày sai định dạng tự chuyển thành NaT thay vì văng lỗi
     )
 
     numeric_columns = ["open", "high", "low", "close", "volume"]
 
     for column in numeric_columns:
-        # Gia tri sai thanh NaN
+        # Giá trị không phải số (ví dụ "abc") tự chuyển thành NaN
         values = pd.to_numeric(table[column], errors="coerce")
-        table[column] = values.where(np.isfinite(values)) # thay cac gia tri inf,-inf thanh NaN
+        # Chỉ giữ số hữu hạn; các giá trị inf hoặc -inf bị đổi thành NaN
+        table[column] = values.where(np.isfinite(values))
     return table
 
 
@@ -134,13 +135,13 @@ def handle_missing_data(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         ProjectError: Mot cot bat buoc thieu toan bo gia tri.
     """
-    table = table.replace("", pd.NA)  # Doi chuoi rong thanh NA
+    table = table.replace("", pd.NA)  # Đổi chuỗi rỗng thành NA để thống nhất cách nhận diện
 
     for column_name in columns:
-        # neu ca bang la cac gia tri NA
+        # Nếu toàn bộ giá trị của một cột bắt buộc đều là NA thì dừng và báo lỗi
         if table[column_name].isna().all():
             raise ProjectError(f"{column_name} toan gia tri thieu.")
-    table = table.dropna(subset=columns)  # Loai dong thieu
+    table = table.dropna(subset=columns)  # Loại bỏ dòng bị thiếu ở bất kỳ cột bắt buộc nào
 
     return table
 
@@ -158,6 +159,7 @@ def count_missing_values(table: pd.DataFrame, columns: list[str]) -> int:
     Ngoai le:
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
+    # .sum() lần 1 đếm số ô thiếu theo từng cột; .sum() lần 2 cộng dồn tất cả các cột
     return int(table[columns].isna().sum().sum())
 
 
@@ -174,11 +176,11 @@ def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     Ngoai le:
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
     """
-    # Loai cac ban ghi trung hoan toan
+    # Các dòng giống hệt nhau ở mọi cột thì giữ lại 1 dòng đầu tiên
     table = table.drop_duplicates(keep="first")
 
-    # Loai toan bo cac ban ghi trung khoa con lai
-    # Neu hai gia tri khac nhau cung khoa, khong tu y chon mot ban.
+    # TH : gặp xung đột khóa , dòng nào còn trùng khóa mà khác giá trị thì loại bỏ cả 2.
+    # vì không có căn cứ chọn bản nào đúng
     table = table.drop_duplicates(subset=columns, keep=False)
 
     return table
@@ -200,7 +202,7 @@ def find_unmatched_tickers(
     Ngoai le:
         ProjectError: Khi thieu cot ticker o mot trong ba bang.
     """
-    # Dung chung trien khai voi CatalogJoiner de tranh trung lap code
+    # Gọi lại phương thức trong CatalogJoiner để tránh viết trùng logic
     return CatalogJoiner().find_unmatched(prices, catalog, api)
 
 
@@ -220,12 +222,12 @@ def merge_data(
     Ngoai le:
         ProjectError: Khi thieu cot, trung khoa danh muc hoac so dong doi.
     """
-    # Dung chung trien khai voi CatalogJoiner de tranh trung lap code
+    # Gọi lại phương thức trong CatalogJoiner để tránh viết trùng logic
     return CatalogJoiner().merge_sources(prices, catalog, api)
 
 
 def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
-    """Chi giu OHLC huu han, duong, dung quan he cao-thap va volume duong.
+    """Chi giu OHLC  duong, dung quan he cao-thap va volume duong.
 
     Tham so:
         table: DataFrame can xu ly.
@@ -237,10 +239,10 @@ def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         TypeError: Kieu du lieu khong phu hop phep bien doi.
     """
-    # Dieu kien 1: Khoi luong giao dich phai duong.
+    # Điều kiện 1: Khối lượng giao dịch phải lớn hơn 0
     valid_volume = table["volume"] > 0
 
-    # Dieu kien 2: Tat ca gia phai duong.
+    # Điều kiện 2: Cả bốn mức giá mở, cao, thấp, đóng đều phải dương
     positive_prices = (
         (table["open"] > 0)
         & (table["high"] > 0)
@@ -248,20 +250,21 @@ def validate_prices(table: pd.DataFrame) -> pd.DataFrame:
         & (table["close"] > 0)
     )
 
-    # Dieu kien 3: Gia cao nhat hop le.
+    # Điều kiện 3: Giá cao nhất phải lớn hơn hoặc bằng open, low và close
     valid_high = (
         (table["high"] >= table["open"])
         & (table["high"] >= table["low"])
         & (table["high"] >= table["close"])
     )
 
-    # Dieu kien 4: Gia thap nhat hop le.
+    # Điều kiện 4: Giá thấp nhất phải nhỏ hơn hoặc bằng open, high và close
     valid_low = (
         (table["low"] <= table["open"])
         & (table["low"] <= table["high"])
         & (table["low"] <= table["close"])
     )
 
+    # Kết hợp đồng thời cả 4 điều kiện bằng phép VÀ (&) theo từng dòng
     condition = valid_volume & positive_prices & valid_high & valid_low
     return table[condition]
 
@@ -279,8 +282,9 @@ def calculate_price_range(table: pd.DataFrame) -> pd.DataFrame:
         KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         TypeError: Kieu du lieu khong phu hop phep bien doi.
     """
-    table = table.copy()
+    table = table.copy()  # Sao chép bảng để không thêm cột vào bảng đầu vào
 
+    # Biên độ giá trong phiên tính theo % so với giá mở cửa
     table["range_pct"] = (table["high"] - table["low"]) / table["open"] * 100
 
     return table
@@ -302,11 +306,10 @@ def collect_removed_rows(
     Ngoai le:
         Khong co ngoai le rieng.
     """
-    # lay cac index cua truoc roi kiem tra cac index o sau co trong
-    # truoc khong roi nghich dao lai de lay nhung cai bi xoa theo index
+    # Tìm những dòng có index trong bảng before nhưng không còn trong after (dấu ~ là phủ định)
     condition = ~before.index.isin(after.index)
     table = before[condition].copy()
-    table["ly_do"] = reason
+    table["ly_do"] = reason  # Gắn thêm cột ghi nhãn lý do bị loại
 
     return table
 
@@ -336,7 +339,7 @@ class CatalogRules:
         Ngoai le:
             KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
-
+        # Đọc toàn bộ quy tắc lọc từ mục phan_tich trong cau_hinh.yaml
         self.date_format = config["dinh_dang_ngay"]
         self.start_date = config["tu_ngay"]
         self.end_date = config["den_truoc"]
@@ -356,15 +359,14 @@ class CatalogRules:
         Ngoai le:
             KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
-
-        table = table.replace("", pd.NA)  # Xu ly chuoi rong
-        # Dk1: Cung san - chi giu ma ma Mendeley va API ghi cung mot san giao dich.
+        table = table.replace("", pd.NA)  # Phòng trường hợp nếu gọi hàm riêng mà vẫn còn chuỗi rỗng
+        # Điều kiện 1: Hai nguồn Mendeley và API phải ghi cùng một sàn giao dịch
         same_market = table["market_history"] == table["market_api"]
 
-        # Chi giu san trong cau hinh.
+        # Điều kiện 2: Sàn phải nằm trong danh sách cấu hình (HOSE, HNX, UPCOM)
         valid_market = table["market_history"].isin(self.markets)
 
-        # Ca hai nguon deu phai co nhan nganh.
+        # Điều kiện 3: Cả hai nguồn đều phải có nhãn ngành (không thiếu)
         has_industry = table["industry"].notna() & table["sector"].notna()
 
         condition = same_market & valid_market & has_industry
@@ -382,34 +384,29 @@ class CatalogRules:
         Ngoai le:
             KeyError: Thieu cot hoac khoa cau hinh bat buoc.
         """
-
         table = table.copy()
 
-        # kiem tra co phieu co thuoc tai chinh khong
+        # Mendeley có 4 nhãn ngành tài chính nên dùng .isin(); API chỉ có 1 nhãn nên dùng ==
         finance_mendeley = table["industry"].isin(self.finance_industries)
         finance_api = table["sector"] == self.finance_sector
-        # Mendeley co nhieu nhan tai chinh, API dung nhan Finance.
 
         table["group"] = pd.NA
         table["subgroup"] = pd.NA
-        # Ca hai nguon deu xep vao nganh tai chinh
-        both_sources = finance_mendeley & finance_api
 
-        # Chi nguon Mendeley xep vao tai chinh
-        mendeley_only = finance_mendeley & ~finance_api
+        both_sources = finance_mendeley & finance_api  # Cả hai nguồn đều xếp tài chính
+        mendeley_only = finance_mendeley & ~finance_api  # Chỉ Mendeley xếp tài chính
+        api_only = ~finance_mendeley & finance_api  # Chỉ API (Hugging Face) xếp tài chính
 
-        # Chi nguon API xep vao tai chinh
-        api_only = ~finance_mendeley & finance_api
-
-        # Dua vao bang group
         table.loc[both_sources, "group"] = "ca_hai"
         table.loc[mendeley_only | api_only, "group"] = "chi_mot"
 
-        # Dua vao bang subgroup
+        # Gán nhãn chi tiết cột subgroup để biết chính xác nguồn nào xếp tài chính
         table.loc[both_sources, "subgroup"] = "ca_hai"
         table.loc[mendeley_only, "subgroup"] = "chi_mendeley"
         table.loc[api_only, "subgroup"] = "chi_hugging_face"
 
-        table["market"] = table["market_history"]  # lay = bang["market_api"] cung cho ket qua nhu nhau
+        # Hai cột sàn đã lọc khớp nhau ở bước trước nên lấy bên nào cũng cho cùng kết quả
+        table["market"] = table["market_history"]
 
-        return table.dropna(subset=["group"])  # loai nhung dong khong co trong bang
+        # Loại các mã không thuộc ngành tài chính ở cả hai nguồn (cột group vẫn là NA)
+        return table.dropna(subset=["group"])
