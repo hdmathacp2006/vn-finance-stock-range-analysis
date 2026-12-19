@@ -38,11 +38,15 @@ class RangeAnalyzer:
         ProjectError: Thieu tham so phan tich hoac seed sai kieu.
     """
 
-    def __init__(self, config: dict) -> None:
+    def __init__(
+        self, config: dict, priority: list[str] | None = None, seed: int | None = None
+    ) -> None:
         """Luu cau hinh phan tich da kiem tra va seed.
 
         Tham so:
-            config: Dict cau hinh.
+            config: Phan phan_tich hoac cau hinh day du cua ma goi cu.
+            priority: Nhan nganh can ra soat.
+            seed: Hat giong tu YAML.
 
         Tra ve:
             None.
@@ -50,14 +54,32 @@ class RangeAnalyzer:
         Ngoai le:
             ProjectError: Cau hinh thieu quy tac hoac sai kieu.
         """
-        if not isinstance(config, dict) or "phan_tich" not in config:
-            raise ProjectError("RangeAnalyzer: missing 'phan_tich' config")
-        raw_seed = config.get("seed", 20262)
+        if not isinstance(config, dict):
+            raise ProjectError("RangeAnalyzer: invalid config")
+        settings = config.get("phan_tich", config)
+        if not isinstance(settings, dict) or "thi_truong" not in settings:
+            raise ProjectError("RangeAnalyzer: missing analysis settings")
+        if priority is None:
+            priority = config.get("doi_chieu", {}).get("nhan_uu_tien", [])
+        raw_seed = config.get("seed") if seed is None else seed
         if isinstance(raw_seed, bool) or not isinstance(raw_seed, int):
-            raise ProjectError("RangeAnalyzer: invalid 'seed' in config")
-        self.config = config
-        self.settings = config["phan_tich"]
-        self.seed = int(raw_seed)
+            raise ProjectError("RangeAnalyzer: invalid seed")
+        self.settings = settings
+        self.priority = tuple(priority)
+        self.seed = raw_seed
+
+    @classmethod
+    def from_config(cls, config: dict) -> "RangeAnalyzer":
+        """Chi chuyen cac tham so tinh toan tu cau hinh da kiem tra.
+
+        Tham so:
+            config: Ket qua load_config().
+        Tra ve:
+            Bo tinh khong giu duong dan hay cau hinh nap tep.
+        Ngoai le:
+            ProjectError: Tham so phan tich khong hop le.
+        """
+        return cls(config["phan_tich"], config["doi_chieu"]["nhan_uu_tien"], config["seed"])
 
     @classmethod
     def from_config_path(
@@ -74,7 +96,7 @@ class RangeAnalyzer:
         Ngoai le:
             ProjectError: Khong doc duoc cau hinh YAML.
         """
-        return cls(load_config(config_path))
+        return cls.from_config(load_config(config_path))
 
     @property
     def markets(self) -> list[str]:
@@ -152,7 +174,11 @@ class RangeAnalyzer:
         """
         if not isinstance(other, RangeAnalyzer):
             return NotImplemented
-        return self.settings == other.settings and self.seed == other.seed
+        return (
+            self.settings == other.settings
+            and self.seed == other.seed
+            and self.priority == other.priority
+        )
 
     @staticmethod
     def validate_ranges(df: pd.DataFrame, grouping: list[str]) -> None:
