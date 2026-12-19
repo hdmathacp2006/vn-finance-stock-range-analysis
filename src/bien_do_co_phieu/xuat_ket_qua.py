@@ -14,7 +14,8 @@ from .lop_co_so import (
     rules_hash,
     write_json_mapping,
 )
-from .phan_tich import HfSubgroupAnalyzer, RangeAnalyzer, ReportChecks
+from .doi_chieu import CatalogTables, ReportChecks
+from .phan_tich import AnalysisResult, HfSubgroupAnalyzer
 
 DEFAULT_CLEAN_STATS = {
     "gia_tri_thieu": 0,
@@ -29,14 +30,23 @@ SOURCE_LABELS = (
 )
 
 AUDIT_NAMES = ("b5_khoa_khong_khop.csv", "b6_phien_bi_loai.csv")
-ANALYSIS_NAMES = (
-    "b1_tong_hop_theo_san_nhom.csv", "b2_chenh_lech_theo_san.csv",
-    "b3_tong_hop_nhom_con.csv", "b4_do_nhay_trong_so_nguong.csv",
-    "b7_trung_vi_theo_ma.csv", "b8_theo_quy.csv", "b9_bo_tung_ma.csv",
-    "b10_phan_ra_nhom_con_hf.csv", "b13_do_nhay_hai_danh_muc.csv",
-    "b14_hai_danh_muc_theo_quy.csv", "b15_bo_tung_ma_hai_danh_muc.csv",
-    "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv",
-)
+TABLE_FILES = {
+    "b1": "b1_tong_hop_theo_san_nhom.csv",
+    "b2": "b2_chenh_lech_theo_san.csv",
+    "b3": "b3_tong_hop_nhom_con.csv",
+    "b4": "b4_do_nhay_trong_so_nguong.csv",
+    "b7": "b7_trung_vi_theo_ma.csv",
+    "b8": "b8_theo_quy.csv",
+    "b9": "b9_bo_tung_ma.csv",
+    "b10": "b10_phan_ra_nhom_con_hf.csv",
+    "b13": "b13_do_nhay_hai_danh_muc.csv",
+    "b14": "b14_hai_danh_muc_theo_quy.csv",
+    "b15": "b15_bo_tung_ma_hai_danh_muc.csv",
+}
+
+
+CATALOG_FILES = ("so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv")
+ANALYSIS_NAMES = (*TABLE_FILES.values(), *CATALOG_FILES)
 LEGACY_ANALYSIS_NAMES = (
     "b10_hoi_quy_kiem_soat_ra_soat.csv",
     "b11_phan_loai_uu_tien_ra.csv",
@@ -272,65 +282,24 @@ def write_clean_outputs(
 
 
 def export_analysis_tables(
-    clean_df: pd.DataFrame,
-    bang_dir: Path,
-    analyzer: RangeAnalyzer,
-    subgroup_analyzer: HfSubgroupAnalyzer | None = None,
+    result: AnalysisResult, bang_dir: Path
 ) -> dict[str, pd.DataFrame]:
-    """Xuat cac bang thong ke mo ta, do nhay va phan ra nhom con HF ra CSV.
+    """Gan ten tep va ghi cac bang ma tang phan tich da ban giao.
 
     Tham so:
-        clean_df: DataFrame phien giao dich da lam sach.
-        bang_dir: Path thu muc luu cac tep bang CSV.
-        analyzer: Doi tuong RangeAnalyzer.
-        subgroup_analyzer: Doi tuong HfSubgroupAnalyzer tuy chon cho nhom con HF.
-
+        result: Bang va chi so cua mot lan phan tich.
+        bang_dir: Thu muc dau_ra.bang.
     Tra ve:
-        Dict anh xa tu ten tep CSV sang DataFrame da xuat.
-
+        Anh xa ten CSV toi chinh bang da tinh.
     Ngoai le:
-        ProjectError: Khi phan tich hoac ghi tep CSV bi loi.
+        ProjectError: Khong ghi duoc bang.
     """
-    bang_dir.mkdir(parents=True, exist_ok=True)
-    has_sub = "subgroup" in clean_df.columns
-    ticker_cols = ["market", "group", "subgroup"] if has_sub else [
-        "market",
-        "group",
-    ]
-    levels = analyzer.group_levels(clean_df)
-    gaps = analyzer.differences(levels)
-    tables: dict[str, pd.DataFrame] = {
-        "b1_tong_hop_theo_san_nhom.csv": levels,
-        "b2_chenh_lech_theo_san.csv": gaps,
-        "b4_do_nhay_trong_so_nguong.csv": analyzer.sensitivity(clean_df),
-        "b7_trung_vi_theo_ma.csv": analyzer.per_ticker(clean_df, ticker_cols),
-        "b8_theo_quy.csv": analyzer.quarterly_summary(clean_df),
-    }
-    if gaps["chenh_dpt"].notna().any():
-        tables["b9_bo_tung_ma.csv"] = analyzer.leave_one_out(clean_df)
-    else:
-        tables["b9_bo_tung_ma.csv"] = pd.DataFrame(columns=[
-            "market", "nhan_san", "ticker", "group", "median_ma_pct", "so_phien",
-            "chenh_goc_dpt", "chenh_moi_dpt", "thay_doi_dpt", "giu_nguyen_dau",
-        ])
-    if has_sub:
-        tables["b3_tong_hop_nhom_con.csv"] = analyzer.summarize(
-            clean_df, ["market", "subgroup"]
-        )
-        checks = ReportChecks(analyzer.config["doi_chieu"])
-        tables["b13_do_nhay_hai_danh_muc.csv"] = checks.weighting_sensitivity(
-            clean_df, analyzer.thresholds
-        )
-        tables["b14_hai_danh_muc_theo_quy.csv"] = checks.quarterly_catalogs(clean_df)
-        tables["b15_bo_tung_ma_hai_danh_muc.csv"] = checks.leave_one_out_catalogs(clean_df)
-    if (
-        has_sub
-        and subgroup_analyzer is not None
-        and {"industry", "sector"}.issubset(clean_df)
-        and clean_df["subgroup"].isin(["ca_hai", "chi_hugging_face"]).any()
-    ):
-        tables["b10_phan_ra_nhom_con_hf.csv"] = subgroup_analyzer.summarize_subgroups(clean_df)
+    tables = {TABLE_FILES[key]: frame for key, frame in result.tables.items()}
+    for name, frame in zip(CATALOG_FILES, result.catalogs, strict=True):
+        if frame is not None:
+            tables[name] = frame
     try:
+        bang_dir.mkdir(parents=True, exist_ok=True)
         for fname, frame in tables.items():
             frame.to_csv(bang_dir / fname, index=False)
     except OSError as exc:
@@ -338,6 +307,44 @@ def export_analysis_tables(
             f"{bang_dir}: failed to export tables ({exc})"
         ) from exc
     return tables
+
+
+def read_analysis_result(
+    receipt: dict, clean: pd.DataFrame, checks: ReportChecks
+) -> AnalysisResult:
+    """Doc cac bang da kiem SHA-256 khi chi chay buoc ve.
+
+    Tham so:
+        receipt: Metadata da qua valid_stage_receipt.
+        clean: Cac phien sach dung de bo sung gia dong cua.
+        checks: Bo doi chieu dung chung.
+    Tra ve:
+        Bang goc va du lieu tung ma de ve ma khong tinh lai trung vi.
+    Ngoai le:
+        ProjectError: Thieu bang hoac khong doc duoc CSV.
+    """
+    files = {Path(name).name: Path(name) for name in receipt["tep"]}
+    try:
+        frames = {
+            name: pd.read_csv(
+                path, float_precision="round_trip", keep_default_na=False, na_values=[""]
+            )
+            for name, path in files.items()
+        }
+        tables = {key: frames[name] for key, name in TABLE_FILES.items() if name in frames}
+        catalogs = CatalogTables(*(frames[name] for name in CATALOG_FILES))
+        hf_tickers = None
+        if "b10" in tables:
+            stocks = tables["b7"].rename(columns={"median_pct": "range_pct"})
+            metadata = checks.labels(clean)
+            if metadata is None:
+                raise ProjectError("HF chart: missing labels")
+            stocks = stocks.merge(metadata, on="ticker", validate="one_to_one")
+            hf = HfSubgroupAnalyzer(checks.analyzer, checks)
+            hf_tickers = hf.ticker_subgroups(clean, stocks)
+        return AnalysisResult(catalogs, tables, receipt["ket_qua"], hf_tickers)
+    except (KeyError, OSError, ValueError) as exc:
+        raise ProjectError(f"Cannot read analysis tables: {exc}") from exc
 
 
 def build_summary_payload(

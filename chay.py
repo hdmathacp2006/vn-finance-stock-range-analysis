@@ -21,7 +21,8 @@ from src.bien_do_co_phieu.lop_co_so import (
 )
 from src.bien_do_co_phieu.nap import DataLoader
 from src.bien_do_co_phieu.phan_tich import (
-    HfSubgroupAnalyzer,
+    AnalysisResult,
+    analyze_sessions,
     RangeAnalyzer,
     ReportChecks,
 )
@@ -30,6 +31,7 @@ from src.bien_do_co_phieu.xuat_ket_qua import (
     build_stage_logger,
     build_summary_payload,
     export_analysis_tables,
+    read_analysis_result,
     invalidate_outputs,
     read_interim_table,
     valid_stage_receipt,
@@ -70,9 +72,9 @@ class PipelineRunner:
         self.config = load_config(self.config_path)
         self.loader = DataLoader(self.config)
         self.snapshot_verifier = SourceSnapshotVerifier(self.config)
-        self.analyzer = RangeAnalyzer(self.config)
-        self.subgroup_analyzer = HfSubgroupAnalyzer(self.analyzer)
-        self.renderer = ChartRenderer(self.analyzer)
+        self.analyzer = RangeAnalyzer.from_config(self.config)
+        self.checks = ReportChecks(self.analyzer)
+        self.renderer = ChartRenderer(self.analyzer, checks=self.checks)
         log_path = Path(self.config["dau_ra"]["log"])
         self.logger, self._handler = build_stage_logger(log_path, f"bien_do.{id(self)}")
 
@@ -283,14 +285,14 @@ class PipelineRunner:
                 f"{clean_path}: failed to read clean CSV ({exc})"
             ) from exc
 
-    def run_analyze(self) -> dict[str, object]:
+    def run_analyze(self) -> AnalysisResult:
         """Thuc thi so sanh danh muc, thong ke mo ta, do nhay va phan ra nhom con HF.
 
         Tham so:
             Khong co (None).
 
         Tra ve:
-            Dict cac chi so tong hop chinh de ghi vao `tom_tat.json`.
+            Cac bang, chi so va du lieu ve cua lan tinh hien tai.
 
         Ngoai le:
             ProjectError: Khi thieu du lieu sach hoac phan tich that bai.
@@ -299,37 +301,21 @@ class PipelineRunner:
         clean_df = self.load_clean_table()
         invalidate_outputs(self.config, "phan-tich")
         bang_dir = Path(self.config["dau_ra"]["bang"])
-        tables = export_analysis_tables(
-            clean_df,
-            bang_dir,
-            self.analyzer,
-            self.subgroup_analyzer,
-        )
-        checks = ReportChecks(self.config["doi_chieu"])
-        ket_qua = checks.write(clean_df)
-        b10_key = "b10_phan_ra_nhom_con_hf.csv"
-        if b10_key in tables:
-            ket_qua.update(
-                self.subgroup_analyzer.summary_metrics(clean_df, table=tables[b10_key])
-            )
-        b14_key = "b14_hai_danh_muc_theo_quy.csv"
-        if b14_key in tables:
-            ket_qua.update(HfSubgroupAnalyzer.quarterly_summary_metrics(tables[b14_key]))
+        result = analyze_sessions(clean_df, self.checks)
+        tables = export_analysis_tables(result, bang_dir)
+        ket_qua = result.metrics
         paths = [bang_dir / name for name in tables]
-        paths.extend(bang_dir / name for name in (
-            "so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv"
-        ))
         write_stage_receipt(self.config, "thong_tin_phan_tich", paths, ket_qua)
         note = "So sanh danh muc, ma bat dong, do nhay va phan ra nhom con HF"
         n_rows = len(clean_df)
         self.log_stage("phan-tich", start_ts, n_rows, len(paths), note, output_unit="bang")
-        return ket_qua
+        return result
 
-    def run_charts(self) -> list[Path]:
-        """Ve va luu cac bieu do PNG vao thu muc `dau_ra.hinh`.
+    def run_charts(self, result: AnalysisResult | None = None) -> list[Path]:
+        """Ve va luu cac bieu do PNG vao thu muc dau_ra.hinh.
 
         Tham so:
-            Khong co (None).
+            result: Ket qua cua buoc phan tich khi chay tat-ca.
 
         Tra ve:
             Danh sach Path den cac tep anh PNG da tao.
@@ -340,24 +326,16 @@ class PipelineRunner:
         start_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         clean_df = self.load_clean_table()
         meta = read_json_mapping(Path(self.config["dau_ra"]["thong_tin_sach"]))
-        q_df: pd.DataFrame | None = None
-        sub_df: pd.DataFrame | None = None
-        if valid_stage_receipt(self.config, "thong_tin_phan_tich", meta):
+        receipt = valid_stage_receipt(self.config, "thong_tin_phan_tich", meta)
+        if receipt:
             invalidate_outputs(self.config, "bieu-do")
-            bang_dir = Path(self.config["dau_ra"]["bang"])
-            b14_path = bang_dir / "b14_hai_danh_muc_theo_quy.csv"
-            b10_path = bang_dir / "b10_phan_ra_nhom_con_hf.csv"
-            if b14_path.is_file():
-                q_df = pd.read_csv(b14_path)
-            if b10_path.is_file():
-                sub_df = pd.read_csv(b10_path)
+            if result is None:
+                result = read_analysis_result(receipt, clean_df, self.checks)
         else:
-            # Khong de bang phan tich cu ton tai khi quy tac da thay doi.
             invalidate_outputs(self.config, "phan-tich")
+            result = None
         hinh_dir = Path(self.config["dau_ra"]["hinh"])
-        paths = self.renderer.render(
-            clean_df, hinh_dir, quarterly=q_df, hf_subgroups=sub_df
-        )
+        paths = self.renderer.render(clean_df, hinh_dir, result=result)
         write_stage_receipt(self.config, "thong_tin_bieu_do", paths)
         row_count = len(clean_df)
         self.log_stage(
@@ -414,6 +392,7 @@ class PipelineRunner:
         t0 = time.perf_counter()
         self.logger.info("bat_dau_lan_chay=%s | yeu_cau=%s", datetime.now().isoformat(), stage)
         ket_qua: dict[str, object] | None = None
+        result = None
         steps = (
             ("nap", "lam-sach", "phan-tich", "bieu-do")
             if stage == "tat-ca"
@@ -425,9 +404,10 @@ class PipelineRunner:
             elif step == "lam-sach":
                 self.run_clean()
             elif step == "phan-tich":
-                ket_qua = self.run_analyze()
+                result = self.run_analyze()
+                ket_qua = result.metrics
             elif step == "bieu-do":
-                self.run_charts()
+                self.run_charts(result)
             print(f"[xong] {step}")
         self.write_summary(time.perf_counter() - t0, ket_qua=ket_qua)
 

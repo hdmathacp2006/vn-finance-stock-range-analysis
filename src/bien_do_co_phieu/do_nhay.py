@@ -8,6 +8,7 @@ import pandas as pd
 from .lop_co_so import ProjectError, order_markets, validate_columns
 
 if TYPE_CHECKING:
+    from .doi_chieu import ReportChecks
     from .thong_ke import RangeAnalyzer
 
 MARKET_GROUP = ["market", "group"]
@@ -25,23 +26,30 @@ class RangeSensitivity:
         Khong co.
     """
 
-    def __init__(self, analyzer: "RangeAnalyzer") -> None:
+    def __init__(
+        self, analyzer: "RangeAnalyzer", checks: "ReportChecks | None" = None
+    ) -> None:
         """Nhan bo tinh de dung lai cung quy tac thong ke.
 
         Tham so:
             analyzer: Bo tinh trung vi hai cap va chenh lech.
+            checks: Bo doi chieu dung chung khi so sanh hai danh muc.
         Tra ve:
             None.
         Ngoai le:
             Khong co.
         """
         self.analyzer = analyzer
+        self.checks = checks
 
-    def sensitivity(self, df: pd.DataFrame) -> pd.DataFrame:
+    def sensitivity(
+        self, df: pd.DataFrame, tickers: pd.DataFrame | None = None
+    ) -> pd.DataFrame:
         """So sanh hieu nhom theo trung vi hai cap, gop phien va nguong so phien.
 
         Tham so:
             df: DataFrame dau vao.
+            tickers: Bang cap ma da kiem tra, neu da tinh.
 
         Tra ve:
             DataFrame ket qua.
@@ -49,9 +57,10 @@ class RangeSensitivity:
         Ngoai le:
             ProjectError: Thieu nhom, sai nhan hoac bien do khong huu han.
         """
-        self.analyzer.validate_classification(df)
         sessions = pd.DataFrame(df, copy=False)
-        tickers = self.analyzer.per_ticker(sessions, MARKET_GROUP)
+        if tickers is None:
+            self.analyzer.validate_classification(df)
+            tickers = self.analyzer.per_ticker(sessions, MARKET_GROUP)
         if not tickers["group"].isin(FINANCE_GROUPS).all():
             raise ProjectError("Analysis input: invalid group label")
         base = self.analyzer.differences(self.analyzer.summarize_tickers(tickers, MARKET_GROUP))
@@ -168,6 +177,19 @@ class RangeSensitivity:
             )
         base_gap = float(base_gaps["chenh_dpt"].iloc[0])
         tickers = self.analyzer.per_ticker(sub_df, MARKET_GROUP)
+        return self.leave_one_out_tickers(tickers, base_gap)
+
+    def leave_one_out_tickers(self, tickers: pd.DataFrame, base_gap: float) -> pd.DataFrame:
+        """Bo tung ma cua mot san tren bang da tong hop.
+
+        Tham so:
+            tickers: Trung vi cac ma tren san du hai nhom.
+            base_gap: Hieu hai nhom truoc khi bo ma.
+        Tra ve:
+            Bang anh huong tung ma.
+        Ngoai le:
+            ProjectError: Nhom khong hop le.
+        """
         rows = [
             self.leave_one_out_row(tickers, base_gap, row)
             for _, row in tickers.iterrows()
@@ -225,3 +247,73 @@ class RangeSensitivity:
             "thay_doi_dpt": shift,
             "giu_nguyen_dau": bool(same_sign),
         }
+
+    def quarterly_catalogs(
+        self, clean: pd.DataFrame, stocks: pd.DataFrame | None = None
+    ) -> pd.DataFrame:
+        """Tinh chenh lech truc tiep hai danh muc theo tung quy.
+
+        Tham so:
+            clean: DataFrame phien giao dich co cot date.
+            stocks: Bang ma da kiem tra tren toan ky.
+
+        Tra ve:
+            DataFrame trung vi hai cap va co mau theo quy, san.
+
+        Ngoai le:
+            ProjectError: Ngay, phien hoac nhan khong hop le.
+        """
+        checks = self.checks
+        if checks is None:
+            raise ProjectError("Catalog quarterly: missing ReportChecks")
+        if stocks is None:
+            stocks = checks.stocks(clean)
+        validate_columns(clean, ["date"], "Catalog quarterly")
+        dates = pd.to_datetime(clean["date"], format="ISO8601", errors="coerce")
+        if dates.isna().any():
+            raise ProjectError("Catalog quarterly: invalid date")
+        ordered = pd.Index(
+            order_markets(stocks["market"], self.analyzer.markets), name="market"
+        )
+        by_quarter = self.analyzer.per_ticker(
+            clean.assign(quarter=dates.dt.to_period("Q").astype(str)),
+            ["quarter", "market", "subgroup"],
+        ).rename(columns={"median_pct": "range_pct"})
+        blocks = []
+        for quarter, part in by_quarter.groupby("quarter", sort=True):
+            blocks.append(checks.compare_tickers(part, ordered).assign(quarter=quarter))
+        return pd.concat(blocks, ignore_index=True)
+
+    def leave_one_out_catalogs(
+        self, stocks: pd.DataFrame, baseline: pd.DataFrame
+    ) -> pd.DataFrame:
+        """Bo tung ma va so voi hieu goc da tinh.
+
+        Tham so:
+            stocks: Bang cap ma cua ReportChecks.
+            baseline: Bang so sanh goc tren cung mau.
+        Tra ve:
+            Hieu goc, hieu moi va co mau sau khi bo ma.
+        Ngoai le:
+            ProjectError: Thieu bo doi chieu.
+        """
+        checks = self.checks
+        if checks is None:
+            raise ProjectError("Catalog leave one out: missing ReportChecks")
+        rows = []
+        for market, base in baseline.set_index("market")["chenh_nguon_dpt"].items():
+            part = stocks.loc[stocks["market"].eq(market)]
+            index = pd.Index([market], name="market")
+            for row in part.itertuples(index=False):
+                remaining = part.loc[part["ticker"].ne(row.ticker)]
+                after = checks.compare_tickers(remaining, index).iloc[0]
+                new = after["chenh_nguon_dpt"]
+                comparable = pd.notna(base) and pd.notna(new)
+                rows.append({"market": market, "ticker": row.ticker, "subgroup": row.subgroup,
+                             "chenh_goc_dpt": base, "chenh_moi_dpt": new,
+                             "thay_doi_dpt": new - base,
+                             "so_ma_mendeley_sau": after["so_ma_mendeley"],
+                             "so_ma_hf_sau": after["so_ma_hf"],
+                             "giu_nguyen_dau": bool((base * new > 0) or (base == new == 0))
+                             if comparable else pd.NA})
+        return pd.DataFrame(rows)

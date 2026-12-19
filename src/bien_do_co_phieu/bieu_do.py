@@ -5,10 +5,10 @@ import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
-from .cau_hinh import load_config
-from .do_nhay import FINANCE_GROUPS
+from .do_nhay import FINANCE_GROUPS, RangeSensitivity
 from .lop_co_so import ProjectError, order_markets
 from .phan_tich import (
+    AnalysisResult,
     HfSubgroupAnalyzer,
     RangeAnalyzer,
     ReportChecks,
@@ -50,11 +50,14 @@ class ChartRenderer:
         "h5_phan_ra_nhom_con_hf.png",
     )
 
-    def __init__(self, analyzer: RangeAnalyzer, dpi: int = 180) -> None:
+    def __init__(
+        self, analyzer: RangeAnalyzer, dpi: int = 180, *, checks: ReportChecks | None = None
+    ) -> None:
         """Khoi tao bo ve bieu do qua thanh phan (composition) voi RangeAnalyzer.
 
         Tham so:
             analyzer: RangeAnalyzer cung cap thong ke va cau hinh.
+            checks: Bo doi chieu cua lan chay.
             dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
 
         Tra ve:
@@ -68,6 +71,7 @@ class ChartRenderer:
         if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi < 150:
             raise ProjectError("ChartRenderer: dpi must be an int >= 150")
         self.analyzer = analyzer
+        self.checks = checks if checks is not None else ReportChecks(analyzer)
         self._dpi = dpi
 
     @classmethod
@@ -78,6 +82,7 @@ class ChartRenderer:
 
         Tham so:
             config_path: Duong dan tuong doi den tep cau hinh YAML.
+            checks: Bo doi chieu cua lan chay.
             dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
 
         Tra ve:
@@ -86,7 +91,7 @@ class ChartRenderer:
         Ngoai le:
             ProjectError: Khi cau hinh hoac `dpi` khong hop le.
         """
-        return cls(RangeAnalyzer(load_config(config_path)), dpi=dpi)
+        return cls(RangeAnalyzer.from_config_path(config_path), dpi=dpi)
 
     @property
     def dpi(self) -> int:
@@ -335,6 +340,7 @@ class ChartRenderer:
         output: Path,
         quarterly: pd.DataFrame | None = None,
         hf_subgroups: pd.DataFrame | None = None,
+        result: AnalysisResult | None = None,
     ) -> list[Path]:
         """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
 
@@ -342,6 +348,7 @@ class ChartRenderer:
             df: DataFrame phien giao dich da lam sach.
             output: Path thu muc dich luu anh.
             quarterly: Bang theo quy tinh san de tranh tinh lai (tuy chon).
+            result: Ket qua da tinh tu cung bang phien.
             hf_subgroups: Bang phan ra nhom con HF tinh san (tuy chon).
 
         Tra ve:
@@ -359,38 +366,38 @@ class ChartRenderer:
                     self.sensitivity_figure(gaps), output, "h2_do_nhay.png"
                 ),
             ]
-        doi_chieu = self.analyzer.config.get("doi_chieu")
-        if not isinstance(doi_chieu, dict):
-            raise ProjectError("ChartRenderer: missing 'doi_chieu' config")
-        checks = ReportChecks(doi_chieu)
-        has_labels = {"industry", "sector"}.issubset(df)
-        if {"industry", "sector"}.intersection(df) and not has_labels:
-            raise ProjectError("Can dong thoi hai cot industry va sector.")
-        if has_labels:
-            baseline, _, sensitivity = checks.tables(df)
+        checks = self.checks
+        hf_tickers = None
+        stocks = None
+        if result is None:
+            stocks = checks.stocks(df)
+            catalogs = checks.tables(df, stocks=stocks)
         else:
-            baseline = checks.compare_catalogs(df)
-            sensitivity = None
+            catalogs = result.catalogs
+            quarterly = result.tables["b14"]
+            hf_subgroups = result.tables.get("b10")
+            hf_tickers = result.hf_tickers
+        baseline, review, sensitivity = catalogs
         named_figures = catalog_figures(
             baseline, sensitivity, self.analyzer.market_labels
         )
         q_df = (
             quarterly if quarterly is not None
-            else checks.quarterly_catalogs(df) if "date" in df else None
+            else RangeSensitivity(self.analyzer, checks).quarterly_catalogs(df, stocks)
+            if "date" in df else None
         )
         if q_df is not None and not q_df.empty:
             named_figures.append(
                 ("h4_chenh_lech_theo_quy.png", self.quarterly_catalog_figure(q_df))
             )
-        if has_labels and df["subgroup"].isin(["ca_hai", "chi_hugging_face"]).any():
-            sub_analyzer = HfSubgroupAnalyzer(self.analyzer)
-            tickers = sub_analyzer.ticker_subgroups(df)
-            summary_tbl = (
-                hf_subgroups if hf_subgroups is not None and not hf_subgroups.empty
-                else sub_analyzer.summarize_subgroups(df, tickers=tickers)
-            )
+        if review is not None and baseline["so_ma_hf"].sum():
+            if hf_tickers is None:
+                sub_analyzer = HfSubgroupAnalyzer(self.analyzer, checks)
+                hf_tickers = sub_analyzer.ticker_subgroups(df, stocks)
+                if hf_subgroups is None or hf_subgroups.empty:
+                    hf_subgroups = sub_analyzer.summarize_subgroups(df, tickers=hf_tickers)
             named_figures.append(
-                ("h5_phan_ra_nhom_con_hf.png", self.hf_subgroup_figure(tickers, summary_tbl))
+                ("h5_phan_ra_nhom_con_hf.png", self.hf_subgroup_figure(hf_tickers, hf_subgroups))
             )
         return [
             self.save(fig, output, name)
@@ -411,6 +418,6 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     Ngoai le:
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """
-    return ChartRenderer(RangeAnalyzer(load_config())).render(
+    return ChartRenderer(RangeAnalyzer.from_config_path()).render(
         df, Path(thu_muc_ra)
     )

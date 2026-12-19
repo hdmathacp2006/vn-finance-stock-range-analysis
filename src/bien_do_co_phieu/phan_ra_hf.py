@@ -28,11 +28,14 @@ class HfSubgroupAnalyzer:
         ProjectError: Khi analyzer hoac danh sach nhan uu tien khong hop le.
     """
 
-    def __init__(self, analyzer: RangeAnalyzer) -> None:
+    def __init__(
+        self, analyzer: RangeAnalyzer, checks: ReportChecks | None = None
+    ) -> None:
         """Khoi tao bo phan ra nhom con HF qua thanh phan (composition) voi RangeAnalyzer.
 
         Tham so:
             analyzer: RangeAnalyzer cung cap cau hinh thi truong va nhan uu tien.
+            checks: Bo doi chieu cua cung lan phan tich.
 
         Tra ve:
             Khong tra ve gia tri (None).
@@ -42,16 +45,11 @@ class HfSubgroupAnalyzer:
         """
         if not isinstance(analyzer, RangeAnalyzer):
             raise ProjectError("HfSubgroupAnalyzer: invalid analyzer")
-        doi_chieu = analyzer.config.get("doi_chieu")
-        priority = doi_chieu.get("nhan_uu_tien") if isinstance(doi_chieu, dict) else None
-        if (
-            not isinstance(priority, list)
-            or not priority
-            or any(not isinstance(x, str) or not x.strip() for x in priority)
-        ):
-            raise ProjectError("HfSubgroupAnalyzer: missing doi_chieu.nhan_uu_tien")
         self.analyzer = analyzer
-        self._priority = tuple(priority)
+        self.checks = checks if checks is not None else ReportChecks(analyzer)
+        self._priority = self.checks.priority
+        if not self._priority:
+            raise ProjectError("HfSubgroupAnalyzer: missing doi_chieu.nhan_uu_tien")
 
     @property
     def priority_labels(self) -> tuple[str, ...]:
@@ -85,11 +83,14 @@ class HfSubgroupAnalyzer:
             f"markets={len(self.analyzer.markets)})"
         )
 
-    def ticker_subgroups(self, df: pd.DataFrame) -> pd.DataFrame:
+    def ticker_subgroups(
+        self, df: pd.DataFrame, stocks: pd.DataFrame | None = None
+    ) -> pd.DataFrame:
         """Gop du lieu cap ma cho danh muc HF va gan nhan 3 nhom con.
 
         Tham so:
-            df: DataFrame phien giao dich da lam sach co `industry` va `sector`.
+            df: DataFrame phien giao dich da lam sach co industry va sector.
+            stocks: Bang trung vi da gan nhan cua cung dau vao.
 
         Tra ve:
             DataFrame moi dong mot ma HF gom `nhom_hf`, `median_pct`, `so_phien` va `med_close`.
@@ -97,43 +98,25 @@ class HfSubgroupAnalyzer:
         Ngoai le:
             ProjectError: Khi thieu cot, trung nhan nganh hoac khong co ma HF nao.
         """
-        sessions = pd.DataFrame(df, copy=False)
-        validate_columns(sessions, ["ticker", "industry", "sector"], "HF subgroup")
-        ReportChecks.stocks(sessions)
-        meta = sessions[["ticker", "industry", "sector"]].drop_duplicates()
-        if meta["ticker"].duplicated().any():
-            raise ProjectError("HfSubgroupAnalyzer: conflicting source labels for a ticker")
-        label_map = meta.set_index("ticker")["industry"].to_dict()
-        hf_sessions = sessions[sessions["subgroup"].isin(["ca_hai", "chi_hugging_face"])]
-        if hf_sessions.empty:
+        if stocks is None:
+            stocks = self.checks.stocks(df)
+        validate_columns(stocks, ["industry", "sector"], "HF subgroup")
+        hf = self.checks.members(stocks, "hf")
+        if hf.empty:
             raise ProjectError("HfSubgroupAnalyzer: no Hugging Face tickers")
-        rows: list[dict[str, object]] = []
-        for (mkt, subgrp, tkr), sub in hf_sessions.groupby(
-            ["market", "subgroup", "ticker"], sort=True
-        ):
-            ind = str(label_map[tkr])
-            nhom_hf = (
-                "dong_thuan" if subgrp == "ca_hai"
-                else "bds_chi_hf" if ind in self._priority else "khac_chi_hf"
-            )
-            med_close = np.nan
-            if "close" in sub.columns:
-                c_vals = pd.to_numeric(sub["close"], errors="coerce").dropna()
-                c_vals = c_vals[np.isfinite(c_vals)]
-                if not c_vals.empty:
-                    med_close = float(c_vals.median())
-            arr = sub["range_pct"].to_numpy(dtype=float)
-            rows.append({
-                "market": str(mkt), "subgroup": str(subgrp), "ticker": str(tkr),
-                "industry": ind, "nhom_hf": nhom_hf,
-                "median_pct": float(np.median(arr)), "so_phien": int(len(arr)),
-                "med_close": med_close,
-            })
-        return (
-            pd.DataFrame(rows)
-            .sort_values(["market", "nhom_hf", "ticker"])
-            .reset_index(drop=True)
-        )
+        out = hf[["market", "subgroup", "ticker", "industry", "range_pct", "so_phien"]]
+        out = out.rename(columns={"range_pct": "median_pct"})
+        out.insert(4, "nhom_hf", np.select(
+            [out["subgroup"].eq("ca_hai").to_numpy(dtype=bool),
+             out["industry"].isin(self.priority_labels).to_numpy(dtype=bool)],
+            ["dong_thuan", "bds_chi_hf"], default="khac_chi_hf",
+        ))
+        out["med_close"] = np.nan
+        if "close" in df:
+            close = pd.to_numeric(df["close"], errors="coerce")
+            prices = close.where(np.isfinite(close)).groupby(df["ticker"]).median()
+            out["med_close"] = out["ticker"].map(prices)
+        return out.sort_values(["market", "nhom_hf", "ticker"]).reset_index(drop=True)
 
     def summarize_subgroups(
         self, df: pd.DataFrame, tickers: pd.DataFrame | None = None
