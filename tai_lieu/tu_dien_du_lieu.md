@@ -1,6 +1,6 @@
 # Từ điển dữ liệu
 
-**Đề tài:** Phân tích biên độ giá trong phiên của cổ phiếu tài chính Việt Nam.
+**Đề tài:** So sánh biên độ giá trong phiên của cổ phiếu tài chính Việt Nam theo hai danh mục phân ngành.
 
 ## 1. Thông tin chung
 
@@ -36,7 +36,7 @@
 
 **Lưu ý:** Kiểu dữ liệu trong bảng là kiểu logic sau làm sạch; tệp CSV không lưu kiểu dữ liệu Pandas. Các cột giá và khối lượng được chuyển sang kiểu số, không ép một kiểu số cụ thể. Nhãn `UPCOM` được dùng trong dữ liệu sạch; khi trình bày có thể hiển thị `UPCoM`.
 
-(*) CSV không nêu hệ số quy đổi tiền hoặc lô giao dịch. Giữ nguyên đơn vị gốc của Kaggle cho OHLC và volume. Dùng volume để lọc phiên dương và cùng với close (qua biến đổi `log1p`) làm biến kiểm soát quy mô giao dịch trong mô hình học máy bổ trợ. Khi nhân cả ba giá với cùng một hệ số dương, tỷ số (high − low)/open không đổi. Không dùng các giá trị này để suy ra giá trị giao dịch bằng VND.
+(*) CSV không nêu hệ số quy đổi tiền hoặc lô giao dịch. Giữ nguyên đơn vị gốc của Kaggle cho OHLC và volume. Chỉ giữ phiên có volume dương. Khi nhân cả ba giá với cùng một hệ số dương, tỷ số (high − low)/open không đổi. Không dùng các giá trị này để suy ra giá trị giao dịch bằng VND.
 
 ## 3. Ý nghĩa các nhãn phân loại
 
