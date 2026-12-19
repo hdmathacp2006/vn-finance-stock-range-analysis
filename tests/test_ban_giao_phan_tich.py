@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.bien_do_co_phieu.bieu_do import ChartRenderer
 from src.bien_do_co_phieu.cau_hinh import load_config
+from src.bien_do_co_phieu.du_lieu_ve import prepare_chart_data
 from src.bien_do_co_phieu.lop_co_so import ProjectError
 from src.bien_do_co_phieu.phan_tich import (
     RangeAnalyzer,
@@ -112,6 +113,10 @@ def test_tra_loi_cau_hoi_dung_chung_bang_goc(
     pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "so_sanh_danh_muc.csv"), baseline)
     pd.testing.assert_frame_equal(scenarios.iloc[:1][baseline.columns], baseline)
     before = list(calls)
-    renderer = ChartRenderer(checks.analyzer, checks=checks)
-    assert len(renderer.render(clean, tmp_path / "fig", result=result)) == 5
+    renderer = ChartRenderer.from_analyzer(checks.analyzer)
+    data = prepare_chart_data(clean, checks, result=result)
+    assert data.baseline is baseline and data.sensitivity is sensitivity
+    assert data.quarterly is result.tables["b14"] and data.subgroups is result.tables["b10"]
+    assert data.hf_tickers is result.hf_tickers
+    assert len(renderer.render(data, tmp_path / "fig")) == 5
     assert calls == before

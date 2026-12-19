@@ -25,7 +25,7 @@ from src.bien_do_co_phieu.cau_hinh import load_config
 from src.bien_do_co_phieu.lop_co_so import (
     ProjectError,
 )
-from src.bien_do_co_phieu.phan_tich import RangeAnalyzer
+from src.bien_do_co_phieu.phan_tich import RangeAnalyzer, ReportChecks
 from src.bien_do_co_phieu.xuat_ket_qua import ANALYSIS_NAMES, AUDIT_NAMES
 
 SAMPLE_CLEAN = Path("tests/du_lieu_mau/phien_sach_mau.csv")
@@ -82,11 +82,19 @@ def test_chart_renderer_render_dung_bang_truyen_vao(tmp_path: Path) -> None:
         {"quarter": "2022Q2", "market": "HOSE", "chenh_nguon_dpt": -0.5},
     ])
     custom_sub = pd.DataFrame([
-        {"market": "HOSE", "nhom_hf": "dong_thuan", "so_ma": 2, "median_pct": 2.0, "q1_pct": 1.0, "q3_pct": 3.0},
-        {"market": "HOSE", "nhom_hf": "bds_chi_hf", "so_ma": 2, "median_pct": 4.0, "q1_pct": 3.5, "q3_pct": 4.5},
+        {
+            "market": "HOSE", "nhom_hf": "dong_thuan", "so_ma": 2,
+            "median_pct": 2.0, "q1_pct": 1.0, "q3_pct": 3.0,
+        },
+        {
+            "market": "HOSE", "nhom_hf": "bds_chi_hf", "so_ma": 2,
+            "median_pct": 4.0, "q1_pct": 3.5, "q3_pct": 4.5,
+        },
     ])
-    paths = ChartRenderer(RangeAnalyzer(config)).render(
-        df, tmp_path / "with_tables", quarterly=custom_q, hf_subgroups=custom_sub
+    analyzer = RangeAnalyzer(config)
+    paths = ChartRenderer.from_analyzer(analyzer).render_sessions(
+        df, tmp_path / "with_tables", ReportChecks(analyzer),
+        quarterly=custom_q, hf_subgroups=custom_sub,
     )
     assert len(paths) == 5
     assert paths[-2].name == "h4_chenh_lech_theo_quy.png"
@@ -116,23 +124,57 @@ def test_ve_bieu_do_ca_bien(tmp_path: Path) -> None:
     with pytest.raises(ProjectError, match="range_pct"):
         ve_bieu_do(all_na, tmp_path / "all_na")
 
-    no_hf = df[df["subgroup"] == "chi_mendeley"].assign(industry="Trung gian tín dụng", sector="Retail")
+    no_hf = df[df["subgroup"] == "chi_mendeley"].assign(
+        industry="Trung gian tín dụng", sector="Retail",
+    )
     paths_4 = ve_bieu_do(no_hf, tmp_path / "no_hf")
     assert len(paths_4) == 4
 
 
 def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
     analyzer = RangeAnalyzer.from_config_path()
-    renderer = ChartRenderer(analyzer, dpi=180)
+    renderer = ChartRenderer(analyzer.market_labels, analyzer.markets, analyzer.seed, dpi=180)
     assert len(ChartRenderer.from_config_path(dpi=150)) == 5
     assert len(renderer) == 5
     assert renderer.dpi == 180
     assert "dpi=180" in repr(renderer)
-    assert renderer == renderer
+    assert renderer.market_labels(["HOSE", "XXX"])[1] == "XXX"
     with pytest.raises(ProjectError, match="dpi"):
-        ChartRenderer(analyzer, dpi=100)
+        ChartRenderer.from_analyzer(analyzer, dpi=100)
+    with pytest.raises(ProjectError, match="dpi"):
+        ChartRenderer({"HOSE": "HOSE"}, ["HOSE"], 1, dpi=True)  # type: ignore[arg-type]
     with pytest.raises(ProjectError, match="RangeAnalyzer"):
-        ChartRenderer("invalid")  # type: ignore[arg-type]
+        ChartRenderer.from_analyzer("invalid")  # type: ignore[arg-type]
+    with pytest.raises(ProjectError, match="market_labels"):
+        ChartRenderer("invalid", ["HOSE"], 1)  # type: ignore[arg-type]
+    with pytest.raises(ProjectError, match="markets"):
+        ChartRenderer({}, [], 1)
+    with pytest.raises(ProjectError, match="seed"):
+        ChartRenderer({}, ["HOSE"], "1")  # type: ignore[arg-type]
+
+
+def test_chart_renderer_luu_png_dung_dpi(tmp_path: Path) -> None:
+    from matplotlib.figure import Figure
+    from PIL import Image
+
+    sizes = {}
+    for dpi in (150, 200):
+        fig = Figure(figsize=(2, 1))
+        fig.subplots()
+        path = ChartRenderer({"HOSE": "HOSE"}, ["HOSE"], 1, dpi=dpi).save(
+            fig, tmp_path / str(dpi), "x.png"
+        )
+        sizes[dpi] = Image.open(path).size
+    assert sizes == {150: (300, 150), 200: (400, 200)}
+
+
+def test_chart_renderer_thieu_bang_baseline_bao_loi(tmp_path: Path) -> None:
+    from src.bien_do_co_phieu.du_lieu_ve import ChartData
+
+    renderer = ChartRenderer.from_config_path()
+    with pytest.raises(ProjectError, match="baseline"):
+        renderer.render(ChartData(), tmp_path / "x")
+    assert not (tmp_path / "x").exists()
 
 
 def build_mini_repo(root: Path, date_format: str = "%Y-%m-%d") -> Path:

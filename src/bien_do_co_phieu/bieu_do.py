@@ -1,18 +1,16 @@
 """Ve va xuat cac bieu do mo ta so sanh danh muc ra dinh dang PNG."""
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
-from .do_nhay import FINANCE_GROUPS, RangeSensitivity
+from .do_nhay import FINANCE_GROUPS
+from .doi_chieu import ReportChecks
+from .du_lieu_ve import ChartData, prepare_chart_data
 from .lop_co_so import ProjectError, order_markets
-from .phan_tich import (
-    AnalysisResult,
-    HfSubgroupAnalyzer,
-    RangeAnalyzer,
-    ReportChecks,
-)
+from .phan_tich import AnalysisResult, RangeAnalyzer
 from .trinh_bay_bieu_do import (
     COLORS,
     annotate_range_gaps,
@@ -29,17 +27,19 @@ SCENARIO_COLORS = ["#0F766E", "#D97706", "#2563EB", "#64748B", "#7C3AED"]
 
 
 class ChartRenderer:
-    """Tao cac bieu do PNG tu doi tuong RangeAnalyzer.
+    """Ve cac bieu do PNG tu cac bang da tinh, khong tinh lai so lieu.
 
     Tham so:
-        analyzer: Doi tuong RangeAnalyzer dung chung.
+        market_labels: Anh xa ma san noi bo sang nhan hien thi.
+        markets: Thu tu san tren truc hoanh.
+        seed: Hat giong cho do lech ngau nhien cua cac diem tren hinh.
         dpi: Do phan giai anh PNG (toi thieu 150).
 
     Tra ve:
         Thuc the ChartRenderer da khoi tao.
 
     Ngoai le:
-        ProjectError: Khi analyzer hoac gia tri dpi khong hop le.
+        ProjectError: Khi nhan san, thu tu san, seed hoac dpi khong hop le.
     """
 
     CHART_FILES = (
@@ -51,28 +51,61 @@ class ChartRenderer:
     )
 
     def __init__(
-        self, analyzer: RangeAnalyzer, dpi: int = 180, *, checks: ReportChecks | None = None
+        self,
+        market_labels: Mapping[str, str],
+        markets: Sequence[str],
+        seed: int,
+        dpi: int = 180,
     ) -> None:
-        """Khoi tao bo ve bieu do qua thanh phan (composition) voi RangeAnalyzer.
+        """Nhan nhan san, thu tu san, seed va DPI; khong giu bang du lieu.
 
         Tham so:
-            analyzer: RangeAnalyzer cung cap thong ke va cau hinh.
-            checks: Bo doi chieu cua lan chay.
+            market_labels: Anh xa ma san sang nhan hien thi.
+            markets: Danh sach ma san theo thu tu ve.
+            seed: Hat giong so nguyen (khong phai bool).
             dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
 
         Tra ve:
             Khong co (None).
 
         Ngoai le:
+            ProjectError: Khi mot tham so khong hop le.
+        """
+        if not isinstance(market_labels, Mapping) or not all(
+            isinstance(key, str) and isinstance(val, str)
+            for key, val in market_labels.items()
+        ):
+            raise ProjectError("ChartRenderer: invalid market_labels")
+        if isinstance(markets, str) or not markets or not all(
+            isinstance(code, str) for code in markets
+        ):
+            raise ProjectError("ChartRenderer: invalid markets")
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise ProjectError("ChartRenderer: seed must be an int")
+        if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi < 150:
+            raise ProjectError("ChartRenderer: dpi must be an int >= 150")
+        self.labels = dict(market_labels)
+        self.markets = list(markets)
+        self.seed = seed
+        self.dpi_value = dpi
+
+    @classmethod
+    def from_analyzer(cls, analyzer: RangeAnalyzer, dpi: int = 180) -> "ChartRenderer":
+        """Lay nhan san, thu tu san va seed tu RangeAnalyzer.
+
+        Tham so:
+            analyzer: RangeAnalyzer da kiem tra cau hinh.
+            dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
+
+        Tra ve:
+            Thuc the ChartRenderer da khoi tao.
+
+        Ngoai le:
             ProjectError: Khi `analyzer` hoac `dpi` khong hop le.
         """
         if not isinstance(analyzer, RangeAnalyzer):
             raise ProjectError("ChartRenderer: invalid RangeAnalyzer")
-        if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi < 150:
-            raise ProjectError("ChartRenderer: dpi must be an int >= 150")
-        self.analyzer = analyzer
-        self.checks = checks if checks is not None else ReportChecks(analyzer)
-        self._dpi = dpi
+        return cls(analyzer.market_labels, analyzer.markets, analyzer.seed, dpi)
 
     @classmethod
     def from_config_path(
@@ -82,7 +115,6 @@ class ChartRenderer:
 
         Tham so:
             config_path: Duong dan tuong doi den tep cau hinh YAML.
-            checks: Bo doi chieu cua lan chay.
             dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
 
         Tra ve:
@@ -91,7 +123,7 @@ class ChartRenderer:
         Ngoai le:
             ProjectError: Khi cau hinh hoac `dpi` khong hop le.
         """
-        return cls(RangeAnalyzer.from_config_path(config_path), dpi=dpi)
+        return cls.from_analyzer(RangeAnalyzer.from_config_path(config_path), dpi)
 
     @property
     def dpi(self) -> int:
@@ -106,7 +138,7 @@ class ChartRenderer:
         Ngoai le:
             Khong co (None).
         """
-        return self._dpi
+        return self.dpi_value
 
     def __repr__(self) -> str:
         """Tra ve chuoi bieu dien ro rang cua doi tuong ChartRenderer.
@@ -150,8 +182,7 @@ class ChartRenderer:
         Ngoai le:
             Khong co (None).
         """
-        labels = self.analyzer.market_labels
-        return [labels.get(str(code), str(code)) for code in markets]
+        return [self.labels.get(str(code), str(code)) for code in markets]
 
     style_axes = staticmethod(style_axes)
     style_legend = staticmethod(style_legend)
@@ -172,7 +203,7 @@ class ChartRenderer:
         raw_medians = levels.pivot(
             index="market", columns="group", values="median_pct"
         ).reindex(columns=FINANCE_GROUPS)
-        ordered = order_markets(raw_medians.index, self.analyzer.markets)
+        ordered = order_markets(raw_medians.index, self.markets)
         medians = raw_medians.reindex(ordered)
 
         fig = Figure(
@@ -204,7 +235,7 @@ class ChartRenderer:
         self.style_axes(
             ax,
             "Biên độ trong phiên theo thị trường và nhóm phân ngành",
-            range_subtitle(medians, self.analyzer.market_labels),
+            range_subtitle(medians, self.labels),
             "Thị trường",
             "Biên độ điển hình (%)",
         )
@@ -231,7 +262,7 @@ class ChartRenderer:
         ax = fig.subplots()
         markets = pd.Index(
             order_markets(
-                gaps["market"].drop_duplicates(), self.analyzer.markets
+                gaps["market"].drop_duplicates(), self.markets
             )
         )
         positions = np.arange(len(markets))
@@ -293,7 +324,7 @@ class ChartRenderer:
             output.mkdir(parents=True, exist_ok=True)
             if path.is_symlink():
                 raise ProjectError(f"{path}: image path is a symbolic link")
-            fig.savefig(path, dpi=self._dpi)
+            fig.savefig(path, dpi=self.dpi_value)
         except OSError as exc:
             raise ProjectError(f"{path}: cannot save chart ({exc})") from exc
         return path
@@ -311,7 +342,7 @@ class ChartRenderer:
             KeyError: Khi thieu cot bat buoc trong `quarterly`.
         """
         return quarterly_catalog_figure(
-            quarterly, self.analyzer.market_labels, self.analyzer.markets
+            quarterly, self.labels, self.markets
         )
 
     def hf_subgroup_figure(
@@ -330,25 +361,60 @@ class ChartRenderer:
             KeyError: Khi thieu cot bat buoc trong `tickers` hoac `summary`.
         """
         return hf_subgroup_figure(
-            tickers, summary, self.analyzer.market_labels,
-            self.analyzer.markets, self.analyzer.seed,
+            tickers, summary, self.labels,
+            self.markets, self.seed,
         )
 
-    def render(
+    def render(self, data: ChartData, output: Path) -> list[Path]:
+        """Dung Figure tu cac bang da san sang va luu PNG vao `output`.
+
+        Tham so:
+            data: Cac bang da tinh tu `prepare_chart_data`.
+            output: Path thu muc dich luu anh.
+
+        Tra ve:
+            Danh sach Path den cac tep PNG da tao.
+
+        Ngoai le:
+            ProjectError: Khi thieu bang can ve hoac ghi anh that bai.
+        """
+        if data.group_only:
+            return [
+                self.save(self.range_figure(data.levels), output, "h1_muc.png"),
+                self.save(self.sensitivity_figure(data.gaps), output, "h2_do_nhay.png"),
+            ]
+        if data.baseline is None:
+            raise ProjectError("ChartRenderer: missing baseline table")
+        named_figures = catalog_figures(data.baseline, data.sensitivity, self.labels)
+        if data.quarterly is not None and not data.quarterly.empty:
+            named_figures.append(
+                ("h4_chenh_lech_theo_quy.png", self.quarterly_catalog_figure(data.quarterly))
+            )
+        if data.hf_tickers is not None and data.subgroups is not None:
+            named_figures.append(
+                ("h5_phan_ra_nhom_con_hf.png",
+                 self.hf_subgroup_figure(data.hf_tickers, data.subgroups))
+            )
+        return [self.save(fig, output, name) for name, fig in named_figures]
+
+    def render_sessions(
         self,
         df: pd.DataFrame,
         output: Path,
+        checks: ReportChecks,
+        *,
+        result: AnalysisResult | None = None,
         quarterly: pd.DataFrame | None = None,
         hf_subgroups: pd.DataFrame | None = None,
-        result: AnalysisResult | None = None,
     ) -> list[Path]:
-        """Kiem tra du lieu va xuat toan bo bieu do PNG vao thu muc `output`.
+        """Chuyen tiep mong tu bang phien sang `prepare_chart_data` roi goi `render`.
 
         Tham so:
             df: DataFrame phien giao dich da lam sach.
             output: Path thu muc dich luu anh.
-            quarterly: Bang theo quy tinh san de tranh tinh lai (tuy chon).
-            result: Ket qua da tinh tu cung bang phien.
+            checks: Bo doi chieu dung de tinh bang con thieu.
+            result: Ket qua phan tich da co (tuy chon).
+            quarterly: Bang theo quy tinh san (tuy chon).
             hf_subgroups: Bang phan ra nhom con HF tinh san (tuy chon).
 
         Tra ve:
@@ -357,52 +423,10 @@ class ChartRenderer:
         Ngoai le:
             ProjectError: Khi kiem tra du lieu hoac ghi anh that bai.
         """
-        if "subgroup" not in df:
-            levels = self.analyzer.group_levels(df)
-            gaps = self.analyzer.sensitivity(df)
-            return [
-                self.save(self.range_figure(levels), output, "h1_muc.png"),
-                self.save(
-                    self.sensitivity_figure(gaps), output, "h2_do_nhay.png"
-                ),
-            ]
-        checks = self.checks
-        hf_tickers = None
-        stocks = None
-        if result is None:
-            stocks = checks.stocks(df)
-            catalogs = checks.tables(df, stocks=stocks)
-        else:
-            catalogs = result.catalogs
-            quarterly = result.tables["b14"]
-            hf_subgroups = result.tables.get("b10")
-            hf_tickers = result.hf_tickers
-        baseline, review, sensitivity = catalogs
-        named_figures = catalog_figures(
-            baseline, sensitivity, self.analyzer.market_labels
+        data = prepare_chart_data(
+            df, checks, result=result, quarterly=quarterly, hf_subgroups=hf_subgroups
         )
-        q_df = (
-            quarterly if quarterly is not None
-            else RangeSensitivity(self.analyzer, checks).quarterly_catalogs(df, stocks)
-            if "date" in df else None
-        )
-        if q_df is not None and not q_df.empty:
-            named_figures.append(
-                ("h4_chenh_lech_theo_quy.png", self.quarterly_catalog_figure(q_df))
-            )
-        if review is not None and baseline["so_ma_hf"].sum():
-            if hf_tickers is None:
-                sub_analyzer = HfSubgroupAnalyzer(self.analyzer, checks)
-                hf_tickers = sub_analyzer.ticker_subgroups(df, stocks)
-                if hf_subgroups is None or hf_subgroups.empty:
-                    hf_subgroups = sub_analyzer.summarize_subgroups(df, tickers=hf_tickers)
-            named_figures.append(
-                ("h5_phan_ra_nhom_con_hf.png", self.hf_subgroup_figure(hf_tickers, hf_subgroups))
-            )
-        return [
-            self.save(fig, output, name)
-            for name, fig in named_figures
-        ]
+        return self.render(data, output)
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
@@ -418,6 +442,7 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     Ngoai le:
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """
-    return ChartRenderer(RangeAnalyzer.from_config_path()).render(
-        df, Path(thu_muc_ra)
+    analyzer = RangeAnalyzer.from_config_path()
+    return ChartRenderer.from_analyzer(analyzer).render_sessions(
+        df, Path(thu_muc_ra), ReportChecks(analyzer)
     )

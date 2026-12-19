@@ -55,7 +55,8 @@ Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng
 
 ```text
 vn-finance-stock-range-analysis/
-|-- chay.py, cau_hinh.yaml, requirements.txt
+|-- chay.py              # Điểm vào CLI, parser và nơi ghép đối tượng
+|-- cau_hinh.yaml, requirements.txt
 |-- README.md, PHAN_CONG.md, DUONG_DAN_KHO.txt
 |-- data/
 |   |-- raw/             # ZIP giá, Company_list.csv và hf_pages/
@@ -92,13 +93,14 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị và số phiên từng mã, sau đó lấy trung vị, Q1, Q3 và cỡ mẫu giữa các mã. |
 | `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | So sánh hai nhóm rời nhau và dùng ReportChecks cho phép so sánh danh mục theo quý, bỏ từng mã. |
 | `HfSubgroupAnalyzer` | `src/bien_do_co_phieu/phan_ra_hf.py` | Dùng bảng cấp mã đã kiểm nhãn để phân tích ba nhóm con trong danh mục HF. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Dùng các bảng đã tính để vẽ PNG. Khi gọi API riêng, dùng chung bộ đối chiếu cho các hình. |
-| `PipelineRunner` | `chay.py` | Ghép các đối tượng, bàn giao kết quả cho xuat_ket_qua.py ghi CSV, JSON và cho ChartRenderer vẽ hình. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Nhận nhãn sàn, thứ tự sàn, seed và DPI khi khởi tạo. `render()` chỉ đọc `ChartData` đã sẵn sàng, dựng Figure và lưu PNG; `render_sessions()` chuyển DataFrame sang `prepare_chart_data` rồi gọi `render()`. |
+| `ChartData` | `src/bien_do_co_phieu/du_lieu_ve.py` | Gói bảng đầu vào của biểu đồ: baseline, bảng trước/sau, bảng theo quý, bảng nhóm con HF và điểm từng mã. `prepare_chart_data()` lấy bảng có sẵn hoặc gọi phép tính nghiệp vụ cho bảng còn thiếu. |
+| `PipelineRunner` | `src/bien_do_co_phieu/dieu_phoi.py` | Nhận bộ xác minh, bộ nạp, bộ đối chiếu và bộ vẽ qua `__init__`, điều phối bốn bước, ghi nhật ký và metadata. `chay.py` ghép các đối tượng thật qua `build_runner()` và giữ parser, điểm vào. |
 | `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Nhận RangeAnalyzer, kiểm tra nhãn, chọn mã của hai danh mục có giao, tính hiệu M trừ HF, bảng rà soát và độ nhạy theo trọng số, ngưỡng. |
 | `CatalogTables` | `src/bien_do_co_phieu/doi_chieu.py` | Bộ ba bảng so sánh gốc, mã cần rà và độ nhạy trước/sau. |
 | `AnalysisResult` | `src/bien_do_co_phieu/phan_tich.py` | Gói kết quả một lần phân tích gồm bảng, chỉ số và dữ liệu vẽ từng mã. |
 
-Các bộ đọc cùng thực hiện `DataSource.read` và được truyền vào `DataLoader` qua hàm khởi tạo. `PipelineRunner` dùng `SourceSnapshotVerifier` trước khi gọi bộ nạp và ghi hash đã kiểm vào metadata. `LamSachDuLieu` nhận nhật ký, quy tắc và bộ ghép `CatalogJoiner` qua hàm khởi tạo. Khi kiểm tra độ nhạy, `RangeSensitivity` nhận `RangeAnalyzer` để dùng lại phép tính trung vị và chênh lệch. Nhật ký làm sạch gọi `CleaningLog.__repr__`, bên trong dùng `__len__` để đếm các mốc. Thuộc tính `stats` trả bản sao bộ đếm và phương thức tĩnh `parse_non_negative` kiểm tra số đếm trước khi lưu. `thong_ke_lam_sach` kiểm tra nội dung, kiểu, thứ tự và chỉ mục của cặp bảng qua dấu vết trong `attrs`. Hãy truyền thẳng kết quả `lam_sach`, vì lưu rồi đọc CSV làm mất metadata.
+Các bộ đọc cùng thực hiện `DataSource.read` và được truyền vào `DataLoader` qua hàm khởi tạo. `build_runner()` trong `chay.py` tạo `SourceSnapshotVerifier` và `DataLoader` từ cùng cấu hình rồi truyền vào `PipelineRunner`; runner gọi bộ xác minh trước bộ nạp và ghi hash đã kiểm vào metadata. Khi chạy `tat-ca`, bảng của bước phân tích được chuyển thẳng cho `prepare_chart_data` và `ChartRenderer`, không tính lại; khi chạy `bieu-do` riêng, bước vẽ chỉ dùng bảng mà metadata đã xác minh liệt kê đủ và đúng lược đồ, nếu không thì tính lại từ bảng sạch. `LamSachDuLieu` nhận nhật ký, quy tắc và bộ ghép `CatalogJoiner` qua hàm khởi tạo. Khi kiểm tra độ nhạy, `RangeSensitivity` nhận `RangeAnalyzer` để dùng lại phép tính trung vị và chênh lệch. Nhật ký làm sạch gọi `CleaningLog.__repr__`, bên trong dùng `__len__` để đếm các mốc. Thuộc tính `stats` trả bản sao bộ đếm và phương thức tĩnh `parse_non_negative` kiểm tra số đếm trước khi lưu. `thong_ke_lam_sach` kiểm tra nội dung, kiểu, thứ tự và chỉ mục của cặp bảng qua dấu vết trong `attrs`. Hãy truyền thẳng kết quả `lam_sach`, vì lưu rồi đọc CSV làm mất metadata.
 
 ## Quyet dinh lam sach du lieu
 

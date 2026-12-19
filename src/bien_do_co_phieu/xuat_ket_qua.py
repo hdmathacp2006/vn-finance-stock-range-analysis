@@ -47,6 +47,15 @@ TABLE_FILES = {
 
 CATALOG_FILES = ("so_sanh_danh_muc.csv", "ma_can_ra_soat.csv", "do_nhay_danh_muc.csv")
 ANALYSIS_NAMES = (*TABLE_FILES.values(), *CATALOG_FILES)
+CHART_COLUMNS = {
+    CATALOG_FILES[0]: ("market", "so_ma_mendeley", "so_ma_chung", "so_ma_hf",
+                       "mendeley_pct", "hf_pct"),
+    CATALOG_FILES[1]: ("market", "ticker", "subgroup", "uu_tien_ra"),
+    CATALOG_FILES[2]: ("market", "hf_pct_truoc", "hf_pct_sau"),
+    TABLE_FILES["b7"]: ("market", "group", "subgroup", "ticker", "median_pct", "so_phien"),
+    TABLE_FILES["b10"]: ("market", "nhom_hf", "so_ma", "median_pct", "q1_pct", "q3_pct"),
+    TABLE_FILES["b14"]: ("market", "quarter", "chenh_nguon_dpt"),
+}
 LEGACY_ANALYSIS_NAMES = (
     "b10_hoi_quy_kiem_soat_ra_soat.csv",
     "b11_phan_loai_uu_tien_ra.csv",
@@ -311,7 +320,7 @@ def export_analysis_tables(
 
 def read_analysis_result(
     receipt: dict, clean: pd.DataFrame, checks: ReportChecks
-) -> AnalysisResult:
+) -> AnalysisResult | None:
     """Doc cac bang da kiem SHA-256 khi chi chay buoc ve.
 
     Tham so:
@@ -319,32 +328,45 @@ def read_analysis_result(
         clean: Cac phien sach dung de bo sung gia dong cua.
         checks: Bo doi chieu dung chung.
     Tra ve:
-        Bang goc va du lieu tung ma de ve ma khong tinh lai trung vi.
+        Bang goc va du lieu tung ma de ve ma khong tinh lai trung vi, hoac None
+        khi metadata khong liet ke du bang can ve hoac bang sai luoc do.
     Ngoai le:
-        ProjectError: Thieu bang hoac khong doc duoc CSV.
+        ProjectError: Khong doc duoc tep CSV da liet ke.
     """
     files = {Path(name).name: Path(name) for name in receipt["tep"]}
+    required = [*CATALOG_FILES, TABLE_FILES["b7"], TABLE_FILES["b14"]]
+    if any(name not in files for name in required):
+        return None
     try:
         frames = {
             name: pd.read_csv(
-                path, float_precision="round_trip", keep_default_na=False, na_values=[""]
+                files[name], float_precision="round_trip", keep_default_na=False, na_values=[""]
             )
-            for name, path in files.items()
+            for name in files
         }
-        tables = {key: frames[name] for key, name in TABLE_FILES.items() if name in frames}
-        catalogs = CatalogTables(*(frames[name] for name in CATALOG_FILES))
-        hf_tickers = None
-        if "b10" in tables:
-            stocks = tables["b7"].rename(columns={"median_pct": "range_pct"})
-            metadata = checks.labels(clean)
-            if metadata is None:
-                raise ProjectError("HF chart: missing labels")
-            stocks = stocks.merge(metadata, on="ticker", validate="one_to_one")
-            hf = HfSubgroupAnalyzer(checks.analyzer, checks)
-            hf_tickers = hf.ticker_subgroups(clean, stocks)
-        return AnalysisResult(catalogs, tables, receipt["ket_qua"], hf_tickers)
-    except (KeyError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         raise ProjectError(f"Cannot read analysis tables: {exc}") from exc
+    baseline = frames[CATALOG_FILES[0]]
+    needs_hf = "so_ma_hf" in baseline and bool(baseline["so_ma_hf"].sum())
+    if needs_hf and TABLE_FILES["b10"] not in files:
+        return None
+    for name, columns in CHART_COLUMNS.items():
+        if name in frames and not set(columns).issubset(frames[name].columns):
+            return None
+    tables = {key: frames[name] for key, name in TABLE_FILES.items() if name in frames}
+    catalogs = CatalogTables(*(frames[name] for name in CATALOG_FILES))
+    hf_tickers = None
+    if "b10" in tables:
+        stocks = tables["b7"].rename(columns={"median_pct": "range_pct"})
+        metadata = checks.labels(clean)
+        if metadata is None:
+            raise ProjectError("HF chart: missing labels")
+        try:
+            stocks = stocks.merge(metadata, on="ticker", validate="one_to_one")
+        except (KeyError, ValueError) as exc:
+            raise ProjectError(f"Cannot read analysis tables: {exc}") from exc
+        hf_tickers = HfSubgroupAnalyzer(checks.analyzer, checks).ticker_subgroups(clean, stocks)
+    return AnalysisResult(catalogs, tables, receipt["ket_qua"], hf_tickers)
 
 
 def build_summary_payload(

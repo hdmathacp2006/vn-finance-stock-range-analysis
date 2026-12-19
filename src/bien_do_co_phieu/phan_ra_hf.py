@@ -47,8 +47,8 @@ class HfSubgroupAnalyzer:
             raise ProjectError("HfSubgroupAnalyzer: invalid analyzer")
         self.analyzer = analyzer
         self.checks = checks if checks is not None else ReportChecks(analyzer)
-        self._priority = self.checks.priority
-        if not self._priority:
+        self.priority = self.checks.priority
+        if not self.priority:
             raise ProjectError("HfSubgroupAnalyzer: missing doi_chieu.nhan_uu_tien")
 
     @property
@@ -64,7 +64,7 @@ class HfSubgroupAnalyzer:
         Ngoai le:
             Khong co (None).
         """
-        return self._priority
+        return self.priority
 
     def __repr__(self) -> str:
         """Tra ve chuoi bieu dien ro rang cua doi tuong HfSubgroupAnalyzer.
@@ -79,7 +79,7 @@ class HfSubgroupAnalyzer:
             Khong co (None).
         """
         return (
-            f"{type(self).__name__}(priority={len(self._priority)}, "
+            f"{type(self).__name__}(priority={len(self.priority)}, "
             f"markets={len(self.analyzer.markets)})"
         )
 
@@ -111,12 +111,27 @@ class HfSubgroupAnalyzer:
              out["industry"].isin(self.priority_labels).to_numpy(dtype=bool)],
             ["dong_thuan", "bds_chi_hf"], default="khac_chi_hf",
         ))
-        out["med_close"] = np.nan
-        if "close" in df:
-            close = pd.to_numeric(df["close"], errors="coerce")
-            prices = close.where(np.isfinite(close)).groupby(df["ticker"]).median()
-            out["med_close"] = out["ticker"].map(prices)
+        out["med_close"] = out["ticker"].map(self.close_medians(df))
         return out.sort_values(["market", "nhom_hf", "ticker"]).reset_index(drop=True)
+
+    @staticmethod
+    def close_medians(df: pd.DataFrame) -> pd.Series:
+        """Tinh rieng trung vi gia dong cua theo ma tu cot `close`.
+
+        Tham so:
+            df: DataFrame phien giao dich da lam sach.
+
+        Tra ve:
+            Series theo ma; rong khi khong co cot `close`, de gia tri khuyet
+            duoc giu nguyen neu ma khong co gia huu han nao.
+
+        Ngoai le:
+            Khong co (None).
+        """
+        if "close" not in df:
+            return pd.Series(dtype=float)
+        close = pd.to_numeric(df["close"], errors="coerce")
+        return close.where(np.isfinite(close)).groupby(df["ticker"]).median()
 
     def summarize_subgroups(
         self, df: pd.DataFrame, tickers: pd.DataFrame | None = None
