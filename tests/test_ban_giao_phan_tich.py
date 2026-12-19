@@ -102,6 +102,10 @@ def test_tra_loi_cau_hoi_dung_chung_bang_goc(
     assert result.tables["b15"]["chenh_goc_dpt"].eq(-2).all()
     assert result.tables["b14"]["chenh_nguon_dpt"].tolist() == [-2, 0]
     scenarios = result.tables["b13"]
+    expected = ["", "", "B, C", "A, B, C"]
+    assert scenarios.columns[-1] == "ma_bi_loai"
+    assert scenarios["ma_bi_loai"].tolist() == expected
+    assert scenarios.loc[2, "so_ma_chung"] == scenarios.loc[2, "so_ma_hop"] == 1
     assert scenarios["nguong_phien"].tolist() == [0, 0, 2, 3]
     assert scenarios["chenh_nguon_dpt"].iloc[:3].tolist() == [-2, 0, 0]
     assert scenarios.loc[3, "so_ma_hf"] == scenarios.loc[3, "so_ma_mendeley"] == 0
@@ -109,6 +113,9 @@ def test_tra_loi_cau_hoi_dung_chung_bang_goc(
     assert result.metrics["chenh_nguon_dpt_hose"] == -2
     assert result.metrics["so_ma_uu_tien_ra"] == 1
     tables = export_analysis_tables(result, tmp_path)
+    exported = pd.read_csv(tmp_path / "b13_do_nhay_hai_danh_muc.csv", keep_default_na=False)
+    assert exported["ma_bi_loai"].tolist() == expected
+    assert exported.loc[3, "chenh_nguon_dpt"] == ""
     assert tables["so_sanh_danh_muc.csv"] is baseline
     pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "so_sanh_danh_muc.csv"), baseline)
     pd.testing.assert_frame_equal(scenarios.iloc[:1][baseline.columns], baseline)
