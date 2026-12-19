@@ -197,11 +197,19 @@ Nếu ghép trong ngay từ đầu, nhóm sẽ mất dấu 365 mã thiếu ở �
 \clearpage\section{Thiết kế lớp}
 \begin{figure}[!htb]
 \centering
-\begin{tikzpicture}[every node/.style={font=\sffamily\fontsize{10.2}{11}\selectfont},b/.style={draw=teal!65!black,rounded corners=2pt,fill=teal!7,minimum height=.54cm,inner sep=3pt},a/.style={-{Latex[length=1.6mm]},draw=teal!65!black},p/.style={b,fill=orange!12,draw=orange!70!black}]
+\begin{tikzpicture}[
+  every node/.style={font=\sffamily\fontsize{10.2}{11}\selectfont},
+  b/.style={draw=teal!65!black,rounded corners=2pt,fill=teal!7,minimum height=.54cm,inner sep=3pt},
+  p/.style={b,fill=orange!12,draw=orange!70!black},
+  relation/.style={draw=teal!65!black},
+  reference/.style={relation,-{Straight Barb[length=1.6mm,width=1.3mm]}},
+  uses/.style={reference,dashed},
+  inherits/.style={relation,-{Triangle[open,length=2mm,width=2mm]}}
+]
 \node[b,fill=teal!75!black,text=white] (r) at (7,-0) {PipelineRunner};
 \node[b] (v) at (2,-1) {SourceSnapshotVerifier};
 \node[b] (l) at (5.4,-1) {DataLoader};
-\node[b] (d) at (5.4,-2) {DataSource};
+\node[b,align=center] (d) at (5.4,-2) {{\scriptsize\guillemotleft abstract\guillemotright}\\DataSource};
 \node[b] (z) at (2,-2) {ZipPriceSource};
 \node[b] (y) at (2,-2.85) {CatalogCsvSource};
 \node[b] (x) at (2,-3.7) {PaginatedApiSource};
@@ -218,23 +226,30 @@ Nếu ghép trong ngay từ đầu, nhóm sẽ mất dấu 365 mã thiếu ở �
 \node[p] (cd) at (12.1,-2) {ChartData};
 \node[b] (g) at (12.1,-1) {ChartRenderer};
 \node[b] (er) at (2,-5.8) {ProjectError};
-\draw (r.south)--(7,-.5) (2,-.5)--(12.1,-.5);
-\foreach \n in {v,l,c,g}{\draw[a] (\n.north |- 0,-.5)--(\n.north);}
-\draw[a] (l)--(d);
-\foreach \n in {z,y,x}{\draw[a,dashed] (\n.east)--(4,0 |- \n.east)|-(d.west);}
-\draw[a] (c)--(an);
-\draw[a] (se.east)-|([xshift=-5mm]an.south);
-\draw[a] (hf.west)-|([xshift=5mm]an.south);
-\draw[a] (se.north)--(5.85,-2.46)-|(7.13,-1)--(c.west);
-\draw[a] (hf.north)--(12.1,-2.46)-|(10.33,-1)--(c.east);
-\draw[a,dotted,thick] (g)--(cd);
-\draw (ls.north)--(2,-4.3)--(12.1,-4.3);
-\foreach \n in {lo,ru,jo}{\draw[a] (\n.north |- 0,-4.3)--(\n.north);}
+\draw[relation] (r.south)--(7,-.5) (2,-.5)--(12.1,-.5);
+\foreach \n in {v,l,c,g}{\draw[reference] (\n.north |- 0,-.5)--(\n.north);}
+\draw[reference] (l)--(d);
+\draw[relation] (x.east)--(4,-3.7)--(4,-2);
+\draw[relation] (y.east)--(4,-2.85);
+\draw[relation] (z.east)--(4,-2);
+\draw[inherits] (4,-2)--(d.west);
+\draw[reference] (c)--(an);
+\draw[reference] (se.east)-|([xshift=-5mm]an.south);
+\draw[reference] (hf.west)-|([xshift=5mm]an.south);
+\draw[reference] (se.north)--(5.85,-2.62)-|(7.13,-1)--(c.west);
+\draw[reference] (hf.north)--(12.1,-2.46)-|(10.33,-1)--(c.east);
+\draw[uses] (g)--(cd);
+\draw[uses] (r.west)--(0,0)
+  -- node[midway,above,sloped,font=\sffamily\scriptsize,inner sep=2pt] {tạo và gọi}
+  (0,-4.83)--(ls.west);
+\draw[relation] (ls.north)--(2,-4.3)--(12.1,-4.3);
+\foreach \n in {lo,ru,jo}{\draw[reference] (\n.north |- 0,-4.3)--(\n.north);}
 \node (ex) at (5.4,-5.8) {Exception};
-\draw[a,dashed] (er)--(ex);
-\draw[a] (re)--(ca);
+\draw[inherits] (er)--(ex);
+\draw[reference] (re)--(ca);
 \end{tikzpicture}
-\caption{Nét liền chỉ quan hệ chứa, nét đứt chỉ kế thừa, nét chấm chỉ dữ liệu đầu vào.}
+\par\smallskip{\small \texttt{prepare\_chart\_data()} lấy \texttt{AnalysisResult} và tạo \texttt{ChartData}.\par}
+\caption{Nét liền chỉ tham chiếu. Nét đứt chỉ sử dụng. Tam giác rỗng chỉ lớp cha.}
 
 \end{figure}
 
@@ -375,5 +390,4 @@ Trần Phương Thảo & Phân tích theo quý, bỏ từng mã, \code{HfSubgrou
 \emph{Phạm vi thống kê.} Tính đến commit \code{fa5c43f}, không tính commit gộp nhánh. Sáu commit của hai tài khoản tự động không được gán cho thành viên nào.\par
 \textbf{Từ tháng 11 đến giữa tháng 12.} Phước Hùng chuẩn bị nguồn dữ liệu, Phi Hùng xây dựng quy tắc làm sạch. Từ ngày 07/12, Nhật và Thảo cùng tham gia phân tích và trình bày kết quả. Nhóm theo dõi số phiên sau từng điều kiện lọc để có thể giải thích vì sao một mã rời khỏi mẫu.\par
 \textbf{Ngày 18--19/12.} Phước Hùng tách phần xác minh tệp (\code{585d0c1}). Phi Hùng tách \code{CatalogJoiner} để kiểm tra phép ghép độc lập (\code{c829d16}). Nhật dùng chung phép tính trung vị hai cấp (\code{610508e}) và tách đối chiếu danh mục khỏi ghi tệp (\code{2497e5e}). Thảo chỉnh \code{PipelineRunner} để nhận thành phần qua hàm khởi tạo và chuyển bảng sang bước vẽ qua \code{ChartData} (\code{fa5c43f}).\par
-\textbf{Công cụ hỗ trợ.} Nhóm dùng công cụ hỗ trợ sinh mã và biên tập. Mỗi thành viên chịu trách nhiệm kiểm tra, giải thích và điều chỉnh phần việc của mình.
 \end{document}
