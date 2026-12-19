@@ -252,7 +252,7 @@ class ReportChecks:
             baseline: Bang so sanh goc cua cung dau vao.
 
         Tra ve:
-            DataFrame ket qua va co mau cua moi kich ban theo san.
+            Ket qua, co mau va cac ma bi loai theo nguong tren tung san.
 
         Ngoai le:
             ProjectError: Du lieu hoac nhom con khong hop le.
@@ -269,14 +269,20 @@ class ReportChecks:
             pooled[f"{name}_pct"] = subset.groupby("market")["range_pct"].median()
         pooled["chenh_nguon_dpt"] = pooled["mendeley_pct"] - pooled["hf_pct"]
         blocks = [
-            baseline.assign(kich_ban="theo_ma", nguong_phien=0),
-            pooled.reset_index().assign(kich_ban="gop_phien", nguong_phien=0),
+            baseline.assign(kich_ban="theo_ma", nguong_phien=0, ma_bi_loai=""),
+            pooled.reset_index().assign(kich_ban="gop_phien", nguong_phien=0, ma_bi_loai=""),
         ]
         cutoffs = self.analyzer.thresholds if thresholds is None else thresholds
         for cutoff in cutoffs:
-            eligible = stocks.loc[stocks["so_phien"].ge(cutoff)]
-            blocks.append(self.compare_tickers(eligible, markets).assign(
-                kich_ban="nguong_phien", nguong_phien=cutoff
+            eligible = stocks["so_phien"].ge(cutoff)
+            excluded = (
+                stocks.loc[~eligible].sort_values("ticker")
+                .groupby("market")["ticker"].agg(", ".join)
+            )
+            comparison = self.compare_tickers(stocks.loc[eligible], markets)
+            blocks.append(comparison.assign(
+                kich_ban="nguong_phien", nguong_phien=cutoff,
+                ma_bi_loai=[excluded.get(market, "") for market in comparison["market"]],
             ))
         return pd.concat(blocks, ignore_index=True)
 
