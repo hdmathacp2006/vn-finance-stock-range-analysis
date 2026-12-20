@@ -20,6 +20,7 @@ def test_lam_sach_bang_rong() -> None:
     """Kiem tra ProjectError khi DataFrame dau vao rong."""
     df = pd.DataFrame(columns=["nguon", "ticker"])
 
+    # pytest.raises kiểm tra hàm BẮT BUỘC phải ném ProjectError; không ném lỗi là test fail
     with pytest.raises(ProjectError):
         lam_sach(df)
 
@@ -28,6 +29,7 @@ def test_lam_sach_thieu_cot() -> None:
     """Kiem tra ProjectError khi thieu cot bat buoc."""
     df = pd.DataFrame({"nguon": ["gia"]})
 
+    # pytest.raises kiểm tra hàm BẮT BUỘC phải ném ProjectError; không ném lỗi là test fail
     with pytest.raises(ProjectError):
         lam_sach(df)
 
@@ -88,6 +90,7 @@ def test_lam_sach_binh_thuong() -> None:
     assert cleaned.iloc[0]["market"] == "HOSE"
     assert cleaned.iloc[0]["group"] == "ca_hai"
     assert cleaned.iloc[0]["subgroup"] == "ca_hai"
+    # approx so sánh số thực có dung sai nhỏ: (110 - 90) / 100 * 100 = 20.0%
     assert cleaned.iloc[0]["range_pct"] == pytest.approx(20.0)
 
 
@@ -95,12 +98,15 @@ def build_dirty_sample_data() -> pd.DataFrame:
     """Tao du lieu mau co dong trung, thieu va gia tri loi."""
     df = build_sample_data()
 
+    # Dòng trùng y hệt dòng giá đầu tiên (iloc[[0]] giữ dạng DataFrame 1 dòng)
     dup_row = df.iloc[[0]].copy()
 
+    # Dòng bị thiếu khối lượng (volume = None) ở ngày khác
     missing_row = df.iloc[[0]].copy()
     missing_row["date"] = "2022-01-05"
     missing_row["volume"] = None
 
+    # Dòng bị sai kiểu dữ liệu (open = "abc" thay vì số)
     bad_type_row = df.iloc[[0]].copy()
     bad_type_row["date"] = "2022-01-06"
     bad_type_row["open"] = "abc"
@@ -108,6 +114,7 @@ def build_dirty_sample_data() -> pd.DataFrame:
     return pd.concat([df, dup_row, missing_row, bad_type_row], ignore_index=True)
 
 
+# Chạy test này 2 lần với raw_dup_count = 0 rồi = 1 để đảm bảo không cộng trùng log lúc nạp
 @pytest.mark.parametrize("raw_dup_count", [0, 1])
 def test_thong_ke_lam_sach_binh_thuong(raw_dup_count: int) -> None:
     """Doi chieu bo dem tinh tay, tranh dem trung hai lan."""
@@ -134,11 +141,13 @@ def test_thong_ke_lam_sach_thieu_thong_ke() -> None:
     cleaned = lam_sach(df)
 
     stats = cleaned.attrs["cleaning_stats"]
+    # Thử 3 kiểu làm hỏng stats: thừa khóa, số âm, và kiểu bool (True) -> đều phải báo lỗi
     for invalid in (dict(stats, extra=1), dict(stats, kieu_sai=-1), dict(stats, kieu_sai=True)):
         cleaned.attrs["cleaning_stats"] = invalid
         with pytest.raises(ProjectError):
             thong_ke_lam_sach(df, cleaned)
 
+    # Xóa hẳn khóa cleaning_stats trong attrs -> cũng phải báo ProjectError
     del cleaned.attrs["cleaning_stats"]
 
     with pytest.raises(ProjectError):
@@ -169,6 +178,7 @@ def test_lam_sach_tinh_nhat_quan() -> None:
 def test_thong_ke_lam_sach_khong_cong_chan_doan_khi_nap() -> None:
     """Dem moi dong trung duoc xu ly mot lan."""
     df = pd.read_csv("tests/du_lieu_mau/lam_sach_mau.csv", dtype=str)
+    # Gắn thêm thông tin chẩn đoán lúc nạp để kiểm chứng thong_ke_lam_sach không cộng lặp
     df.attrs.update(gia_tho_trung=1, thieu_ngoai_ky=2, sai_kieu_ngoai_ky=3)
 
     assert thong_ke_lam_sach(df, lam_sach(df)) == {
@@ -179,14 +189,17 @@ def test_thong_ke_lam_sach_khong_cong_chan_doan_khi_nap() -> None:
     }
 
 
+# Chạy 2 lần: gán "inf" vào cột high rồi vào cột volume để kiểm tra lọc giá trị vô hạn
 @pytest.mark.parametrize("cot", ["high", "volume"])
 def test_lam_sach_loai_gia_tri_vo_han(cot: str) -> None:
     df = build_sample_data()
+    # **{cot: "inf"} truyền tên cột động vào assign() (high="inf" hoặc volume="inf")
     dong_loi = df.iloc[[0]].assign(date="2022-01-06", **{cot: "inf"})
     truoc = pd.concat([df, dong_loi], ignore_index=True)
 
     sau = lam_sach(truoc)
 
+    # Dòng ngày 2022-01-06 chứa "inf" phải bị loại và ghi nhận đúng 1 ô kieu_sai
     assert sau["date"].max() < pd.Timestamp("2022-01-06")
     assert thong_ke_lam_sach(truoc, sau)["kieu_sai"] == 1
 
@@ -196,8 +209,10 @@ def test_xung_dot_khoa_va_trung_hoan_toan() -> None:
     base = build_sample_data()
     first = base.iloc[[0]]
     later = first.assign(date="2022-01-05")
+    # Gồm: dòng gốc + 1 bản trùng y hệt (bỏ 1) + 1 bản khác close (xung đột -> bỏ cả 2) + ngày mới
     raw = pd.concat([base, first, first.assign(close="106"), later], ignore_index=True)
     result = lam_sach(raw)
+    # Chỉ còn lại duy nhất ngày 2022-01-05 không bị xung đột
     assert result["date"].tolist() == [pd.Timestamp("2022-01-05")]
     steps = result.attrs["cleaning_steps"]
     assert steps["gia_sau_xu_ly_trung_trung_het"] == 1
@@ -212,18 +227,22 @@ def test_reuse_cleaner_resets_log_and_rejects_unknown_source():
 
     raw = build_dirty_sample_data()
     cleaner = LamSachDuLieu(CleaningLog(), CatalogRules(load_config()["phan_tich"]))
+    # Gọi process() 2 lần trên cùng đối tượng cleaner -> log.reset() giúp thống kê không bị cộng dồn
     first, second = cleaner.process(raw), cleaner.process(raw)
     pd.testing.assert_frame_equal(first, second)
     assert first.attrs["cleaning_stats"] == second.attrs["cleaning_stats"]
+    # Thêm dòng có nguon="unknown" -> phải báo ProjectError chứa chữ "nguon"
     with pytest.raises(ProjectError, match="nguon"):
         cleaner.process(pd.concat([raw, raw.iloc[[0]].assign(nguon="unknown")]))
 
 
 def test_lam_sach_window_and_empty_result():
     raw = build_sample_data()
+    # Thêm 1 dòng năm 2020 (ngoài khoảng 07/2021-12/2022) -> bị lọc bỏ, vẫn còn 1 dòng hợp lệ
     extra = raw.iloc[[0]].assign(date="2020-01-01")
     result = lam_sach(pd.concat([raw, extra], ignore_index=True))
     assert len(result) == 1
+    # Nếu toàn bộ dòng giá đều nằm ngoài khoảng ngày -> bảng rỗng, phải báo ProjectError
     outside = raw.copy()
     outside.loc[outside["nguon"].eq("gia"), "date"] = "2020-01-01"
     with pytest.raises(ProjectError, match="Khong con phien"):
@@ -233,6 +252,7 @@ def test_lam_sach_window_and_empty_result():
 def test_thong_ke_lam_sach_sai_cap_bang() -> None:
     raw = build_sample_data()
     clean = lam_sach(raw)
+    # Sửa bảng trước hoặc bảng sau -> mã băm SHA-256 lệch -> phải báo ProjectError
     with pytest.raises(ProjectError, match="Bang truoc"):
         thong_ke_lam_sach(raw.assign(high="200"), clean)
     with pytest.raises(ProjectError, match="Bang sach"):
@@ -240,14 +260,17 @@ def test_thong_ke_lam_sach_sai_cap_bang() -> None:
 
 
 def test_lam_sach_ma_na_khong_phai_gia_tri_thieu() -> None:
+    # Mã cổ phiếu tên thật là chuỗi "NA" không được nhầm thành ô bị thiếu (pd.NA)
     result = lam_sach(build_sample_data().assign(ticker="NA"))
     assert result["ticker"].tolist() == ["NA"]
 
 
 def test_lam_sach_lap_du_lieu_va_doi_thang_gia() -> None:
     raw = build_sample_data()
+    # Nhân cả 4 cột giá lên 1.000 lần -> biên độ % phải giữ nguyên 20.0 (bất biến theo thang đo)
     for col in ["open", "high", "low", "close"]:
         raw.loc[0, col] = str(int(raw.loc[0, col]) * 1000)
+    # Nhân đôi toàn bộ 3 bảng (giá, Mendeley, API) -> loại đúng 3 dòng trùng hoàn toàn
     raw = pd.concat([raw, raw], ignore_index=True)
     result = lam_sach(raw)
     assert result["range_pct"].tolist() == [20.0]
@@ -364,6 +387,7 @@ def test_lam_sach_du_lieu_uses_injected_catalog_joiner() -> None:
     from src.bien_do_co_phieu.lam_sach import CatalogRules, LamSachDuLieu
     from src.bien_do_co_phieu.lop_co_so import CleaningLog
 
+    # Tạo lớp con gián điệp (Spy) kế thừa CatalogJoiner để đếm số lần join_and_audit được gọi
     class SpyJoiner(CatalogJoiner):
         def __init__(self) -> None:
             self.call_count = 0
@@ -372,6 +396,7 @@ def test_lam_sach_du_lieu_uses_injected_catalog_joiner() -> None:
             self, prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
         ) -> tuple[pd.DataFrame, pd.DataFrame]:
             self.call_count += 1
+            # Gọi lại hàm join_and_audit thật của lớp cha CatalogJoiner
             return super().join_and_audit(prices, catalog, api)
 
     spy = SpyJoiner()
