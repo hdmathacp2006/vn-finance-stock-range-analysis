@@ -49,6 +49,7 @@ class LamSachDuLieu:
         log: CleaningLog,
         rules: CatalogRules,
         joiner: CatalogJoiner | None = None,
+        # Có thể truyền CatalogJoiner hoặc bỏ trống (None -> tự tạo mặc định)
     ) -> None:
         """Khoi tao bo lam sach bang composition voi log, rules va joiner.
 
@@ -63,7 +64,7 @@ class LamSachDuLieu:
         """
         self.log = log
         self.rules = rules
-        # Biểu thức điều kiện: nếu người gọi không truyền joiner thì tự tạo đối tượng mặc định
+        # Biểu thức điều nếu người gọi không truyền joiner thì tự tạo đối tượng mặc định
         self.joiner = joiner if joiner is not None else CatalogJoiner()
 
     def normalize_column(
@@ -98,7 +99,7 @@ class LamSachDuLieu:
         """Ep kieu gia va ngay, ghi so o moi bi loi.
 
         Tham so:
-            prices: DataFrame gia.
+            prices: DataFrame gia. kiện:
 
         Tra ve:
             DataFrame ket qua.
