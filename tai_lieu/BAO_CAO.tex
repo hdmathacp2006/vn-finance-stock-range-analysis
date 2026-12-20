@@ -8,13 +8,13 @@
 \usepackage{scrextend}
 \changefontsizes[16.5pt]{13pt}
 
-\usepackage[margin=0.85in,footskip=0.2in]{geometry}
+\usepackage[margin=0.85in,footskip=27pt]{geometry}
 \usepackage{titlesec,fancyhdr,lastpage}
 
 \usepackage{amsmath,exscale}
 \AtBeginDocument{\everymath{\displaystyle}}
 \DeclareFontShape{OMX}{cmex}{m}{n}{<-8> cmex7 <8-9> cmex8 <9-10> cmex9 <10-> cmex10}{}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \usepackage{array,tabularx}
 
 \usepackage{graphicx,caption,tikz}
@@ -37,17 +37,37 @@
 
 \renewcommand{\sectionmark}[1]{\markboth{\S\,\thesection.\enspace #1}{}}
 
-\newcommand{\pagefooter}{
+\newlength{\RongTrang}
+\newlength{\RongTongTrang}
+\newcommand{\pagefooter}{%
   \begingroup
-  \small\sffamily\bfseries
-  \setlength{\arrayrulewidth}{0.45pt}
-  \setlength{\tabcolsep}{9pt}
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabularx}{\linewidth}{@{}X|c|c}
+  \small\bfseries
+  \setlength{\arrayrulewidth}{0.45pt}%
+  % Do theo co chu cua footer, giu khoang dem mac dinh hai ben.
+  \settowidth{\RongTrang}{\sffamily Trang~00}%
+  \settowidth{\RongTongTrang}{\sffamily 00}%
+  \addtolength{\RongTrang}{2\tabcolsep}%
+  \addtolength{\RongTongTrang}{2\tabcolsep}%
+  \setlength{\tabcolsep}{0pt}%
+  \renewcommand{\arraystretch}{1.35}%
+  \renewcommand{\leftmark}{\FirstMark{2e-left}}%
+  \begin{tabularx}{\linewidth}{%
+    @{}
+    >{\raggedright\arraybackslash}X|
+    >{\centering\arraybackslash}m{\RongTrang}|
+    >{\centering\arraybackslash
+      \columncolor{black}\color{white}}m{\RongTongTrang}|
+    @{}
+  }
     \hline
-    \nouppercase{\leftmark} & Trang~\thepage & \colorbox{black}{\color{white}\pageref*{LastPage}} \\
+    \sffamily\nouppercase{\leftmark}
+    &
+    \sffamily Trang~\thepage
+    &
+    \sffamily \pageref*{LastPage}
+    \\
     \cline{2-3}
-  \end{tabularx}
+  \end{tabularx}%
   \endgroup
 }
 
