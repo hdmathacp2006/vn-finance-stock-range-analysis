@@ -48,7 +48,9 @@ Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng p
 
 Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
-**Kiểm tra tái lập.** Trên Windows 11 với Python 3.12.5, lần chạy toàn bộ mất 29,578 giây, sinh 52.075 dòng sạch, 16 bảng CSV và 5 hình PNG. Cả 114 trường hợp kiểm thử (96 hàm) đều đạt. SHA-256 của cả 17 tệp đầu vào khớp cấu hình.
+**Kiểm tra tái lập.** Hai lần chạy offline trên Windows với Python 3.12.5 đều dưới 5 phút và cho cùng 52.075 dòng sạch, 16 bảng CSV và 5 hình PNG. Cả 114 ca kiểm thử (96 hàm) đều đạt trong bản sao không có thư mục data/. SHA-256 của cả 17 tệp đầu vào khớp cấu hình. [Số liệu](ket_qua/tom_tat.json) · [Nhật ký](ket_qua/nhat_ky.log)
+
+Độ phân giải mặc định của hình là 180 DPI. Đổi giá trị `dpi_bieu_do` trong [cấu hình][manifest] để xuất ở độ phân giải khác, tối thiểu 150 DPI.
 
 
 ## Cau truc thu muc

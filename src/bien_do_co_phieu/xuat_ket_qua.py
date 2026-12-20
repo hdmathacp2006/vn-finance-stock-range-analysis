@@ -115,12 +115,15 @@ def write_stage_receipt(
         OSError: Khi khong the doc tep de tinh SHA-256.
     """
     clean_meta = read_json_mapping(Path(config["dau_ra"]["thong_tin_sach"]))
-    write_json_mapping(Path(config["dau_ra"][stage]), {
+    receipt = {
         "sha256_sach": clean_meta["sha256_sach"],
         "sha256_phan_tich": analysis_hash(config),
         "tep": {path.as_posix(): file_hash(path) for path in paths},
         "ket_qua": metrics or {},
-    })
+    }
+    if stage == "thong_tin_bieu_do":
+        receipt["dpi"] = config["dpi_bieu_do"]
+    write_json_mapping(Path(config["dau_ra"][stage]), receipt)
 
 
 def valid_stage_receipt(config: dict, stage: str, clean_meta: dict) -> dict:
@@ -142,6 +145,8 @@ def valid_stage_receipt(config: dict, stage: str, clean_meta: dict) -> dict:
     receipt = read_json_mapping(Path(config["dau_ra"][stage]))
     if (receipt.get("sha256_sach") != clean_meta.get("sha256_sach")
             or receipt.get("sha256_phan_tich") != analysis_hash(config)):
+        return {}
+    if stage == "thong_tin_bieu_do" and receipt.get("dpi") != config["dpi_bieu_do"]:
         return {}
     files = receipt.get("tep")
     folder = Path(config["dau_ra"]["bang" if stage == "thong_tin_phan_tich" else "hinh"])
@@ -372,14 +377,12 @@ def read_analysis_result(
 def build_summary_payload(
     config: dict,
     elapsed_sec: float,
-    ket_qua: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Tong hop noi dung UTF-8 cho `tom_tat.json` dung chuan muc 5.4.
 
     Tham so:
         config: Dict cau hinh da kiem tra hop le.
         elapsed_sec: Tong thoi gian chay tinh bang giay cho lan goi nay.
-        ket_qua: Dict ket qua tra loi moi tinh duoc (tuy chon).
 
     Tra ve:
         Dict payload day du san sang serialize ra JSON.

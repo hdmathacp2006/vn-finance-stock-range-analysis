@@ -300,15 +300,13 @@ def write_json_mapping(path: Path, payload: dict) -> None:
         None.
 
     Ngoai le:
-        ProjectError: Khong ghi duoc tep JSON dich.
+        ProjectError: Du lieu khong bieu dien duoc bang JSON hoac khong ghi duoc tep.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-    except OSError as exc:
+        content = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    except (OSError, TypeError, ValueError) as exc:
         raise ProjectError(f"{path}: failed to write JSON ({exc})") from exc
 
 

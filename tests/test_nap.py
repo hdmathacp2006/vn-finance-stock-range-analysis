@@ -15,7 +15,6 @@ from src.bien_do_co_phieu.lop_co_so import (
     CleaningLog,
     DataSource,
     ProjectError,
-    validate_columns,
 )
 from src.bien_do_co_phieu.nap import DataLoader, nap_du_lieu
 
@@ -40,10 +39,11 @@ def test_nap_du_lieu_missing_column(tmp_path):
         nap_du_lieu(bad_csv)
 
 
-def test_nap_du_lieu_all_missing_column():
-    df = pd.DataFrame({"ticker": ["", ""], "date": ["2022-01-03", "2022-01-04"]})
-    validate_columns(df, ["ticker", "date"], "sample")
-    assert df["ticker"].str.strip().eq("").all()
+def test_nap_du_lieu_giu_cot_toan_thieu(tmp_path: Path) -> None:
+    input_path = tmp_path / "missing_industry.csv"
+    input_path.write_text("Code,Name,IndustryName,Exchange\nTST,TST,,HOSE\n", encoding="utf-8")
+    df = nap_du_lieu(input_path)
+    assert df["industry"].str.strip().eq("").all()
 
 
 def test_nap_du_lieu_zip(tmp_path):

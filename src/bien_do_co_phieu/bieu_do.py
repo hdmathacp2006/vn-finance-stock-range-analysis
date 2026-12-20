@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
+from .cau_hinh import DEFAULT_CHART_DPI, MIN_CHART_DPI, load_config
 from .do_nhay import FINANCE_GROUPS
 from .doi_chieu import ReportChecks
 from .du_lieu_ve import ChartData, prepare_chart_data
@@ -55,7 +56,7 @@ class ChartRenderer:
         market_labels: Mapping[str, str],
         markets: Sequence[str],
         seed: int,
-        dpi: int = 180,
+        dpi: int = DEFAULT_CHART_DPI,
     ) -> None:
         """Nhan nhan san, thu tu san, seed va DPI; khong giu bang du lieu.
 
@@ -82,15 +83,17 @@ class ChartRenderer:
             raise ProjectError("ChartRenderer: invalid markets")
         if isinstance(seed, bool) or not isinstance(seed, int):
             raise ProjectError("ChartRenderer: seed must be an int")
-        if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi < 150:
-            raise ProjectError("ChartRenderer: dpi must be an int >= 150")
+        if type(dpi) is not int or dpi < MIN_CHART_DPI:
+            raise ProjectError(f"ChartRenderer: dpi must be an int >= {MIN_CHART_DPI}")
         self.labels = dict(market_labels)
         self.markets = list(markets)
         self.seed = seed
         self.dpi_value = dpi
 
     @classmethod
-    def from_analyzer(cls, analyzer: RangeAnalyzer, dpi: int = 180) -> "ChartRenderer":
+    def from_analyzer(
+        cls, analyzer: RangeAnalyzer, dpi: int = DEFAULT_CHART_DPI
+    ) -> "ChartRenderer":
         """Lay nhan san, thu tu san va seed tu RangeAnalyzer.
 
         Tham so:
@@ -109,13 +112,13 @@ class ChartRenderer:
 
     @classmethod
     def from_config_path(
-        cls, config_path: str | Path = "cau_hinh.yaml", dpi: int = 180
+        cls, config_path: str | Path = "cau_hinh.yaml", dpi: int | None = None
     ) -> "ChartRenderer":
         """Tao ChartRenderer truc tiep tu tep cau hinh YAML.
 
         Tham so:
             config_path: Duong dan tuong doi den tep cau hinh YAML.
-            dpi: Do phan giai xuat PNG theo don vi DPI (phai >= 150).
+            dpi: Ghi de DPI trong cau hinh; None thi doc tu YAML.
 
         Tra ve:
             Thuc the ChartRenderer da khoi tao.
@@ -123,7 +126,9 @@ class ChartRenderer:
         Ngoai le:
             ProjectError: Khi cau hinh hoac `dpi` khong hop le.
         """
-        return cls.from_analyzer(RangeAnalyzer.from_config_path(config_path), dpi)
+        config = load_config(config_path)
+        analyzer = RangeAnalyzer.from_config(config)
+        return cls.from_analyzer(analyzer, config["dpi_bieu_do"] if dpi is None else dpi)
 
     @property
     def dpi(self) -> int:
@@ -442,7 +447,8 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     Ngoai le:
         ProjectError: khi du lieu hoac thu muc dich khong hop le.
     """
-    analyzer = RangeAnalyzer.from_config_path()
-    return ChartRenderer.from_analyzer(analyzer).render_sessions(
+    config = load_config()
+    analyzer = RangeAnalyzer.from_config(config)
+    return ChartRenderer.from_analyzer(analyzer, config["dpi_bieu_do"]).render_sessions(
         df, Path(thu_muc_ra), ReportChecks(analyzer)
     )

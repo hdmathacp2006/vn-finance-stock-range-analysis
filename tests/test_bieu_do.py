@@ -1,6 +1,7 @@
 """Kiem thu (tests) cho bieu do, so sanh danh muc, phan ra nhom con HF va CLI."""
 import inspect
 import json
+import math
 import sys
 from pathlib import Path
 from zipfile import ZipFile
@@ -8,6 +9,7 @@ from zipfile import ZipFile
 import pandas as pd
 import pytest
 import yaml
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -22,9 +24,7 @@ from src.bien_do_co_phieu import (
 )
 from src.bien_do_co_phieu.bieu_do import ChartRenderer
 from src.bien_do_co_phieu.cau_hinh import load_config
-from src.bien_do_co_phieu.lop_co_so import (
-    ProjectError,
-)
+from src.bien_do_co_phieu.lop_co_so import ProjectError, write_json_mapping
 from src.bien_do_co_phieu.phan_tich import RangeAnalyzer, ReportChecks
 from src.bien_do_co_phieu.xuat_ket_qua import ANALYSIS_NAMES, AUDIT_NAMES
 
@@ -155,7 +155,6 @@ def test_chart_renderer_oop_va_dpi(tmp_path: Path) -> None:
 
 def test_chart_renderer_luu_png_dung_dpi(tmp_path: Path) -> None:
     from matplotlib.figure import Figure
-    from PIL import Image
 
     sizes = {}
     for dpi in (150, 200):
@@ -271,10 +270,20 @@ def test_cli_main_tat_ca_voi_dinh_dang_ngay_khac(
     monkeypatch.chdir(tmp_path)
     config = load_config()
     config["phan_tich"]["dinh_dang_ngay"] = date_format
+    config["dpi_bieu_do"] = 200
     alternate = Path("alternate.yaml")
     alternate.write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
 
     assert cli_main(["--giai-doan", "tat-ca", "--cau-hinh", str(alternate)]) == 0
+    assert ChartRenderer.from_config_path(alternate).dpi == 200
+    chart_dir = Path(config["dau_ra"]["hinh"])
+    with Image.open(chart_dir / "h1_so_sanh_danh_muc.png") as chart:
+        assert round(chart.info["dpi"][0]) == 200
+
+    config["dpi_bieu_do"] = 149
+    alternate.write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(ProjectError, match="dpi_bieu_do"):
+        load_config(alternate)
 
     actual = pd.read_csv(config["dau_ra"]["sach"])
     actual = actual[["ticker", "date"]].sort_values(["ticker", "date"])
@@ -312,8 +321,9 @@ def test_cli_main_tat_ca_va_loi(
     code = cli_main(["--giai-doan", "tat-ca", "--cau-hinh", "cau_hinh.yaml"])
     assert code == 0
     captured = capsys.readouterr()
-    for step in ("nap", "lam-sach", "phan-tich", "bieu-do"):
-        assert f"[xong] {step}" in captured.out
+    stages = ("nap", "lam-sach", "phan-tich", "bieu-do")
+    assert captured.out.splitlines() == [f"[xong] {stage}" for stage in stages]
+    assert not captured.err
 
     summary = json.loads(
         (tmp_path / "ket_qua" / "tom_tat.json").read_text(encoding="utf-8")
@@ -334,6 +344,21 @@ def test_cli_main_tat_ca_va_loi(
         "thoi_gian_chay_giay",
     }
     assert set(summary) == expected_keys
+    assert len(summary["ket_qua"]) >= 3
+    assert all(
+        type(value) in (int, str) or (type(value) is float and math.isfinite(value))
+        for value in summary["ket_qua"].values()
+    )
+    assert set(summary["thong_ke_lam_sach"]) == {
+        "gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa",
+    }
+    assert all(type(value) is int and value >= 0 for value in summary["thong_ke_lam_sach"].values())
+    for source in summary["nguon_du_lieu"]:
+        assert set(source) == {"ten", "loai", "duong_dan"}
+        assert Path(source["duong_dan"]).exists()
+    for name in [*summary["hinh"], *summary["bang"]]:
+        path = Path(name)
+        assert not path.is_absolute() and path.is_file()
     assert summary["so_dong_sach"] == 24
     assert len(summary["hinh"]) == 5
     assert len(summary["bang"]) == len(AUDIT_NAMES) + len(ANALYSIS_NAMES)
@@ -350,12 +375,29 @@ def test_cli_main_tat_ca_va_loi(
     assert (tmp_path / "ket_qua" / "nhat_ky.log").exists()
     assert zip_path.read_bytes() == raw_bytes
     log_lines = (tmp_path / "ket_qua/nhat_ky.log").read_text(encoding="utf8").splitlines()
-    assert "giai_doan=phan-tich" in log_lines[-2] and "ra_bang=14" in log_lines[-2]
-    assert "giai_doan=bieu-do" in log_lines[-1] and "ra_hinh=5" in log_lines[-1]
+    stage_lines = [line for line in log_lines if " | giai_doan=" in line]
+    assert len(stage_lines) == len(stages)
+    for stage, line in zip(stages, stage_lines, strict=True):
+        fields = dict(part.split("=", 1) for part in line.split(" | ")[2:] if "=" in part)
+        assert fields["giai_doan"] == stage
+        assert fields["bat_dau"] and fields["ly_do"]
+        assert int(fields["loai"]) == int(fields["vao"]) - int(fields["ra"])
+    assert "vao=24 | ra=24 | loai=0 | ra_bang=14" in log_lines[-2]
+    assert "vao=24 | ra=24 | loai=0 | ra_hinh=5" in log_lines[-1]
+    summary_path = Path("ket_qua/tom_tat.json")
+    saved_summary = summary_path.read_bytes()
+    with pytest.raises(ProjectError, match="tom_tat.json"):
+        write_json_mapping(summary_path, {"ket_qua": {"invalid": float("nan")}})
+    assert summary_path.read_bytes() == saved_summary
 
     with pytest.raises(SystemExit) as exc_info:
         cli_main(["--giai-doan", "sai-ten"])
     assert exc_info.value.code != 0
+    for argv in (["--giai", "nap"], ["--giai-doan", "nap", "--cau", "cau_hinh.yaml"]):
+        with pytest.raises(SystemExit) as error:
+            cli_main(argv)
+        assert error.value.code == 2
+    assert "Traceback" not in capsys.readouterr().err
 
     err_code = cli_main(
         ["--giai-doan", "nap", "--cau-hinh", "khong_ton_tai.yaml"]

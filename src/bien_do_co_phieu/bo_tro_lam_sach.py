@@ -2,7 +2,6 @@
 import numpy as np
 import pandas as pd
 
-from .ghep_danh_muc import CatalogJoiner
 from .lop_co_so import ProjectError
 
 
@@ -184,46 +183,6 @@ def remove_duplicates(table: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     table = table.drop_duplicates(subset=columns, keep=False)
 
     return table
-
-
-def find_unmatched_tickers(
-    prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
-) -> pd.DataFrame:
-    """Tim ma gia khong co trong it nhat mot danh muc.
-
-    Tham so:
-        prices: DataFrame gia.
-        catalog: DataFrame danh muc Mendeley.
-        api: DataFrame danh muc API.
-
-    Tra ve:
-        DataFrame ket qua.
-
-    Ngoai le:
-        ProjectError: Khi thieu cot ticker o mot trong ba bang.
-    """
-    # Gọi lại phương thức trong CatalogJoiner để tránh viết trùng logic
-    return CatalogJoiner().find_unmatched(prices, catalog, api)
-
-
-def merge_data(
-    prices: pd.DataFrame, catalog: pd.DataFrame, api: pd.DataFrame
-) -> pd.DataFrame:
-    """Ghep trai bang gia voi hai danh muc theo ticker, rang buoc many_to_one.
-
-    Tham so:
-        prices: DataFrame gia.
-        catalog: DataFrame danh muc Mendeley.
-        api: DataFrame danh muc API.
-
-    Tra ve:
-        DataFrame ket qua.
-
-    Ngoai le:
-        ProjectError: Khi thieu cot, trung khoa danh muc hoac so dong doi.
-    """
-    # Gọi lại phương thức trong CatalogJoiner để tránh viết trùng logic
-    return CatalogJoiner().merge_sources(prices, catalog, api)
 
 
 def validate_prices(table: pd.DataFrame) -> pd.DataFrame:

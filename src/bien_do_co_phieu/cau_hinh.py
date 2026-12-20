@@ -11,10 +11,12 @@ REQUIRED_SECTIONS = ("gia", "mendeley", "api", "phan_tich", "dau_ra")
 INTERIM_KEYS = {"tiep_nhan", "thong_tin_nap", "thong_tin_sach",
                 "thong_tin_phan_tich", "thong_tin_bieu_do"}
 OUTPUT_KEYS = INTERIM_KEYS | {"sach", "bang", "hinh", "tom_tat", "log"}
+DEFAULT_CHART_DPI = 180
+MIN_CHART_DPI = 150
 
 
 def validate_sections(config: object) -> None:
-    """Kiem tra cac muc YAML, anh xa cot va seed.
+    """Kiem tra cac muc YAML, anh xa cot, seed va do phan giai anh.
 
     Tham so:
         config: Dict cau hinh.
@@ -23,7 +25,7 @@ def validate_sections(config: object) -> None:
         None.
 
     Ngoai le:
-        ProjectError: Thieu muc bat buoc, anh xa cot hoac seed sai kieu.
+        ProjectError: Thieu muc bat buoc, anh xa cot, seed hoac DPI khong hop le.
     """
     if not isinstance(config, dict):
         raise ProjectError("root config must be a mapping")
@@ -37,6 +39,9 @@ def validate_sections(config: object) -> None:
     seed = config.get("seed")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ProjectError("seed must be an integer")
+    dpi = config.get("dpi_bieu_do", DEFAULT_CHART_DPI)
+    if type(dpi) is not int or dpi < MIN_CHART_DPI:
+        raise ProjectError(f"dpi_bieu_do must be an int >= {MIN_CHART_DPI}")
     validate_analysis_and_api(config)
 
 
@@ -288,6 +293,7 @@ def load_config(config_path: str | Path = "cau_hinh.yaml") -> dict:
         validate_paths(config)
         validate_source_manifest(config.get("tep_nguon"))
         validate_report_settings(config)
+        config.setdefault("dpi_bieu_do", DEFAULT_CHART_DPI)
         return config
     except (OSError, KeyError, TypeError, ValueError, ProjectError, yaml.YAMLError) as exc:
         raise ProjectError(

@@ -36,7 +36,7 @@ def build_runner(config_path: str | Path = "cau_hinh.yaml") -> PipelineRunner:
         verifier=SourceSnapshotVerifier(config),
         loader=DataLoader(config),
         checks=ReportChecks(analyzer),
-        renderer=ChartRenderer.from_analyzer(analyzer),
+        renderer=ChartRenderer.from_analyzer(analyzer, config["dpi_bieu_do"]),
     )
 
 
@@ -53,7 +53,8 @@ def build_parser() -> argparse.ArgumentParser:
         Khong co (None).
     """
     parser = argparse.ArgumentParser(
-        description=("Chay quy trinh phan tich bien do gia co phieu tai chinh.")
+        description="Chay quy trinh phan tich bien do gia co phieu tai chinh.",
+        allow_abbrev=False,
     )
     parser.add_argument(
         "--giai-doan",
@@ -79,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         Ma thoat tien trinh (`0` neu thanh cong, `1` neu that bai).
 
     Ngoai le:
-        Khong co (None).
+        SystemExit: Tham so sai hoac argparse in tro giup.
     """
     parser = build_parser()
     args = parser.parse_args(argv)

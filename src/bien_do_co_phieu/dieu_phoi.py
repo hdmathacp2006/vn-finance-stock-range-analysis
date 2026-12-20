@@ -120,7 +120,7 @@ class PipelineRunner:
         rows_in: int,
         rows_out: int,
         reason: str,
-        output_unit: str | None = None,
+        artifacts: tuple[str, int] | None = None,
     ) -> None:
         """Ghi cac chi so kiem toan chuan cua giai doan vao tep nhat ky.
 
@@ -128,9 +128,9 @@ class PipelineRunner:
             stage: Chuoi dinh danh ten giai doan.
             start_ts: Moc thoi gian khi bat dau giai doan.
             rows_in: So dong dau vao cua giai doan.
-            rows_out: So dong hoac so tep dau ra duoc tao.
+            rows_out: So dong dau ra hoac so dong duoc giu de tinh ket qua.
             reason: Mo ta ngan ngon tac vu hoac ly do loc du lieu.
-            output_unit: Don vi dau ra (`bang` hoac `hinh`) neu khong dem dong bi loai.
+            artifacts: Cap don vi va so tep dau ra (`bang` hoac `hinh`) neu giai doan xuat tep.
 
         Tra ve:
             Khong co (None).
@@ -138,25 +138,19 @@ class PipelineRunner:
         Ngoai le:
             Khong co (None).
         """
-        if output_unit is not None:
-            self.logger.info(
-                "giai_doan=%s | bat_dau=%s | vao_dong=%d | ra_%s=%d | ly_do=%s",
-                stage,
-                start_ts,
-                rows_in,
-                output_unit,
-                rows_out,
-                reason,
-            )
-            return
+        output = ""
+        if artifacts is not None:
+            unit, count = artifacts
+            output = f" | ra_{unit}={count}"
         dropped = max(0, rows_in - rows_out)
         self.logger.info(
-            "giai_doan=%s | bat_dau=%s | vao=%d | ra=%d | loai=%d | ly_do=%s",
+            "giai_doan=%s | bat_dau=%s | vao=%d | ra=%d | loai=%d%s | ly_do=%s",
             stage,
             start_ts,
             rows_in,
             rows_out,
             dropped,
+            output,
             reason,
         )
 
@@ -328,7 +322,7 @@ class PipelineRunner:
         write_stage_receipt(self.config, "thong_tin_phan_tich", paths, ket_qua)
         note = "So sanh danh muc, ma bat dong, do nhay va phan ra nhom con HF"
         n_rows = len(clean_df)
-        self.log_stage("phan-tich", start_ts, n_rows, len(paths), note, output_unit="bang")
+        self.log_stage("phan-tich", start_ts, n_rows, n_rows, note, ("bang", len(paths)))
         return result
 
     def run_charts(self, result: AnalysisResult | None = None) -> list[Path]:
@@ -363,22 +357,17 @@ class PipelineRunner:
             "bieu-do",
             start_ts,
             row_count,
-            len(paths),
-            f"Xuat {len(paths)} bieu do PNG do phan giai >= 150 dpi",
-            output_unit="hinh",
+            row_count,
+            f"Xuat {len(paths)} bieu do PNG o {self.renderer.dpi} dpi",
+            ("hinh", len(paths)),
         )
         return paths
 
-    def write_summary(
-        self,
-        elapsed_sec: float,
-        ket_qua: dict[str, object] | None = None,
-    ) -> Path:
+    def write_summary(self, elapsed_sec: float) -> Path:
         """Ghi hoac cap nhat tep `ket_qua/tom_tat.json` dung chuan muc 5.4.
 
         Tham so:
             elapsed_sec: Tong thoi gian chay tinh bang giay cho lan goi nay.
-            ket_qua: Dict ket qua phan tich moi tinh (tuy chon).
 
         Tra ve:
             Path den tep `tom_tat.json` da ghi.
@@ -387,7 +376,7 @@ class PipelineRunner:
             ProjectError: Khi doc metadata cu hoac ghi tep JSON that bai.
         """
         summary_path = Path(self.config["dau_ra"]["tom_tat"])
-        payload = build_summary_payload(self.config, elapsed_sec, ket_qua=ket_qua)
+        payload = build_summary_payload(self.config, elapsed_sec)
         write_json_mapping(summary_path, payload)
         return summary_path
 
@@ -412,7 +401,6 @@ class PipelineRunner:
             self.file_handler.stream.truncate()
         t0 = time.perf_counter()
         self.logger.info("bat_dau_lan_chay=%s | yeu_cau=%s", datetime.now().isoformat(), stage)
-        ket_qua: dict[str, object] | None = None
         result = None
         steps = (
             ("nap", "lam-sach", "phan-tich", "bieu-do")
@@ -426,8 +414,7 @@ class PipelineRunner:
                 self.run_clean()
             elif step == "phan-tich":
                 result = self.run_analyze()
-                ket_qua = result.metrics
             elif step == "bieu-do":
                 self.run_charts(result)
             print(f"[xong] {step}")
-        self.write_summary(time.perf_counter() - t0, ket_qua=ket_qua)
+        self.write_summary(time.perf_counter() - t0)

@@ -1,6 +1,7 @@
 nhom: "21"
 thanh_vien: ["24110164", "24110165", "24110095", "24110242"]
 seed: 20262
+dpi_bieu_do: 180
 cau_hoi: >-
   Từ tháng 7/2021 đến hết tháng 12/2022, khi dùng hai danh mục phân ngành để
   xác định cổ phiếu tài chính, biên độ giá trong phiên điển hình chênh bao
