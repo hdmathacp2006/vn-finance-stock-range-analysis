@@ -41,7 +41,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe chay.py --giai-doan tat-ca
+.\.venv\Scripts\python.exe chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 
 Sau khi clone và kéo Git LFS, dữ liệu nằm ở các vị trí sau.
@@ -54,7 +54,16 @@ Sau khi clone và kéo Git LFS, dữ liệu nằm ở các vị trí sau.
 
 Cần mạng để tải lần đầu và cài thư viện. Sau đó, lệnh `tat-ca` chạy offline. Trước khi nạp, chương trình kiểm kích thước và SHA-256 của 17 tệp theo [cấu hình][manifest]. Bộ nạp đọc các trang API từ đĩa và đối chiếu với CSV.
 
-Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
+Mỗi lần chạy toàn bộ khởi tạo lại nhật ký.
+
+**Chạy riêng từng giai đoạn.** Từ thư mục gốc của kho, chạy lần lượt các lệnh dưới đây.
+
+```powershell
+.\.venv\Scripts\python.exe chay.py --giai-doan nap
+.\.venv\Scripts\python.exe chay.py --giai-doan lam-sach
+.\.venv\Scripts\python.exe chay.py --giai-doan phan-tich
+.\.venv\Scripts\python.exe chay.py --giai-doan bieu-do
+```
 
 **Kiểm tra tái lập.** Hai lần chạy offline trên Windows với Python 3.12.5 đều dưới 5 phút và cho cùng 52.075 dòng sạch, 16 bảng CSV và 5 hình PNG. Cả 114 ca kiểm thử (96 hàm) đều đạt trong bản sao không có thư mục data/. SHA-256 của cả 17 tệp đầu vào khớp cấu hình. [Số liệu](ket_qua/tom_tat.json) · [Nhật ký](ket_qua/nhat_ky.log)
 
