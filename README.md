@@ -28,7 +28,7 @@ Nguồn gốc gồm [Kaggle v2](https://www.kaggle.com/api/v1/datasets/download/
 
 ## Cach chay
 
-Mở PowerShell trên Windows với Git, Git LFS, Python 3.12 và tài khoản GitHub có quyền đọc kho.
+Mở PowerShell trên Windows với Git, Git LFS và Python 3.12. Kho công khai, có thể clone trực tiếp.
 
 ```powershell
 git lfs install
@@ -81,6 +81,8 @@ vn-finance-stock-range-analysis/
 `-- tai_lieu/            # Báo cáo, slide và từ điển dữ liệu
 ```
 
+[Notebook EDA chính](notebooks/khao_sat_du_lieu_tho.ipynb) khảo sát dữ liệu thô, phát hiện khuyết tật và đối chiếu kết quả làm sạch trên dữ liệu thật. [Notebook khảo sát bổ sung](notebooks/1.0-khao-sat-ban-dau.ipynb) dùng để xem dữ liệu danh mục và phân phối biên độ giá.
+
 Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp `.gitkeep` giữ sẵn cây thư mục đầu ra. Lệnh chạy toàn bộ tạo lại bảng trung gian, bảng sạch và kết quả. Kho kèm [bộ kết quả của lượt kiểm chứng](ket_qua), gồm bảng CSV, biểu đồ PNG, JSON tổng hợp và nhật ký.
 
 ## Danh sach lop
@@ -117,7 +119,7 @@ Các bộ đọc cùng thực hiện `DataSource.read` và được truyền và
 | 350 ô thiếu nhãn ngành | Giữ dấu thiếu trong danh mục, chỉ xét phiên có đủ hai nhãn ngành sau ghép. | Điền nhãn suy đoán có thể chuyển mã sang nhóm khác. Không coi 350 ô là 350 phiên. |
 | 149 dòng giá trùng hoàn toàn, 0 dòng xung đột | Giữ một bản nếu mọi cột giống nhau. Loại cả nhóm nếu cùng khóa nhưng khác giá trị. Khóa bảng giá là ticker và date, khóa mỗi danh mục là ticker. | Bảng giá giảm từ 592.598 xuống 592.449 dòng. Chọn tùy ý một bản xung đột có thể làm thay đổi biên độ. |
 | 0 ô sai kiểu | Đếm ô mới bị thiếu sau ép ngày và số. Kiểm giá và khối lượng trước lọc sàn/ngành. 200.831 phiên bị loại tại bước này. | Giá trị đọc được thành số vẫn có thể sai quan hệ OHLC hoặc có khối lượng không dương. |
-| 2.273 ô cần chuẩn hóa | Chuẩn hóa NFC và khoảng trắng, viết hoa mã và sàn. | Tránh mất khóa vì cách viết khác nhau. |
+| 2.273 ô cần chuẩn hóa | Chuẩn hóa NFC và khoảng trắng, viết hoa mã và sàn. | Nếu giữ cách viết khác nhau, phép ghép có thể bỏ sót mã và làm lệch mẫu theo sàn. |
 
 Hai phép ghép trái theo `ticker` dùng `validate="many_to_one"`, giữ nguyên 592.449 phiên. B5 đếm 365 mã thiếu ít nhất một danh mục. B6 ghi lý do loại 540.374 phiên sau ghép, còn 52.075 phiên của 147 mã. Thiếu bảng giá thì không tính được biên độ. Thiếu một trong hai danh mục thì không xác định được chênh lệch và mã bất đồng.
 
