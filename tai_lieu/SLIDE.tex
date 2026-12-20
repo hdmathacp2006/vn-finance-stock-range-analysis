@@ -81,69 +81,96 @@ time & open & high & low & close & volume & ticker\\\hline
 \end{frame}
 
 \begin{frame}{Sơ đồ quan hệ giữa các lớp}
+\definecolor{classPhuoc}{HTML}{145A65}
+\definecolor{classPhi}{HTML}{345BB0}
+\definecolor{classNhat}{HTML}{A65311}
+\definecolor{classThao}{HTML}{783B95}
 \centering \begin{tikzpicture}[
-  y=0.91cm,
+  y=0.88cm,
   every node/.style={font=\sffamily\fontsize{10.2}{11}\selectfont},
-  b/.style={draw=black!45,rounded corners=2pt,fill=black!3,minimum height=.54cm,inner sep=3pt},
-  owned/.style={b,draw=deep,line width=.9pt,fill=deep!16},
-  p/.style={b,fill=orange!12,draw=orange!70!black},
-  relation/.style={draw=teal!65!black},
-  reference/.style={relation,-{Straight Barb[length=1.6mm,width=1.3mm]}},
-  uses/.style={reference,dashed},
-  inherits/.style={relation,-{Triangle[open,length=2mm,width=2mm]}}
+  class/.style={draw=black!55,rounded corners=2pt,fill=black!3,minimum height=.54cm,inner sep=3pt},
+  phuoc/.style={class,draw=classPhuoc,fill=classPhuoc!15,semithick},
+  phi/.style={class,draw=classPhi,fill=classPhi!14,semithick},
+  nhat/.style={class,draw=classNhat,fill=classNhat!14,semithick},
+  thao/.style={class,draw=classThao,fill=classThao!14,semithick},
+  relation/.style={draw=black!75,line width=.52pt},
+  reference/.style={relation,-{Straight Barb[length=1.6mm,width=1.4mm]}},
+  uses/.style={reference,dash pattern=on 3pt off 2pt},
+  inherits/.style={relation,-{Triangle[open,length=2mm,width=2mm]}},
+  legendmark/.style={minimum width=.22cm,minimum height=.22cm,inner sep=0pt},
+  legendtext/.style={anchor=west,font=\sffamily\footnotesize}
 ]
-\node[b,fill=black!72,text=white] (r) at (7,0) {PipelineRunner};
-\node[anchor=east,text=deep,font=\sffamily\footnotesize\bfseries] (owner_label) at (13.7,0)
-  {Phần Phước Hùng phụ trách};
-\node[owned,anchor=east,minimum width=.23cm,minimum height=.23cm,inner sep=0pt]
-  at ([xshift=-1mm]owner_label.west) {};
-\node[owned] (v) at (2,-1) {SourceSnapshotVerifier};
-\node[owned] (l) at (5.4,-1) {DataLoader};
-\node[owned,align=center] (d) at (5.4,-2) {{\scriptsize\guillemotleft abstract\guillemotright}\\DataSource};
-\node[owned] (z) at (2,-2) {ZipPriceSource};
-\node[owned] (y) at (2,-2.85) {CatalogCsvSource};
-\node[owned] (x) at (2,-3.7) {PaginatedApiSource};
-\node[b] (ls) at (2,-4.83) {LamSachDuLieu};
-\node[owned] (lo) at (5.4,-4.83) {CleaningLog};
-\node[b] (ru) at (8.7,-4.83) {CatalogRules};
-\node[b] (jo) at (12.1,-4.83) {CatalogJoiner};
-\node[b] (an) at (8.7,-2.85) {RangeAnalyzer};
-\node[b] (c) at (8.7,-1) {ReportChecks};
-\node[b] (se) at (5.85,-3.7) {RangeSensitivity};
-\node[b] (hf) at (12.1,-3.7) {HfSubgroupAnalyzer};
-\node[p] (ca) at (12.1,-5.8) {CatalogTables};
-\node[p] (re) at (8.7,-5.8) {AnalysisResult};
-\node[p] (cd) at (12.1,-2) {ChartData};
-\node[b] (g) at (12.1,-1) {ChartRenderer};
-\node[b] (er) at (2,-5.8) {ProjectError};
-\draw[relation] (r.south)--(7,-.5) (2,-.5)--(12.1,-.5);
-\foreach \n in {v,l,c,g}{\draw[reference] (\n.north |- 0,-.5)--(\n.north);}
-\draw[reference] (l)--(d);
-\draw[relation] (x.east)--(4,-3.7)--(4,-2);
-\draw[relation] (y.east)--(4,-2.85);
-\draw[relation] (z.east)--(4,-2);
-\draw[inherits] (4,-2)--(d.west);
-\draw[reference] (c)--(an);
-\draw[reference] (se.east)-|([xshift=-5mm]an.south);
-\draw[reference] (hf.west)-|([xshift=5mm]an.south);
-\draw[reference] (se.north)--(5.85,-2.62)-|(7.13,-1)--(c.west);
-\draw[reference] (hf.north)--(12.1,-2.46)-|(10.33,-1)--(c.east);
-\draw[uses] (g)--(cd);
-\draw[uses] (r.west)--(0,0)
+\node[thao] (runner) at (7,0) {PipelineRunner};
+\node[anchor=east,align=right,font=\sffamily\scriptsize] at (13.7,0) {
+  \texttt{prepare\_chart\_data()} chuyển\\
+  \texttt{AnalysisResult} thành \texttt{ChartData}};
+\node[phuoc] (verify) at (2,-1) {SourceSnapshotVerifier};
+\node[phuoc] (loader) at (5.4,-1) {DataLoader};
+\node[phuoc,align=center] (source) at (5.4,-2)
+  {{\scriptsize\guillemotleft abstract\guillemotright}\\DataSource};
+\node[phuoc] (zip) at (2,-2) {ZipPriceSource};
+\node[phuoc] (csv) at (2,-2.85) {CatalogCsvSource};
+\node[phuoc] (api) at (2,-3.7) {PaginatedApiSource};
+\node[nhat] (checks) at (8.7,-1) {ReportChecks};
+\node[nhat] (analyzer) at (8.7,-2.85) {RangeAnalyzer};
+\node[class] (sensitivity) at (5.85,-3.70) {RangeSensitivity};
+\node[thao] (subgroups) at (12.1,-3.7) {HfSubgroupAnalyzer};
+\node[thao] (renderer) at (12.1,-1) {ChartRenderer};
+\node[thao] (chartdata) at (12.1,-2) {ChartData};
+\node[phi] (cleaner) at (2,-5.02) {LamSachDuLieu};
+\node[phuoc] (log) at (5.4,-5.02) {CleaningLog};
+\node[phi] (rules) at (8.7,-5.02) {CatalogRules};
+\node[phi] (joiner) at (12.1,-5.02) {CatalogJoiner};
+\node[phuoc] (error) at (2,-5.87) {ProjectError};
+\node[class] (exception) at (5.4,-5.87) {Exception {\scriptsize(Python)}};
+\node[nhat] (result) at (8.7,-5.87) {AnalysisResult};
+\node[nhat] (tables) at (12.1,-5.87) {CatalogTables};
+
+\draw[reference] ([xshift=-.84cm]runner.south) |- (2,-.41)--(verify.north);
+\draw[reference] ([xshift=-.29cm]runner.south) |- (5.4,-.58)--(loader.north);
+\draw[reference] ([xshift=.29cm]runner.south) |- (8.7,-.58)--(checks.north);
+\draw[reference] ([xshift=.84cm]runner.south) |- (12.1,-.41)--(renderer.north);
+\draw[reference] (loader)--(source);
+\draw[relation] (api.east)--(4,-3.7)--(4,-2);
+\draw[relation] (csv.east)--(4,-2.85);
+\draw[relation] (zip.east)--(4,-2);
+\draw[inherits] (4,-2)--(source.west);
+\draw[reference] (checks)--(analyzer);
+\draw[reference] ([yshift=1mm]sensitivity.east)-|([xshift=-5mm]analyzer.south);
+\draw[reference] (subgroups.west)-|([xshift=5mm]analyzer.south);
+\draw[reference] (sensitivity.north)--(5.85,-2.62)-|(7.13,-1)--(checks.west);
+\draw[reference] (subgroups.north)--(12.1,-2.46)-|(10.33,-1)--(checks.east);
+\draw[uses] (renderer)--(chartdata);
+\draw[uses] (runner.west)--(0,0)
   -- node[midway,above,sloped,font=\sffamily\scriptsize,inner sep=2pt] {tạo và gọi}
-  (0,-4.83)--(ls.west);
-\draw[relation] (ls.north)--(2,-4.3)--(12.1,-4.3);
-\foreach \n in {lo,ru,jo}{\draw[reference] (\n.north |- 0,-4.3)--(\n.north);}
-\node (ex) at (5.4,-5.8) {Exception};
-\draw[inherits] (er)--(ex);
-\draw[reference] (re)--(ca);
-\end{tikzpicture}\par\smallskip
-{\footnotesize \texttt{LamSachDuLieu} dùng \texttt{CleaningLog} của Phước Hùng để ghi số đếm.\par}
-{\footnotesize Nét liền chỉ tham chiếu. Nét đứt chỉ quan hệ sử dụng. Tam giác rỗng chỉ lớp cha.\par}
-{\footnotesize \texttt{prepare\_chart\_data()} lấy \texttt{AnalysisResult} và tạo \texttt{ChartData}.\par}
-% Phước Hùng (4). Tôi phụ trách xác minh tệp, bộ nạp và nhật ký làm sạch.
-% Ba bộ đọc cài đặt read() theo DataSource. LamSachDuLieu nhận CleaningLog qua __init__.
-% Chuyển sang Phi Hùng (5) để giải thích các quan hệ thiết kế.
+  (0,-5.02)--(cleaner.west);
+\draw[reference] ([xshift=-.70cm]cleaner.north) |- (12.1,-4.22)--(joiner.north);
+\draw[reference] (cleaner.north) |- (8.7,-4.35)--(rules.north);
+\draw[reference] ([xshift=.70cm]cleaner.north) |- (5.4,-4.48)--(log.north);
+\draw[inherits] (error)--(exception);
+\draw[reference] (result)--(tables);
+
+\node[phuoc,legendmark,anchor=west] at (0.05,-6.51) {};
+\node[legendtext] at (.35,-6.51) {Đặng Phước Hùng};
+\node[phi,legendmark,anchor=west] at (3.7,-6.51) {};
+\node[legendtext] at (4,-6.51) {Nguyễn Phi Hùng};
+\node[nhat,legendmark,anchor=west] at (7.2,-6.51) {};
+\node[legendtext] at (7.5,-6.51) {Tô Quang Nhật};
+\node[thao,legendmark,anchor=west] at (10.45,-6.51) {};
+\node[legendtext] at (10.75,-6.51) {Trần Phương Thảo};
+
+\draw[reference] (0.05,-6.94)--(0.94,-6.94);
+\node[legendtext] at (1.05,-6.94) {Tham chiếu đối tượng};
+\draw[uses] (5.1,-6.94)--(5.99,-6.94);
+\node[legendtext] at (6.10,-6.94) {Phụ thuộc};
+\draw[inherits] (9.45,-6.94)--(10.34,-6.94);
+\node[legendtext] at (10.45,-6.94) {Kế thừa};
+\node[font=\sffamily\footnotesize] at (6.88,-7.36)
+  {\texttt{RangeSensitivity} do Nhật (cách tính) và Thảo (theo quý, bỏ mã) phụ trách.};
+\end{tikzpicture}
+% Phước Hùng (4). Phân công là trách nhiệm hiện tại của từng thành viên.
+% Nhật phụ trách độ nhạy theo cách tính. Thảo phụ trách theo quý và bỏ từng mã.
+% CleaningLog thuộc phần Phước Hùng và được LamSachDuLieu của Phi Hùng nhận qua __init__.
 
 \end{frame}
 
