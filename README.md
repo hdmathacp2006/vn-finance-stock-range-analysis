@@ -151,20 +151,8 @@ Chênh lệch bằng trung vị của M trừ trung vị của HF, tính trướ
 
 ## Moi truong
 
-Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 96 hàm kiểm thử, 114 trường hợp sau khi tham số hóa đều đạt. Từ thư mục gốc, sau khi chạy toàn bộ pipeline, biên dịch như sau.
+Đã kiểm tra trên Windows 11, Python 3.12.5. Dùng môi trường ảo riêng và [requirements.txt](requirements.txt). Có 96 hàm kiểm thử, 114 trường hợp sau khi tham số hóa đều đạt.
 
-```powershell
-Push-Location tai_lieu
-try {
-    foreach ($doc in 'BAO_CAO','SLIDE') {
-        foreach ($pass in 1,2) {
-            xelatex -interaction=nonstopmode -halt-on-error "$doc.tex"
-            if ($LASTEXITCODE -ne 0) { throw "Loi bien dich $doc" }
-        }
-    }
-} finally { Pop-Location }
-```
-
-Giữ `background.png` và hai logo trong `tai_lieu/`. Ảnh nền đã có màu nhạt. XeLaTeX đặt ảnh nguyên độ đậm sau phần nội dung, bắt đầu ở trang sau bìa. Lần biên dịch thứ hai cập nhật tọa độ, số trang và tham chiếu.
+Thư mục `tai_lieu/` gồm [báo cáo](tai_lieu/BAO_CAO.pdf), [slide](tai_lieu/SLIDE.pdf) và [từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md). Mã nguồn XeLaTeX, ảnh nền và hai logo được lưu trong lịch sử Git ở commit sửa chân trang báo cáo.
 
 [manifest]: cau_hinh.yaml
