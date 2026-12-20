@@ -8,6 +8,8 @@ import pandas as pd
 
 from .lop_co_so import DataSource, ProjectError, validate_columns
 
+API_PAGE_PATTERN = "page-*.json"
+
 
 class ZipPriceSource(DataSource):
     """Doc truc tiep cac tep CSV OHLCV trong ZIP, khong giai nen toan bo.
@@ -332,8 +334,10 @@ class PaginatedApiSource(DataSource):
         Ngoai le:
             ProjectError: Tep khong doc duoc hoac khong dung luoc do nguon.
         """
-        single = file_path.suffix.lower() == ".json"
-        pages = [file_path] if single else sorted(file_path.glob("page-*.json"))
+        single = file_path.suffix.lower() == ".json" and not file_path.is_dir()
+        pages = [file_path] if single else sorted(
+            path for path in file_path.glob(API_PAGE_PATTERN) if path.is_file()
+        )
         if not pages:
             raise ProjectError(f"{file_path}: no REST API pages found")
         total_rows = None

@@ -17,7 +17,7 @@ from src.bien_do_co_phieu.lop_co_so import (
     ProjectError,
     validate_columns,
 )
-from src.bien_do_co_phieu.nap import DataLoader, PaginatedApiSource, nap_du_lieu
+from src.bien_do_co_phieu.nap import DataLoader, nap_du_lieu
 
 
 def test_nap_du_lieu_csv():
@@ -76,8 +76,13 @@ def test_nap_du_lieu_reports_bad_encoding_with_path(tmp_path, extension):
         nap_du_lieu(path)
 
 
-def test_nap_du_lieu_pagination_and_missing_page(tmp_path):
-    api_cfg = load_config()["api"] | {"kich_thuoc_trang": 2}
+def test_nap_du_lieu_pagination_and_missing_page(tmp_path, monkeypatch):
+    config = load_config()
+    config["api"]["kich_thuoc_trang"] = 2
+    (tmp_path / "cau_hinh.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+    api_dir = tmp_path / "danh_muc_mau.json"
+    api_dir.mkdir()
+    monkeypatch.chdir(tmp_path)
     for offset, row_ids in [(0, [0, 1]), (2, [2])]:
         page = {
             "num_rows_total": 3,
@@ -95,16 +100,19 @@ def test_nap_du_lieu_pagination_and_missing_page(tmp_path):
                 for i in row_ids
             ],
         }
-        (tmp_path / f"page-{offset:04}.json").write_text(
+        (api_dir / f"page-{offset:04}.json").write_text(
             json.dumps(page), encoding="utf-8"
         )
-    reader = PaginatedApiSource(api_cfg)
-    df = reader.read(tmp_path)
+    before = {path.name: path.read_bytes() for path in api_dir.iterdir()}
+    df = nap_du_lieu(api_dir)
     assert df.ticker.tolist() == ["0", "1", "2"]
     assert df.attrs["api_trang"] == 2
-    (tmp_path / "page-0002.json").unlink()
+    last_page = api_dir / "page-0002.json"
+    assert nap_du_lieu(last_page).ticker.tolist() == ["2"]
+    assert {path.name: path.read_bytes() for path in api_dir.iterdir()} == before
+    last_page.unlink()
     with pytest.raises(ProjectError, match="missing pages"):
-        reader.read(tmp_path)
+        nap_du_lieu(api_dir)
 
 
 def test_nap_du_lieu_invalid_row_idx(tmp_path):
@@ -161,12 +169,14 @@ def test_data_loader_reads_injected_sources_with_nested_paths(tmp_path):
             return self.frame
 
     raw = tmp_path / "raw"
+    (raw / "catalogs" / "pages").mkdir(parents=True)
+    (raw / "page-9999.json").write_text("{}", encoding="utf-8")
     ref = tmp_path / "external" / "catalogs" / "reference.csv"
     ref.parent.mkdir(parents=True)
     ref.write_text("ticker,name,sector,market\nA,Co A,Finance,HOSE\n", encoding="utf-8")
     loader = DataLoader(cfg, {key: FixtureSource(frame) for key, frame in frames.items()})
 
-    received = loader.read_all(raw)
+    received = loader.read(raw)
     assert paths == [
         raw / "prices/sample.zip", raw / "catalogs/company.csv", raw / "catalogs/pages"
     ]

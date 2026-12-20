@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 from .cau_hinh import load_config
-from .doc_nguon import CatalogCsvSource, PaginatedApiSource, ZipPriceSource
+from .doc_nguon import API_PAGE_PATTERN, CatalogCsvSource, PaginatedApiSource, ZipPriceSource
 from .lop_co_so import DataSource, ProjectError, validate_columns
 
 
@@ -45,7 +45,7 @@ class DataLoader:
         }
 
     def read(self, input_path: str | Path) -> pd.DataFrame:
-        """Dieu phoi doc mot tep hoac ca ba nguon trong thu muc raw.
+        """Doc mot tep, thu muc trang API hoac thu muc du ba nguon.
 
         Tham so:
             input_path: Duong dan nguon dau vao.
@@ -59,9 +59,15 @@ class DataLoader:
         path = Path(input_path)
         ext_map = {".zip": "gia", ".csv": "mendeley", ".json": "api"}
         source_key = ext_map.get(path.suffix.lower())
-        if source_key:
+        if source_key and not path.is_dir():
             return self.sources[source_key].read(path)
-        if path.name == Path(self.config["api"]["duong_dan"]).name:
+
+        api_path = Path(self.config["api"]["duong_dan"])
+        nested_api = path / api_path.relative_to("data/raw")
+        if path.name == api_path.name or (
+            not nested_api.is_dir()
+            and any(page.is_file() for page in path.glob(API_PAGE_PATTERN))
+        ):
             return self.sources["api"].read(path)
         return self.read_all(path)
 
