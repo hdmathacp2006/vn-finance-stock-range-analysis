@@ -34,8 +34,8 @@ Khoa Toán -- Tin học \quad MTH10605, lớp 24TTH, Nhóm 21
 \vspace{.5em}
 \small
 \begin{tabular}{ll}
-Đặng Phước Hùng (24110164) & trình bày slide 1--3 và 5\\
-Nguyễn Phi Hùng (24110165) & trình bày slide 4 và 6\\
+Đặng Phước Hùng (24110164) & trình bày slide 1--4\\
+Nguyễn Phi Hùng (24110165) & trình bày slide 5--6\\
 Tô Quang Nhật (24110095) & trình bày slide 7--8\\
 Trần Phương Thảo (24110242) & trình bày slide 9--11
 \end{tabular}
@@ -78,22 +78,6 @@ time & open & high & low & close & volume & ticker\\\hline
 \end{block}
 \medskip
 \footnotesize OHLCV gồm giá mở cửa, cao nhất, thấp nhất, đóng cửa và khối lượng giao dịch. Nhóm ghép từng phiên với hai danh mục theo mã cổ phiếu. Mỗi lần ghép đều giữ nguyên 592.449 phiên sau khi bỏ trùng.
-\end{frame}
-
-\begin{frame}{Từ 592.598 dòng giá đến 52.075 phiên hợp lệ}
-\small
-\renewcommand{\arraystretch}{1.4}
-\begin{tabularx}{\linewidth}{lrrX}
-\textbf{Khuyết tật} & \textbf{Trước} & \textbf{Sau} & \textbf{Cách xử lý}\\\hline
-Ô thiếu nhãn ngành & 350 & 0 & Chỉ giữ các phiên có đủ hai nhãn ngành\\
-Dòng giá trùng & 149 & 0 & Giữ một bản cho mỗi dòng giống hệt\\
-Ô sai kiểu & 0 & 0 & Ép kiểu ngày, giá, khối lượng\\
-Ô cần chuẩn hóa & 2.273 & 0 & Chuẩn hóa Unicode, khoảng trắng và chữ hoa\\\hline
-\end{tabularx}
-\par\smallskip\textbf{Ba trong bốn loại có phát sinh.} Sau khi ép kiểu ngày và số, không có ô mới thiếu.
-\begin{block}{147 mã đáp ứng điều kiện chọn mẫu}
-Sau khi bỏ 149 dòng trùng, nhóm loại thêm 540.374 phiên. Hai danh mục cùng chọn 59 mã tài chính, chỉ M chọn 3 mã và chỉ HF chọn 85 mã.
-\end{block}
 \end{frame}
 
 \begin{frame}{Sơ đồ quan hệ giữa các lớp}
@@ -157,9 +141,9 @@ Sau khi bỏ 149 dòng trùng, nhóm loại thêm 540.374 phiên. Hai danh mục
 {\footnotesize \texttt{LamSachDuLieu} dùng \texttt{CleaningLog} của Phước Hùng để ghi số đếm.\par}
 {\footnotesize Nét liền chỉ tham chiếu. Nét đứt chỉ quan hệ sử dụng. Tam giác rỗng chỉ lớp cha.\par}
 {\footnotesize \texttt{prepare\_chart\_data()} lấy \texttt{AnalysisResult} và tạo \texttt{ChartData}.\par}
-% Phước Hùng (5). Tôi phụ trách xác minh tệp, bộ nạp và nhật ký làm sạch.
+% Phước Hùng (4). Tôi phụ trách xác minh tệp, bộ nạp và nhật ký làm sạch.
 % Ba bộ đọc cài đặt read() theo DataSource. LamSachDuLieu nhận CleaningLog qua __init__.
-% Chuyển sang Phi Hùng (6) để giải thích các quan hệ thiết kế.
+% Chuyển sang Phi Hùng (5) để giải thích các quan hệ thiết kế.
 
 \end{frame}
 
@@ -174,6 +158,22 @@ Trong build\_runner(), nhóm truyền bộ xác minh, bộ nạp, bộ đối ch
 \centering Biên độ phiên (\%) = $100\times(\text{giá cao nhất}-\text{giá thấp nhất})/\text{giá mở cửa}$.\par
 Lấy trung vị theo phiên của từng mã, sau đó lấy trung vị giữa các mã.
 
+\end{frame}
+
+\begin{frame}{Từ 592.598 dòng giá đến 52.075 phiên hợp lệ}
+\small
+\renewcommand{\arraystretch}{1.4}
+\begin{tabularx}{\linewidth}{lrrX}
+\textbf{Khuyết tật} & \textbf{Trước} & \textbf{Sau} & \textbf{Cách xử lý}\\\hline
+Ô thiếu nhãn ngành & 350 & 0 & Chỉ giữ các phiên có đủ hai nhãn ngành\\
+Dòng giá trùng & 149 & 0 & Giữ một bản cho mỗi dòng giống hệt\\
+Ô sai kiểu & 0 & 0 & Ép kiểu ngày, giá, khối lượng\\
+Ô cần chuẩn hóa & 2.273 & 0 & Chuẩn hóa Unicode, khoảng trắng và chữ hoa\\\hline
+\end{tabularx}
+\par\smallskip\textbf{Ba trong bốn loại có phát sinh.} Sau khi ép kiểu ngày và số, không có ô mới thiếu.
+\begin{block}{147 mã đáp ứng điều kiện chọn mẫu}
+Sau khi bỏ 149 dòng trùng, nhóm loại thêm 540.374 phiên. Hai danh mục cùng chọn 59 mã tài chính, chỉ M chọn 3 mã và chỉ HF chọn 85 mã.
+\end{block}
 \end{frame}
 
 \begin{frame}{HOSE có mức chênh lớn nhất giữa hai danh mục}
