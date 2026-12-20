@@ -430,6 +430,7 @@ def hf_subgroup_figure(
             ax.set_ylabel("Biên độ điển hình theo mã (%)", fontsize=9.5, color="#1E293B")
     top_val = float(tickers["median_pct"].max()) if not tickers.empty else 10.0
     axes[0].set_ylim(0, max(top_val * 1.15, 1.0))
+    fig.supxlabel("Nhóm mã trong danh mục Hugging Face", fontsize=9.5, color="#1E293B")
     total_hf = int(summary["so_ma"].sum())
     fig.suptitle(
         f"Phân rã 3 nhóm con trong danh mục Hugging Face theo sàn ({total_hf} mã)\n"

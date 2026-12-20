@@ -28,7 +28,7 @@ Nguồn gốc gồm [Kaggle v2](https://www.kaggle.com/api/v1/datasets/download/
 
 ## Cach chay
 
-Với ZIP đã có đủ 17 tệp trong *raw* và *external*, mở PowerShell ở gốc kho rồi bắt đầu từ bước tạo môi trường. Nếu tải từ GitHub trên Windows, dùng Git, Git LFS và Python 3.12. Dùng tài khoản GitHub có quyền đọc kho riêng tư.
+Mở PowerShell trên Windows với Git, Git LFS, Python 3.12 và tài khoản GitHub có quyền đọc kho.
 
 ```powershell
 git lfs install
@@ -42,9 +42,15 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe chay.py --giai-doan tat-ca
 ```
 
-Git lấy 16 tệp nhỏ cùng mã nguồn. Git LFS tải ZIP giá theo đúng phiên bản đã commit vào `data/raw/`. Tải lần đầu và cài thư viện cần mạng. Khi đã có tệp và môi trường, lệnh `tat-ca` chạy được offline.
+Sau khi clone và kéo Git LFS, dữ liệu nằm ở các vị trí sau.
 
-`nap.py` đọc dữ liệu từ máy, xác minh kích thước và SHA-256 của cả 17 tệp theo [cấu hình][manifest], rồi đối chiếu các trang API với CSV. Nếu ZIP giá vẫn chỉ là con trỏ Git LFS, chạy lại `git lfs pull`. Dữ liệu hiện nằm trong Git và Git LFS. Quy tắc /data/ trong .gitignore chỉ loại tệp mới chưa theo dõi. Thư mục sinh kết quả và môi trường ảo vẫn được bỏ qua.
+| Nguồn | Vị trí sau khi tải |
+|---|---|
+| Kaggle v2 | `data/raw/vietnam-stock-market-ohlc-price-data.zip` (Git LFS) |
+| Mendeley v1 | `data/raw/Company_list.csv` |
+| Hugging Face | 14 trang JSON trong `data/raw/hf_pages/` và CSV đối chiếu `data/external/vietnam.csv` |
+
+Cần mạng để tải lần đầu và cài thư viện. Sau đó, lệnh `tat-ca` chạy offline. Trước khi nạp, chương trình kiểm kích thước và SHA-256 của 17 tệp theo [cấu hình][manifest]. Bộ nạp đọc các trang API từ đĩa và đối chiếu với CSV.
 
 Mỗi lần chạy toàn bộ khởi tạo lại nhật ký. Để chạy riêng, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`.
 
@@ -93,12 +99,12 @@ Bản clone có 17 tệp đầu vào sau khi Git LFS tải ZIP giá. Các tệp 
 | `CatalogRules` | `src/bien_do_co_phieu/bo_tro_lam_sach.py` | Kiểm tra kỳ phân tích, sàn, nhãn ngành và xác định nhóm tài chính. |
 | `LamSachDuLieu` | `src/bien_do_co_phieu/lam_sach.py` | Điều phối làm sạch bằng quan hệ chứa với `CleaningLog`, `CatalogRules` và `CatalogJoiner`. |
 | `RangeAnalyzer` | `src/bien_do_co_phieu/thong_ke.py` | Tính trung vị và số phiên từng mã, sau đó lấy trung vị, Q1, Q3 và cỡ mẫu giữa các mã. |
-| `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | So sánh hai nhóm rời nhau và dùng ReportChecks cho phép so sánh danh mục theo quý, bỏ từng mã. |
+| `RangeSensitivity` | `src/bien_do_co_phieu/do_nhay.py` | Kiểm tra mức chênh theo cách tính, ngưỡng số phiên, quý và từng lần bỏ một mã. |
 | `HfSubgroupAnalyzer` | `src/bien_do_co_phieu/phan_ra_hf.py` | Dùng bảng cấp mã đã kiểm nhãn để phân tích ba nhóm con trong danh mục HF. |
-| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Nhận nhãn sàn, thứ tự sàn, seed và DPI khi khởi tạo. `render()` chỉ đọc `ChartData` đã sẵn sàng, dựng Figure và lưu PNG; `render_sessions()` chuyển DataFrame sang `prepare_chart_data` rồi gọi `render()`. |
-| `ChartData` | `src/bien_do_co_phieu/du_lieu_ve.py` | Gói bảng đầu vào của biểu đồ: baseline, bảng trước/sau, bảng theo quý, bảng nhóm con HF và điểm từng mã. `prepare_chart_data()` lấy bảng có sẵn hoặc gọi phép tính nghiệp vụ cho bảng còn thiếu. |
-| `PipelineRunner` | `src/bien_do_co_phieu/dieu_phoi.py` | Nhận bộ xác minh, bộ nạp, bộ đối chiếu và bộ vẽ qua `__init__`, điều phối bốn bước, ghi nhật ký và metadata. `chay.py` ghép các đối tượng thật qua `build_runner()` và giữ parser, điểm vào. |
-| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Nhận RangeAnalyzer, kiểm tra nhãn, chọn mã của hai danh mục có giao, tính hiệu M trừ HF, bảng rà soát và độ nhạy theo trọng số, ngưỡng. |
+| `ChartRenderer` | `src/bien_do_co_phieu/bieu_do.py` | Vẽ và lưu PNG từ các bảng đã được chuẩn bị trong ChartData. |
+| `ChartData` | `src/bien_do_co_phieu/du_lieu_ve.py` | Gói các bảng thống kê và dữ liệu từng mã dùng để vẽ. |
+| `PipelineRunner` | `src/bien_do_co_phieu/dieu_phoi.py` | Điều phối bốn giai đoạn từ xác minh dữ liệu đầu vào đến ghi đầu ra và nhật ký. |
+| `ReportChecks` | `src/bien_do_co_phieu/doi_chieu.py` | Tính chênh lệch giữa hai danh mục và xác định các mã cần rà soát. |
 | `CatalogTables` | `src/bien_do_co_phieu/doi_chieu.py` | Bộ ba bảng so sánh gốc, mã cần rà và độ nhạy trước/sau. |
 | `AnalysisResult` | `src/bien_do_co_phieu/phan_tich.py` | Gói kết quả một lần phân tích gồm bảng, chỉ số và dữ liệu vẽ từng mã. |
 

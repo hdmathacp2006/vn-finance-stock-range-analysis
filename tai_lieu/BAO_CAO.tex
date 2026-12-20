@@ -14,7 +14,7 @@
 \usepackage{amsmath,exscale}
 \AtBeginDocument{\everymath{\displaystyle}}
 \DeclareFontShape{OMX}{cmex}{m}{n}{<-8> cmex7 <8-9> cmex8 <9-10> cmex9 <10-> cmex10}{}
-\usepackage[table]{xcolor}
+\usepackage{xcolor}
 \usepackage{array,tabularx}
 
 \usepackage{graphicx,caption,tikz}
@@ -43,9 +43,9 @@
   \setlength{\arrayrulewidth}{0.45pt}
   \setlength{\tabcolsep}{9pt}
   \renewcommand{\arraystretch}{1.35}
-  \begin{tabularx}{\linewidth}{@{}X|c|>{\columncolor{black}\color{white}}c}
+  \begin{tabularx}{\linewidth}{@{}X|c|c}
     \hline
-    \nouppercase{\leftmark} & Trang~\thepage & \pageref*{LastPage} \\
+    \nouppercase{\leftmark} & Trang~\thepage & \colorbox{black}{\color{white}\pageref*{LastPage}} \\
     \cline{2-3}
   \end{tabularx}
   \endgroup
@@ -119,7 +119,8 @@ Trần Phương Thảo & \MssvThao\\
   \end{tikzpicture}%
 }
 \pagestyle{fancy}
-\definecolor{softblue}{RGB}{232,242,246}
+\definecolor{tableheading}{RGB}{18,80,90}
+\newcommand{\headingcell}[1]{\textcolor{tableheading}{\textbf{#1}}}
 \newcommand{\code}[1]{\texttt{\small #1}}
 \newcommand{\chart}[2]{\begin{figure}[!htb]\centering\includegraphics[width=0.96\linewidth,height=7.4cm,keepaspectratio]{#1}\caption{#2}\end{figure}}
 \section{Câu hỏi phân tích và lý do chọn}
@@ -132,8 +133,8 @@ Nhóm ký hiệu \textbf{M} cho \emph{Vietnam Stock List} do Duc Chung Tran côn
 \begin{center}
 \small
 \begin{tabularx}{\linewidth}{|X|X|X|}
-\hline\rowcolor{softblue}
-\textbf{Danh mục M} & \textbf{Danh mục HF} & \textbf{Nhóm mã} \\ \hline
+\hline
+\headingcell{Danh mục M} & \headingcell{Danh mục HF} & \headingcell{Nhóm mã}\\ \hline
 Tài chính & Tài chính & Cả hai \\ \hline
 Tài chính & Ngoài tài chính & Chỉ M \\ \hline
 Ngoài tài chính & Tài chính & Chỉ HF \\ \hline
@@ -153,9 +154,9 @@ Mỗi mã đóng góp một giá trị \(m_i\), dù có vài chục hay vài tr�
 \begin{center}
 \footnotesize
 \begin{tabularx}{\linewidth}{|p{1.9cm}|r|c|X|p{2.1cm}|}
-\hline\rowcolor{softblue}
-\textbf{Nguồn} & \textbf{Dòng gốc} & \textbf{Cột} & \textbf{Cột chính và vai trò} & \textbf{Giấy phép}\\\hline
-\href{https://www.kaggle.com/datasets/vuthinh/vietnam-stock-market-ohlc-price-data}{Kaggle v2} & 3.821.415 & 7 & 1.612 CSV theo mã: \code{time}, \code{ticker}, \code{open}, \code{high}, \code{low}, \code{close}, \code{volume}. Nhóm giữ nguyên thang giá gốc và số cổ phiếu giao dịch. & Apache 2.0\\\hline
+\hline
+\headingcell{Nguồn} & \headingcell{Dòng gốc} & \headingcell{Cột} & \headingcell{Cột chính và vai trò} & \headingcell{Giấy phép}\\\hline
+\href{https://www.kaggle.com/datasets/vuthinh/vietnam-stock-market-ohlc-price-data}{Kaggle v2} & 3.821.415 & 7 & 1.612 CSV theo mã, 31/07/2000--30/06/2023. \code{time} là ngày giao dịch, \code{ticker} là mã. Bốn cột giá là mở cửa, cao nhất, thấp nhất và đóng cửa. \code{volume} là khối lượng. Giá và khối lượng dùng thang gốc. & Apache 2.0\\\hline
 \href{https://data.mendeley.com/datasets/44dcrr4xj9/1}{M (v1)} & 3.161 & 5 & Danh mục ngày 06/04/2021 gồm mã, tên, ngành, thị trường và tổng số cổ phần. & CC BY 4.0\\\hline
 \href{https://huggingface.co/datasets/kjhq/Vietnam-Stock-Symbols-and-Metadata}{HF} & 1.322 & 4 & Danh mục tháng 9/2025 gồm tên, mã, thị trường và ngành. Nhóm đọc 14 trang JSON qua API. & CC0 1.0\\\hline
 \textbf{Tổng} & \textbf{3.825.898} & & Tệp CSV đối chiếu và dữ liệu API cùng nguồn nên chỉ tính một lần. & \\\hline
@@ -169,8 +170,8 @@ Mỗi mã đóng góp một giá trị \(m_i\), dù có vài chục hay vài tr�
 \begin{center}
 \footnotesize
 \begin{tabularx}{\linewidth}{|p{2.2cm}|r|r|X|}
-\hline\rowcolor{softblue}
-\textbf{Khuyết tật} & \textbf{Trước} & \textbf{Sau} & \textbf{Cách xử lý và lý do}\\\hline
+\hline
+\headingcell{Khuyết tật} & \headingcell{Trước} & \headingcell{Sau} & \headingcell{Cách xử lý và lý do}\\\hline
 Ô thiếu nhãn ngành & 350 & 0 & Giữ dấu thiếu trong danh mục, chỉ lấy phiên đủ hai nhãn sau ghép. Điền nhãn phổ biến nhất có thể làm tăng giả tạo phần giao.\\\hline
 Dòng giá trùng & 149 & 0 & Giữ một bản để mỗi phiên có cùng trọng số. Giữ bản lặp có thể làm lệch trung vị. Không có khóa xung đột.\\\hline
 Ô sai kiểu & 0 & 0 & Ép kiểu ngày và số rồi đếm ô mới thiếu. Bỏ qua bước này có thể khiến ngày lỗi bị lọc âm thầm.\\\hline
@@ -178,13 +179,13 @@ Dòng giá trùng & 149 & 0 & Giữ một bản để mỗi phiên có cùng tr�
 
 \end{tabularx}
 \end{center}
-Ba trong bốn loại có phát sinh. Số 0 ở hàng sai kiểu là kết quả kiểm tra. Một ô thiếu nhãn có thể ảnh hưởng đến hàng trăm phiên.
+Ba trong bốn loại có phát sinh. Cột Sau tính trên dữ liệu giữ lại. Một ô thiếu nhãn có thể ảnh hưởng đến nhiều phiên.
 
 \clearpage\textbf{Số phiên qua từng bước lọc}\begin{center}
 \footnotesize
 \begin{tabularx}{\linewidth}{|X|r|}
-\hline\rowcolor{softblue}
-\textbf{Mốc của bảng giá} & \textbf{Số phiên}\\\hline
+\hline
+\headingcell{Mốc của bảng giá} & \headingcell{Số phiên}\\\hline
 Trong khung nạp (07/2021--12/2022), giữ lỗi ngày để kiểm & 592.598\\\hline
 Sau khi bỏ 149 dòng trùng và sau từng lần ghép trái & 592.449\\\hline
 OHLC và khối lượng hợp lệ (loại 200.831) & 391.618\\\hline
@@ -262,7 +263,8 @@ Nếu ghép trong ngay từ đầu, nhóm sẽ mất dấu 365 mã thiếu ở �
 \begin{center}\footnotesize
 \renewcommand{\arraystretch}{1.16}
 \begin{tabularx}{\linewidth}{|l|X|}
-\hline\rowcolor{softblue} Lớp & Trách nhiệm trong chương trình\\\hline
+\hline
+\headingcell{Lớp} & \headingcell{Trách nhiệm trong chương trình}\\\hline
 PipelineRunner & Điều phối bốn bước, ghi nhật ký và thông tin xác minh.\\\hline
 SourceSnapshotVerifier & Kiểm tra danh sách tệp, kích thước và SHA-256.\\
 DataLoader & Gọi ba bộ đọc và đối chiếu API với CSV của HF.\\
@@ -293,7 +295,8 @@ ProjectError & Báo lỗi cấu hình, dữ liệu hoặc phân tích cho nơi g
 \begin{center}
 \small
 \begin{tabular}{|l|r|r|r|r|}
-\hline\rowcolor{softblue} Thị trường & M (\%) & HF (\%) & Hiệu (đpt) & Mã chung\\\hline
+\hline
+\headingcell{Thị trường} & \headingcell{M (\%)} & \headingcell{HF (\%)} & \headingcell{Hiệu (đpt)} & \headingcell{Mã chung}\\\hline
 HOSE & 3,4617 (35 mã) & 3,9943 (83 mã) & $-0{,}5327$ & 34\\\hline
 HNX & 4,9645 (17 mã) & 4,9645 (37 mã) & $0{,}0000$ & 16\\\hline
 UPCoM & 3,6732 (10 mã) & 4,1222 (24 mã) & $-0{,}4490$ & 9\\\hline
@@ -313,8 +316,8 @@ Trong 85 mã chỉ HF chọn, M xếp 63 mã vào hai ngành \emph{Bất động
 \begin{center}
 \small
 \begin{tabular}{|l|r|r|r|r|}
-\hline\rowcolor{softblue}
-Sàn & HF trước (\%) & HF sau (\%) & Mã HF sau & Hiệu sau (đpt)\\\hline
+\hline
+\headingcell{Sàn} & \headingcell{HF trước (\%)} & \headingcell{HF sau (\%)} & \headingcell{Mã HF sau} & \headingcell{Hiệu sau (đpt)}\\\hline
 HOSE & 3,9943 & 3,8318 & 40 & $-0{,}3701$\\\hline
 HNX & 4,9645 & 5,0641 & 24 & $-0{,}0996$\\\hline
 UPCoM & 4,1222 & 4,4944 & 17 & $-0{,}8212$\\\hline
@@ -325,11 +328,12 @@ Nhóm xếp thứ tự theo độ lớn của hiệu. Bảng vẫn giữ dấu c
 Phép thử này chưa cho biết bên nào xếp ngành đúng. Trước khi công bố, nhóm ưu tiên đối chiếu hoạt động chính và cơ cấu doanh thu của 63 doanh nghiệp trong báo cáo thường niên năm 2021 và 2022. Nhóm trình bày kết quả gốc cùng kịch bản tạm tách để người đọc thấy thứ hạng phụ thuộc vào danh sách mã.
 
 \clearpage\subsection{Độ ổn định theo cách tính và thời gian}
-\chart{h4_chenh_lech_theo_quy.png}{Chênh lệch giữa danh mục M và danh mục HF theo quý (đpt).}
+\chart{h4_chenh_lech_theo_quy.png}{Chênh lệch M trừ HF theo quý (đpt). Trục tung hiển thị cả giá trị âm và dương. Đường đứt ngang là mốc 0 đpt.}
 \begin{center}
 \small
 \begin{tabular}{|l|r|r|r|}
-\hline\rowcolor{softblue} Kịch bản (đpt) & HOSE & HNX & UPCoM\\\hline
+\hline
+\headingcell{Kịch bản (đpt)} & \headingcell{HOSE} & \headingcell{HNX} & \headingcell{UPCoM}\\\hline
 Theo mã (hai cấp) & $-0{,}5327$ & $0{,}0000$ & $-0{,}4490$\\\hline
 Gộp phiên & $-0{,}2431$ & $-0{,}1256$ & $-0{,}1932$\\\hline
 Ít nhất 20 phiên & $-0{,}5327$ & $0{,}0000$ & $-0{,}4490$\\\hline
@@ -344,7 +348,8 @@ Gộp phiên & $-0{,}2431$ & $-0{,}1256$ & $-0{,}1932$\\\hline
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{|l|l|r|r|r|r|r|}
-\hline\rowcolor{softblue} Sàn & Nhóm mã & Số mã & Tỷ trọng & Trung vị (\%) & Q1--Q3 (\%) & So với đồng thuận (đpt)\\\hline
+\hline
+\headingcell{Sàn} & \headingcell{Nhóm mã} & \headingcell{Số mã} & \headingcell{Tỷ trọng} & \headingcell{Trung vị (\%)} & \headingcell{Q1--Q3 (\%)} & \headingcell{So với đồng thuận (đpt)}\\\hline
 HOSE & Đồng thuận & 34 & 41{,}0\% & 3{,}3868 & 2{,}71--4{,}22 & 0{,}0000\\\hline
 HOSE & BĐS (chỉ HF) & 43 & 51{,}8\% & 4{,}2044 & 2{,}48--5{,}12 & \(+0{,}8176\)\\\hline
 HOSE & Ngành khác (chỉ HF) & 6 & 7{,}2\% & 4{,}8373 & 4{,}35--4{,}88 & \(+1{,}4505\)\\\hline
@@ -362,7 +367,8 @@ Trên HOSE, 43 mã BĐS chiếm hơn một nửa số mã tài chính trong HF. 
 Trên Windows 11 với Python 3.12.5, \code{pytest -q} chạy 96 hàm với 114 ca sau khi tham số hóa. Cả 114 ca đều đạt. Bảng sau chọn hai ca cho mỗi hàm công khai.
 \begin{center}\fontsize{9.5}{11.5}\selectfont\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{|p{3.45cm}|X|X|}
-\hline\rowcolor{softblue} Hàm & Ca thường & Ca biên\\\hline
+\hline
+\headingcell{Hàm} & \headingcell{Ca thường} & \headingcell{Ca biên}\\\hline
 \code{nap\_\allowbreak{}du\_\allowbreak{}lieu} & \code{test\_\allowbreak{}nap\_\allowbreak{}du\_\allowbreak{}lieu\_\allowbreak{}csv} & \code{test\_\allowbreak{}nap\_\allowbreak{}du\_\allowbreak{}lieu\_\allowbreak{}empty\_\allowbreak{}table}\\\hline
 \code{lam\_\allowbreak{}sach} & \code{test\_\allowbreak{}lam\_\allowbreak{}sach\_\allowbreak{}binh\_\allowbreak{}thuong} & \code{test\_\allowbreak{}lam\_\allowbreak{}sach\_\allowbreak{}thieu\_\allowbreak{}cot}\\\hline
 \code{thong\_\allowbreak{}ke\_\allowbreak{}lam\_\allowbreak{}sach} & \code{test\_\allowbreak{}thong\_\allowbreak{}ke\_\allowbreak{}lam\_\allowbreak{}sach\_\allowbreak{}binh\_\allowbreak{}thuong} & \code{test\_\allowbreak{}thong\_\allowbreak{}ke\_\allowbreak{}lam\_\allowbreak{}sach\_\allowbreak{}sai\_\allowbreak{}cap\_\allowbreak{}bang}\\\hline
@@ -372,13 +378,14 @@ Trên Windows 11 với Python 3.12.5, \code{pytest -q} chạy 96 hàm với 114 
 \end{tabularx}\end{center}
 \begin{center}\footnotesize
 \begin{tabularx}{\linewidth}{|X|X|c|}
-\hline\rowcolor{softblue} Tình huống & Kết quả mong đợi & Thực tế\\\hline
+\hline
+\headingcell{Tình huống} & \headingcell{Kết quả mong đợi} & \headingcell{Thực tế}\\\hline
 Bảng rỗng, thiếu cột bắt buộc hoặc một cột toàn giá trị thiếu & Cả ba ca dùng \code{pytest.raises} để kiểm tra \code{ProjectError} & Đạt\\\hline
 Bất biến của \code{thong\_ke\_lam\_sach} & Bộ đếm đúng (1, 1, 1, 4) theo thứ tự mục 3, từ chối cặp bảng sai & Đạt\\\hline
 Ví dụ A, B, C ở mục 1 & Hai cấp $-2$ đpt, gộp phiên 0 đpt & Đạt\\\hline
 \end{tabularx}\end{center}
 {\footnotesize\textbf{Kiểm tra bàn giao.} \code{test\_\allowbreak{}chay\_\allowbreak{}tat\_\allowbreak{}ca\_\allowbreak{}buoc\_\allowbreak{}ve\_\allowbreak{}khong\_\allowbreak{}tinh\_\allowbreak{}lai\_\allowbreak{}bang\_\allowbreak{}da\_\allowbreak{}co} xác nhận bước vẽ dùng lại bảng phân tích. \code{test\_\allowbreak{}tra\_\allowbreak{}loi\_\allowbreak{}cau\_\allowbreak{}hoi\_\allowbreak{}dung\_\allowbreak{}chung\_\allowbreak{}bang\_\allowbreak{}goc} đối chiếu bảng gốc với CSV. \code{test\_\allowbreak{}cli\_\allowbreak{}bieu\_\allowbreak{}do\_\allowbreak{}rieng\_\allowbreak{}bang\_\allowbreak{}thieu\_\allowbreak{}hoac\_\allowbreak{}sai\_\allowbreak{}thi\_\allowbreak{}tinh\_\allowbreak{}lai} kiểm tra việc tính lại khi bảng thiếu hoặc sai.\par}
-\textbf{Chạy lại từ dữ liệu gốc.} Lệnh \code{python chay.py --giai-doan tat-ca} mất 40,585 giây. SHA-256 của 17 tệp khớp cấu hình. So với mốc \code{3ad14bc}, 15 CSV và 5 PNG giữ nguyên. B13 chỉ thêm cột \code{ma\_bi\_loai}, đối chiếu theo sàn và ngưỡng với B7. JSON chỉ đổi thời gian chạy.
+\textbf{Chạy lại từ dữ liệu gốc.} Hai lượt chạy offline tại mốc \code{aff19bb} đều dưới 5 phút. 48 chỉ số, 16 bảng CSV và 5 PNG trùng nhau giữa hai lượt. Cả 17 tệp nguồn giữ nguyên và khớp SHA-256.
 
 \section{Giới hạn của kết quả}
 Danh mục M được công bố tháng 4/2021, còn bản HF dùng trong bài có mốc tháng 9/2025. Một doanh nghiệp có thể thay đổi hoạt động chính trong thời gian đó. Từ hai bản danh mục, nhóm chưa thể xác định nhãn nào phản ánh đúng hoạt động của doanh nghiệp ở từng phiên trong giai đoạn 2021--2022.\par Kết quả mô tả 147 mã đáp ứng điều kiện chọn mẫu. Những mã thiếu nhãn hoặc có thông tin thị trường khác nhau giữa hai nguồn đều nằm ngoài mẫu. Trên UPCoM, PBT và VNI có biên độ trung vị bằng 0\% dù lần lượt có 118 và 62 phiên. Với các nhóm chỉ gồm vài mã, cần xem cả từng điểm trên hình và khoảng tứ phân vị trước khi so sánh trung vị.\par Hai danh mục có mã chung và các phiên của cùng một mã có thể phụ thuộc lẫn nhau. Nhóm chỉ mô tả mức chênh quan sát được, chưa kiểm định ý nghĩa thống kê hay xác lập quan hệ nhân quả.
@@ -386,7 +393,8 @@ Danh mục M được công bố tháng 4/2021, còn bản HF dùng trong bài c
 \clearpage\section{Phân công và lịch sử làm việc}
 \begin{center}\footnotesize
 \begin{tabularx}{\linewidth}{|p{3.4cm}|X|r|}
-\hline\rowcolor{softblue} Thành viên & Phần việc chính & Commit\\\hline
+\hline
+\headingcell{Thành viên} & \headingcell{Phần việc chính} & \headingcell{Commit}\\\hline
 Đặng Phước Hùng & Cấu hình, lớp cơ sở, ba bộ đọc nguồn, đối chiếu API và kiểm thử nạp. & 47\\\hline
 Nguyễn Phi Hùng & Quy tắc phân loại, làm sạch, đối soát khóa và từ điển dữ liệu. & 21\\\hline
 Tô Quang Nhật & Trung vị hai cấp, so sánh danh mục, độ nhạy, kiểm thử phân tích và báo cáo. & 34\\\hline
