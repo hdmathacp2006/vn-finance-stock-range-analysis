@@ -3,6 +3,8 @@
 \setsansfont{Latin Modern Sans}
 \usepackage{amsmath,tabularx,tikz}
 \usetikzlibrary{arrows.meta}
+\newsavebox{\classDiagram}
+\newsavebox{\classDiagramFit}
 \definecolor{deep}{RGB}{18,80,90}
 \definecolor{mist}{RGB}{231,243,245}
 \setbeamercolor{structure}{fg=deep}
@@ -85,7 +87,9 @@ time & open & high & low & close & volume & ticker\\\hline
 \definecolor{classPhi}{HTML}{345BB0}
 \definecolor{classNhat}{HTML}{A65311}
 \definecolor{classThao}{HTML}{783B95}
-\centering \begin{tikzpicture}[
+\centering
+\begin{lrbox}{\classDiagram}
+\begin{tikzpicture}[
   y=0.88cm,
   every node/.style={font=\sffamily\fontsize{10.2}{11}\selectfont},
   class/.style={draw=black!55,rounded corners=2pt,fill=black!3,minimum height=.54cm,inner sep=3pt},
@@ -168,6 +172,20 @@ time & open & high & low & close & volume & ticker\\\hline
 \node[font=\sffamily\footnotesize] at (6.88,-7.36)
   {\texttt{RangeSensitivity} do Nhật (cách tính) và Thảo (theo quý, bỏ mã) phụ trách.};
 \end{tikzpicture}
+\end{lrbox}
+% Gioi han ca so do va chu giai trong vung noi dung cua slide.
+\sbox{\classDiagramFit}{%
+  \ifdim\wd\classDiagram>0.92\linewidth
+    \resizebox{0.92\linewidth}{!}{\usebox{\classDiagram}}%
+  \else
+    \usebox{\classDiagram}%
+  \fi
+}
+\ifdim\dimexpr\ht\classDiagramFit+\dp\classDiagramFit\relax>0.69\paperheight
+  \resizebox*{!}{0.69\paperheight}{\usebox{\classDiagramFit}}%
+\else
+  \usebox{\classDiagramFit}%
+\fi\par
 % Phước Hùng (4). Phân công là trách nhiệm hiện tại của từng thành viên.
 % Nhật phụ trách độ nhạy theo cách tính. Thảo phụ trách theo quý và bỏ từng mã.
 % CleaningLog thuộc phần Phước Hùng và được LamSachDuLieu của Phi Hùng nhận qua __init__.
